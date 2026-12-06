@@ -30,7 +30,9 @@ from pydantic_ai.messages import (
     ImageUrl,
     ModelRequest,
     ModelResponse,
-    RetryPromptPart,
+    RetryFeedbackPart,
+    RetryInfo,
+    RetryPromptPart,  # pyright: ignore[reportDeprecated]
     SpeechPart,
     SystemPromptPart,
     TextPart,
@@ -108,14 +110,31 @@ def test_map_request_part_tool_return() -> None:
     }
 
 
-def test_map_request_part_retry_without_tool_to_user() -> None:
-    mapped = _map_request_part(RetryPromptPart(content="try again"))
+def test_map_request_part_retry_feedback_to_user() -> None:
+    part = RetryFeedbackPart(content="try again", retry=RetryInfo(cause="model_retry"))
+    mapped = _map_request_part(part)
+    assert mapped == {"role": "user", "content": part.model_response()}
+
+
+def test_map_request_part_retried_tool_return_to_tool() -> None:
+    part = ToolReturnPart(
+        tool_name="search_kb", content="bad args", tool_call_id="c1", outcome="retried"
+    )
+    mapped = _map_request_part(part)
+    assert mapped["role"] == "tool"
+    assert mapped["tool_call_id"] == "c1"
+
+
+def test_map_request_part_legacy_retry_without_tool_to_user() -> None:
+    mapped = _map_request_part(RetryPromptPart(content="try again"))  # pyright: ignore[reportDeprecated]
     assert mapped["role"] == "user"
     assert isinstance(mapped["content"], str)
 
 
-def test_map_request_part_retry_with_tool_to_tool() -> None:
-    part = RetryPromptPart(content="bad args", tool_name="search_kb", tool_call_id="c1")
+def test_map_request_part_legacy_retry_with_tool_to_tool() -> None:
+    part = RetryPromptPart(  # pyright: ignore[reportDeprecated]
+        content="bad args", tool_name="search_kb", tool_call_id="c1"
+    )
     mapped = _map_request_part(part)
     assert mapped["role"] == "tool"
     assert mapped["tool_call_id"] == "c1"
@@ -164,7 +183,9 @@ def test_map_assistant_message_text_and_tool_calls() -> None:
             {
                 "id": "c1",
                 "type": "function",
-                "function": {"name": "search_kb", "arguments": '{"query": "weather"}'},
+                # pydantic-ai-slim >= 2.79 re-serializes string args compactly in
+                # args_as_json_str(); the JSON value is unchanged.
+                "function": {"name": "search_kb", "arguments": '{"query":"weather"}'},
             },
         ],
     }
