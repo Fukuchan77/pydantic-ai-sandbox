@@ -9,22 +9,22 @@ ID conventions (see `~/.claude/sdd/rules/analysis.md`):
 
 | Requirement | Design | Task | Test | Commit |
 |-------------|--------|------|------|--------|
-| REQ-001 | DES-1.1, DES-3.1, DES-9.1 | T-2, T-3, T-7 | `test_smoke.py`, `test_cedar_authz.py` | `6cfc28e`, `0ab8c22`, `fd088d9` |
-| REQ-002 | DES-1.1, DES-3.1, DES-9.1 | T-2, T-3, T-7 | `test_smoke.py`, `test_cedar_authz.py` | `6cfc28e`, `0ab8c22`, `fd088d9` |
-| REQ-003 | DES-3.1, DES-9.1 | T-3, T-7 | `test_cedar_authz.py` | `0ab8c22`, `fd088d9` |
-| REQ-004 | DES-3.1, DES-4.1, DES-9.1 | T-3, T-7 | `test_cedar_authz.py` | `0ab8c22`, `fd088d9` |
+| REQ-001 | DES-1.1, DES-3.1, DES-9.1 | T-2, T-3, T-7 | `test_smoke.py`, `test_cedar_authz.py` | `6cfc28e`, `0ab8c22`, `fd088d9`, `a32342f` |
+| REQ-002 | DES-1.1, DES-3.1, DES-9.1 | T-2, T-3, T-7 | `test_smoke.py`, `test_cedar_authz.py` | `6cfc28e`, `0ab8c22`, `fd088d9`, `a32342f` |
+| REQ-003 | DES-3.1, DES-9.1 | T-3, T-7 | `test_cedar_authz.py` | `0ab8c22`, `fd088d9`, `a32342f` |
+| REQ-004 | DES-3.1, DES-4.1, DES-9.1 | T-3, T-7 | `test_cedar_authz.py` | `0ab8c22`, `fd088d9`, `a32342f` |
 | REQ-005 | DES-1.1, DES-5.1, DES-9.1 | T-2, T-4, T-7 | `test_smoke.py`, `test_cumulative_guard.py`, `test_cedar_authz.py` | `6cfc28e`, `3a5c49b`, `fd088d9` |
-| REQ-006 | DES-1.1, DES-5.1, DES-9.1 | T-2, T-4, T-7 | `test_smoke.py`, `test_cumulative_guard.py`, `test_cedar_authz.py` | `6cfc28e`, `3a5c49b`, `fd088d9` |
-| REQ-007 | DES-5.1 | T-4 | `test_cumulative_guard.py` | `3a5c49b` |
-| REQ-008 | DES-1.1, DES-6.1, DES-9.1 | T-2, T-5, T-7 | `test_smoke.py`, `test_mcp_pin.py`, `test_cedar_authz.py` | `6cfc28e`, `e035313`, `fd088d9` |
-| REQ-009 | DES-6.1 | T-5 | `test_mcp_pin.py` | `e035313` |
-| REQ-010 | DES-1.1, DES-8.1, DES-9.1 | T-2, T-6.2, T-6.3, T-7 | `test_smoke.py`, `test_audit_ledger_chain.py`, `test_postgres_ledger.py`, `test_cedar_authz.py` | `6cfc28e`, `f682a64`, `79cf911`, `fd088d9` |
+| REQ-006 | DES-1.1, DES-5.1, DES-9.1 | T-2, T-4, T-7 | `test_smoke.py`, `test_cumulative_guard.py`, `test_cedar_authz.py` | `6cfc28e`, `3a5c49b`, `fd088d9`, `a32342f` |
+| REQ-007 | DES-5.1 | T-4 | `test_cumulative_guard.py` | `3a5c49b`, `a32342f` |
+| REQ-008 | DES-1.1, DES-6.1, DES-9.1 | T-2, T-5, T-7 | `test_smoke.py`, `test_mcp_pin.py`, `test_cedar_authz.py` | `6cfc28e`, `e035313`, `fd088d9`, `a32342f`, `dafa5c5` |
+| REQ-009 | DES-6.1 | T-5 | `test_mcp_pin.py` | `e035313`, `dafa5c5` |
+| REQ-010 | DES-1.1, DES-8.1, DES-9.1 | T-2, T-6.2, T-6.3, T-7 | `test_smoke.py`, `test_audit_ledger_chain.py`, `test_postgres_ledger.py`, `test_cedar_authz.py` | `6cfc28e`, `f682a64`, `79cf911`, `fd088d9`, `a32342f` |
 | REQ-011 | DES-8.1 | T-6.3 | `test_audit_ledger_chain.py`, `test_postgres_ledger.py` (CI `postgres:17-alpine`) | `79cf911` |
 | REQ-012 | DES-1.1, DES-7.1, DES-8.1, DES-9.1 | T-2, T-6.1, T-6.3, T-7 | `test_smoke.py`, `test_pii_masking.py`, `test_audit_ledger_chain.py`, `test_cedar_authz.py` | `6cfc28e`, `62c224e`, `79cf911`, `fd088d9` |
 | REQ-013 | DES-8.1, DES-10.1 | T-6.3, T-8 | `test_postgres_ledger.py` (format scope), `docs/hub-intake-2026-12-harness.md` | `79cf911`, `1bd7f5d` |
 | REQ-014 | DES-1.1, DES-2.1 | T-1.1, T-1.2, T-2 | `test_smoke.py`, `test_layer_contract.py`, `mise run patterns:lint` | `357a6ef`, `1bf10fa`, `6cfc28e` |
 | REQ-015 | DES-2.1 | T-1.2 | `test_layer_contract.py` | `1bf10fa` |
-| REQ-016 | DES-10.1 | T-8 | `docs/hub-intake-2026-12-harness.md`, `docs/README.md` | `1bd7f5d` |
+| REQ-016 | DES-10.1 | T-8 | `docs/hub-intake-2026-12-harness.md`, `docs/README.md` | `1bd7f5d`, `a32342f`, `dafa5c5` |
 | REQ-017 | DES-10.1 | T-8 | `docs/hub-intake-2026-12-harness.md` | `1bd7f5d` |
 | NFR-1 | DES-2.1, DES-10.1 | T-1.1, T-8 | `uv.lock`, `pip-audit` (0 vulns), `test_security_workflow_lanes.py` | `357a6ef`, `1bd7f5d` |
 | NFR-2 | DES-2.1, DES-5.1, DES-6.1, DES-8.1 | T-1.1, T-4, T-5, T-6.3 | `test_smoke.py` (`block_network`), `test_cumulative_guard.py`, `test_mcp_pin.py`, `EXPECT_LIVE_TESTS=7` | `357a6ef`, `3a5c49b`, `e035313`, `79cf911` |
