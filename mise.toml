@@ -137,6 +137,14 @@ run = "bash scripts/pre-push-ollama.sh"
 # likewise carries an explicit `(cd patterns/rate-limit && …)` line after the
 # hitl line in each task. Its live suite is Redis, not Ollama: see
 # `patterns:test:integration:rate-limit` below.
+#
+# The harness verification lane (Spec 015) lives at `patterns/harness/` —
+# also depth 1, independent uv project on Python 3.14 verifying H-1..H-5
+# (Cedar authz, cumulative window guard, MCP tool pinning, hash-chained audit
+# ledger + PostgreSQL role separation, import-linter 4-layer contract). Its
+# lint gate also runs `uv run lint-imports`, its offline test gate targets
+# `tests/unit --cov`, and its live PostgreSQL suite runs via
+# `patterns:test:integration:harness` below.
 # ---------------------------------------------------------------------------
 
 [tasks."patterns:setup"]
@@ -152,10 +160,11 @@ echo "== setup patterns/sse"; (cd patterns/sse && uv sync --all-groups)
 echo "== setup patterns/deep-research"; (cd patterns/deep-research && uv sync --all-groups)
 echo "== setup patterns/hitl"; (cd patterns/hitl && uv sync --all-groups)
 echo "== setup patterns/rate-limit"; (cd patterns/rate-limit && uv sync --all-groups)
+echo "== setup patterns/harness"; (cd patterns/harness && uv sync --all-groups)
 """
 
 [tasks."patterns:lint"]
-description = "Ruff lint across the contracts package and all pattern lanes incl. rag."
+description = "Ruff lint across the contracts package and all pattern lanes incl. rag (plus import-linter for harness)."
 run = """
 set -e
 echo "== lint patterns/contracts"; (cd patterns/contracts && uv run ruff check .)
@@ -167,6 +176,7 @@ echo "== lint patterns/sse"; (cd patterns/sse && uv run ruff check .)
 echo "== lint patterns/deep-research"; (cd patterns/deep-research && uv run ruff check .)
 echo "== lint patterns/hitl"; (cd patterns/hitl && uv run ruff check .)
 echo "== lint patterns/rate-limit"; (cd patterns/rate-limit && uv run ruff check .)
+echo "== lint patterns/harness"; (cd patterns/harness && uv run ruff check . && uv run lint-imports)
 """
 
 [tasks."patterns:format"]
@@ -182,6 +192,7 @@ echo "== format patterns/sse"; (cd patterns/sse && uv run ruff format --check .)
 echo "== format patterns/deep-research"; (cd patterns/deep-research && uv run ruff format --check .)
 echo "== format patterns/hitl"; (cd patterns/hitl && uv run ruff format --check .)
 echo "== format patterns/rate-limit"; (cd patterns/rate-limit && uv run ruff format --check .)
+echo "== format patterns/harness"; (cd patterns/harness && uv run ruff format --check .)
 """
 
 [tasks."patterns:typecheck"]
@@ -197,10 +208,11 @@ echo "== typecheck patterns/sse"; (cd patterns/sse && uv run pyright)
 echo "== typecheck patterns/deep-research"; (cd patterns/deep-research && uv run pyright)
 echo "== typecheck patterns/hitl"; (cd patterns/hitl && uv run pyright)
 echo "== typecheck patterns/rate-limit"; (cd patterns/rate-limit && uv run pyright)
+echo "== typecheck patterns/harness"; (cd patterns/harness && uv run pyright)
 """
 
 [tasks."patterns:test"]
-description = "Offline unit suites across the contracts package and all pattern lanes (contracts floor 85, lanes incl. rag/sse 98)."
+description = "Offline unit suites across the contracts package and all pattern lanes (contracts floor 85, lanes incl. rag/sse/harness 98)."
 run = """
 set -e
 echo "== test patterns/contracts"; (cd patterns/contracts && uv run pytest --cov)
@@ -212,6 +224,7 @@ echo "== test patterns/sse"; (cd patterns/sse && uv run pytest --cov)
 echo "== test patterns/deep-research"; (cd patterns/deep-research && uv run pytest --cov)
 echo "== test patterns/hitl"; (cd patterns/hitl && uv run pytest --cov)
 echo "== test patterns/rate-limit"; (cd patterns/rate-limit && uv run pytest --cov)
+echo "== test patterns/harness"; (cd patterns/harness && uv run pytest tests/unit --cov)
 """
 
 [tasks."patterns:audit"]
@@ -243,6 +256,7 @@ echo "== audit patterns/sse"; (cd patterns/sse && uv run pip-audit)
 echo "== audit patterns/deep-research"; (cd patterns/deep-research && uv run pip-audit)
 echo "== audit patterns/hitl"; (cd patterns/hitl && uv run pip-audit)
 echo "== audit patterns/rate-limit"; (cd patterns/rate-limit && uv run pip-audit)
+echo "== audit patterns/harness"; (cd patterns/harness && uv run pip-audit)
 """
 
 [tasks."patterns:check"]
@@ -318,6 +332,13 @@ run = "cd patterns/hitl && RUN_INTEGRATION_PATTERNS=1 EXPECT_LIVE_TESTS=2 uv run
 [tasks."patterns:test:integration:rate-limit"]
 description = "Live-Redis suite for the rate-limit lane (EXPECT_LIVE_TESTS=3; RATE_LIMIT_REDIS_URL defaults to localhost)."
 run = "cd patterns/rate-limit && RATE_LIMIT_REDIS_URL=${RATE_LIMIT_REDIS_URL:-redis://localhost:6379/0} EXPECT_LIVE_TESTS=3 uv run pytest tests/integration"
+
+# Live PostgreSQL role-privilege and hash-chain verification for Spec 015 (R4.2).
+# Runs per PR in patterns-ci.yml against a postgres:17-alpine service container.
+# EXPECT_LIVE_TESTS=7 guarantees no silent false-green if PostgreSQL is down.
+[tasks."patterns:test:integration:harness"]
+description = "Live-PostgreSQL suite for the harness lane (EXPECT_LIVE_TESTS=7; HARNESS_PG_URL defaults to localhost)."
+run = "cd patterns/harness && HARNESS_PG_URL=${HARNESS_PG_URL:-postgresql://postgres:postgres@localhost:5432/harness_test} EXPECT_LIVE_TESTS=7 uv run pytest tests/integration"
 
 [tasks.dev]
 description = "Run the FastAPI app via uvicorn with hot reload (development)."

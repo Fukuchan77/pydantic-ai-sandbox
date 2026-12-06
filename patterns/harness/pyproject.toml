@@ -1,0 +1,106 @@
+# patterns/harness — Agentic AI harness design verification lane (Spec 015).
+#
+# Independent uv project, depth 1 under patterns/ like rate-limit/ and hitl/.
+# Verifies H-1 (Cedar argument-level authz), H-2 (cumulative time-window guard),
+# H-3 (MCP tool definition pinning), H-4 (hash-chained audit ledger + PII
+# masking + real PostgreSQL role privileges), and H-5 (import-linter 4-layer
+# boundary contract) without adding dependencies to the root project or
+# importing any sibling lane (Constitution Principle IV / NFR-3).
+
+[project]
+name = "patterns-harness"
+version = "0.1.0"
+description = "Independent verification lane for Agentic AI harness security primitives (H-1..H-5)."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "pydantic>=2.0",
+    "cedarpy>=4.1.0",
+    "psycopg[binary]>=3.3.0",
+]
+
+[dependency-groups]
+dev = [
+    # Shared anti-false-green guard (EXPECT_LIVE_TESTS) for tests/integration.
+    "patterns-contracts",
+    "import-linter>=2.0",
+    "pip-audit",
+    "pyright",
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "ruff",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/patterns_harness"]
+
+[tool.uv.sources]
+patterns-contracts = { path = "../contracts", editable = true }
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "BLE", "UP", "RUF", "S", "A", "SIM", "T20", "D", "N", "C4", "C90", "TCH"]
+ignore = ["E501", "S101", "D105", "D107"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105", "S106", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.isort]
+known-first-party = ["patterns_harness"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pyright]
+pythonVersion = "3.14"
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["src/patterns_harness"]
+branch = true
+relative_files = true
+
+[tool.coverage.report]
+fail_under = 98
+show_missing = true
+skip_covered = false
+
+[tool.importlinter]
+root_package = "patterns_harness"
+exclude_type_checking_imports = false
+
+[[tool.importlinter.contracts]]
+name = "One-way harness layer hierarchy"
+type = "layers"
+containers = ["patterns_harness"]
+layers = [
+    "orchestration",
+    "adapters",
+    "guards",
+    "domain",
+]
+exhaustive = true

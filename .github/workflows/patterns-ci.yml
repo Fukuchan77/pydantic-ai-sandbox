@@ -48,6 +48,9 @@ on:
       # The rate-limit lane (docs/slowapi-replacement-plan.md §4) is an
       # independent lane at patterns/rate-limit/ with its own dedicated job below.
       - 'patterns/rate-limit/**'
+      # The harness verification lane (Spec 015) is an independent lane at
+      # patterns/harness/ with its own dedicated job (incl. postgres:17-alpine) below.
+      - 'patterns/harness/**'
       - 'mise.toml'
       - '.github/workflows/patterns-ci.yml'
   workflow_dispatch: {}
@@ -459,6 +462,73 @@ jobs:
           RATE_LIMIT_REDIS_URL: redis://localhost:6379/0
           EXPECT_LIVE_TESTS: "3"
         run: uv run pytest --cov --cov-report=term
+
+      - name: pip-audit
+        run: uv run pip-audit
+
+  # patterns/harness/ — depth 1 under patterns/, independent verification lane
+  # for Spec 015 (H-1..H-5: Cedar authz, cumulative window guard, MCP tool
+  # pinning, hash-chained audit ledger + PostgreSQL role separation, and
+  # import-linter 4-layer boundary contract). Unit tests run offline with 98%
+  # coverage floor; integration tests run in a separate step against
+  # postgres:17-alpine with EXPECT_LIVE_TESTS=7 to prevent false-green skips.
+  harness:
+    name: harness
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: patterns/harness
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: harness_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d harness_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: patterns/harness/uv.lock
+
+      - name: uv lock --check (no drift)
+        run: uv lock --check
+
+      - name: Sync harness dependencies (locked)
+        run: uv sync --all-groups --locked
+
+      - name: ruff check
+        run: uv run ruff check .
+
+      - name: import-linter (4-layer contract)
+        run: uv run lint-imports
+
+      - name: ruff format --check
+        run: uv run ruff format --check .
+
+      - name: pyright (strict)
+        run: uv run pyright
+
+      - name: pytest unit (offline, coverage floor 98)
+        run: uv run pytest tests/unit --cov --cov-report=term
+
+      - name: pytest integration (live PostgreSQL, EXPECT_LIVE_TESTS=7)
+        env:
+          HARNESS_PG_URL: postgresql://postgres:postgres@localhost:5432/harness_test
+          EXPECT_LIVE_TESTS: "7"
+        run: uv run pytest tests/integration
 
       - name: pip-audit
         run: uv run pip-audit
