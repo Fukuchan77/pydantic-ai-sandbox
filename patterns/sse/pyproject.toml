@@ -34,9 +34,10 @@ dependencies = [
     # sse-starlette 3.4.x).
     "fastapi>=0.142.1",
     "sse-starlette>=3.5.0",
-    # Framework-agnostic event contracts ride Pydantic. Upper-bounded to keep
-    # the runtime closure on a stable pydantic (Task 0 hand-off).
-    "pydantic>=2,<2.14",
+    # Framework-agnostic event contracts ride Pydantic. Upper-bounded to keep the runtime
+    # closure on a stable pydantic (Task 0 hand-off); `<2.15` since pydantic-ai-slim 2.79.0
+    # (via genai-prices) needs pydantic>=2.14.
+    "pydantic>=2,<2.15",
     # Observability parity with the sibling lanes (Req 7): the OTLP exporter is
     # the default span sink; `configure_tracing` (Task 8) falls back to no-op
     # when neither an exporter nor OTEL_EXPORTER_OTLP_ENDPOINT is present.
