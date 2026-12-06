@@ -11,14 +11,17 @@ lane (hub ADR-0007). New Python versions (3.15), pydantic-ai beta features, and 
 majors the hub holds back are tried **here first**. Results reach the hub only through the
 intake procedure in the hub's `docs/dependency-policy.md` §8 — never by copying files over.
 
-- Current verification plan: [docs/slowapi-replacement-plan.md](docs/slowapi-replacement-plan.md)
-  (lifts the hub's `fastapi<0.137` / `starlette<1.0` / Python 3.13 holds in one change).
+- Current verification: [spec 014](specs/014-hub-python-beta-lane/spec.md) (Python 3.15 for the hub lane; the hub is
+  on 3.14, and 3.15 waits for `onnxruntime` / `torch` cp315 wheels) and
+  [spec 015](specs/015-harness-design-verification/spec.md) (harness design verification).
+  History: [docs/slowapi-replacement-plan.md](docs/slowapi-replacement-plan.md) (2026-10-03; the slowapi / Python 3.13
+  holds it targeted are already lifted in the hub).
 - The pattern catalog under [`patterns/`](patterns/README.md) stays here as reference material.
   Its BeeAI Framework and LlamaIndex lanes (`patterns/frameworks/{beeai,llamaindex}`) are
   **frozen for comparison only**: keep them green, but do not extend them.
 
 > **Note:** `.sdd/` and `CLAUDE.md` are git-ignored, locally-generated SDD
-> artifacts (see [.gitignore](.gitignore)) — they are not present in a fresh
+> artifacts (`AGENTS.md` **is** committed and is the shared agent guide) (see [.gitignore](.gitignore)) — they are not present in a fresh
 > clone. References to them below point at these local-only files.
 
 ## Onboarding
@@ -163,5 +166,5 @@ Non-trivial features flow through the SDD pipeline:
 ```
 
 Specifications live under `specs/{feature}/`; reviews under `.sdd/reviews/`;
-the active feature is [001-agentic-platform](specs/001-agentic-platform/). For
+the latest features are [014](specs/014-hub-python-beta-lane/) and [015](specs/015-harness-design-verification/); [001-agentic-platform](specs/001-agentic-platform/) is the founding spec. For
 small, contained changes use `/dev` instead.
