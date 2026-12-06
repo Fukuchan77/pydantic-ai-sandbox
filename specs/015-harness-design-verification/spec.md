@@ -4,11 +4,11 @@
 
 承認者 `Fukuchan77` が持ち込んだ Agentic AI ハーネス設計書(OSS・ローカル実行中心、Python 主軸、6 層)のうち、ハブ `vaz-agentic-ai-next` に無い 5 項目を、本リポジトリ(Python ベータ検証レーン)で先に検証する。差分レビューと採否は、ハブの `docs/agentic-harness-design-review.md` と `docs/adr/0011-harness-design-intake.md`(Proposed)が持つ。本 spec はその検証側である。
 
-結果は、ハブの `docs/dependency-policy.md` §8.2 の手順(1 項目 1 PR、検証記録へのリンク付き、設定ファイルのコピー禁止)でだけハブへ届く。本リポジトリの `patterns/hitl`(DBOS 版の停止・承認・再開)を土台にし、`patterns/` の他レーンは広げない。散文は日本語、識別子・パス・コードは英語。
+結果は、ハブの `docs/dependency-policy.md` §8.2 の手順(1 項目 1 PR、検証記録へのリンク付き、設定ファイルのコピー禁止)でだけハブへ届く。本リポジトリの `patterns/hitl`(pydantic-ai v2 `DeferredToolRequests` ベースの停止・承認・再開設計。インメモリ実装であり DBOS は将来課題)を参照しつつ、Constitution Principle IV / NFR-3 に従い独立レーン `patterns/harness/` で検証し、`patterns/` の他レーンは広げない。散文は日本語、識別子・パス・コードは英語。
 
 ### 前提として確認した事実(2026-12-05)
 
-- ハブの耐久実行は Inngest(ハブ ADR-0005)で、設計書は DBOS を前提にしている。DBOS 版は本リポジトリの `patterns/hitl` にある。DBOS への置き換えはハブ ADR-0011 で採らないと提案しており、本 spec は置き換えを検証しない。
+- ハブの耐久実行は Inngest(ハブ ADR-0005)で、設計書は DBOS を前提にしている。本リポジトリの `patterns/hitl` はインメモリ実装(`InMemorySessionStore`)であり、DBOS 統合は `patterns/hitl/README.md` に将来課題として記載のみ(未実装)。DBOS への置き換えはハブ ADR-0011 で採らないと提案しており、本 spec は置き換えを検証しない。
 - 設計書の版指定(Python 3.12、pydantic-ai 0.1、LiteLLM 1.65 など)は現行の lock と合わない。本 spec は現行 lock で検証し、設計書の版には従わない。
 - 設計書が挙げる外部事実(CVE、ツールの版、各社の事例)は未検証である。取り込み時に一次情報で再検証する。
 
