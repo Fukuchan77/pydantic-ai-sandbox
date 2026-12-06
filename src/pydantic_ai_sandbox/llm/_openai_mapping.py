@@ -32,9 +32,16 @@ from typing import TYPE_CHECKING, Any, assert_never
 
 from pydantic_ai.exceptions import UnexpectedModelBehavior
 from pydantic_ai.messages import (
+    CapabilityLoadDeltaPart,
+    CapabilityPart,
+    CompactionPart,
+    InstructionBaselinePart,
+    InstructionDeltaPart,
     ModelRequest,
     ModelResponse,
-    RetryPromptPart,
+    ModelSettingsDeltaPart,
+    RetryFeedbackPart,
+    RetryPromptPart,  # pyright: ignore[reportDeprecated]
     SpeechPart,
     SystemPromptPart,
     TextPart,
@@ -172,7 +179,15 @@ def _map_request_part(part: ModelRequestPart) -> dict[str, Any]:
             "tool_call_id": part.tool_call_id,
             "content": part.model_response_str(),
         }
-    if isinstance(part, RetryPromptPart):
+    # pydantic_ai >= 2.79 replaces ``RetryPromptPart`` with a ``ToolReturnPart`` whose
+    # ``outcome`` is ``'retried'`` (handled by the tool-return branch above) for a retry
+    # that answers a tool call, and with ``RetryFeedbackPart`` for one that answers none
+    # (free-text / native output feedback, so it re-enters as a ``user`` turn).
+    if isinstance(part, RetryFeedbackPart):
+        return {"role": "user", "content": part.model_response()}
+    # ``RetryPromptPart`` is deprecated but still part of the request-part union, so a
+    # history built by older code can still carry it; keep mapping it rather than drop it.
+    if isinstance(part, RetryPromptPart):  # pyright: ignore[reportDeprecated]
         # A retry without a tool name is feedback on free-text / native output
         # (→ ``user``); with one it targets a specific tool call (→ ``tool``).
         if part.tool_name is None:
@@ -187,7 +202,19 @@ def _map_request_part(part: ModelRequestPart) -> dict[str, Any]:
     # away before message mapping, so one reaching this transport-level mapper
     # is a pipeline bug. pydantic_ai's own OpenAI Chat adapter raises for the
     # same reason — fail loud rather than silently drop (Req 2.7).
-    if isinstance(part, ToolAvailabilityDeltaPart):
+    # The other bookkeeping parts that pydantic_ai >= 2.79 added to the request-part union
+    # (capability loads, model-settings and instruction deltas, instruction baselines,
+    # compaction and capability parts) are likewise agent-pipeline state, not wire content.
+    if isinstance(
+        part,
+        ToolAvailabilityDeltaPart
+        | CapabilityLoadDeltaPart
+        | ModelSettingsDeltaPart
+        | InstructionDeltaPart
+        | InstructionBaselinePart
+        | CompactionPart
+        | CapabilityPart,
+    ):
         msg = f"Unsupported request part: {type(part).__name__!r}."
         raise NotImplementedError(msg)
     # ``SpeechPart`` (pydantic_ai >= 2.31) carries realtime-session audio; per

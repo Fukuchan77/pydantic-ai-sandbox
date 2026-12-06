@@ -52,10 +52,10 @@ Two independent contracts live here:
    shared `_CapturedRequest` box so each test can inspect it exactly as it
    previously read `respx`'s `route.calls.last`.
 2. **Version floor/ceiling** (`test_installed_pydantic_ai_slim_meets_hub_verified_floor`,
-   `test_installed_openai_sdk_stays_below_major_3`,
+   `test_installed_openai_sdk_stays_below_major_4`,
    `test_installed_openai_sdk_meets_httpx2_transport_floor`): installed
    `pydantic-ai-slim` must be at least `HUB_VERIFIED_PYDANTIC_AI_FLOOR`,
-   installed `openai` must stay below major version 3, and installed
+   installed `openai` must stay below major version 4, and installed
    `openai` must be at least `_OPENAI_SDK_HTTPX2_FLOOR` (2.47.0 — the first
    `openai` release whose `_httpx2` module accepts an `httpx2.AsyncClient`
    as `http_client=`; a lower `openai` would crash provider construction,
@@ -116,12 +116,12 @@ CHAT_COMPLETIONS_URL = f"{OLLAMA_BASE_URL}/chat/completions"
 
 # See the module docstring for the provenance of this value — do not read it
 # from the hub repository at test time.
-HUB_VERIFIED_PYDANTIC_AI_FLOOR = "2.54.0"
+HUB_VERIFIED_PYDANTIC_AI_FLOOR = "2.79.0"
 
-# `pydantic-ai-slim`'s own `openai` extra requires `openai>=3.0.0` since
-# 2.32.0 (research.md); staying below major 3 is exactly what ADR-2's direct
-# `openai` dependency (bypassing that extra) is for.
-_OPENAI_SDK_MAJOR_CEILING = 3
+# `pydantic-ai-slim` 2.79.0's own `openai` extra requires `openai>=3.50.0,<4`, and litellm
+# 1.112.x declares `openai<4.0.0`; major 4 has not been verified against either, so it stays
+# the ceiling (ADR-2 follow-up, 2026-12-06).
+_OPENAI_SDK_MAJOR_CEILING = 4
 
 # First `openai` release whose `_httpx2` module accepts an `httpx2.AsyncClient`
 # as the `http_client=` constructor argument — confirmed empirically via
@@ -307,12 +307,12 @@ def test_installed_pydantic_ai_slim_meets_hub_verified_floor() -> None:
     )
 
 
-def test_installed_openai_sdk_stays_below_major_3() -> None:
-    """Installed `openai` must stay below major version 3 (ADR-2).
+def test_installed_openai_sdk_stays_below_major_4() -> None:
+    """Installed `openai` must stay below major version 4 (ADR-2).
 
-    `litellm` has not adopted the `openai` 3.x SDK as of this constant's
-    confirmation date (see `pyproject.toml` ADR-2); crossing major 3 would
-    force litellm back to a release with known vulnerabilities.
+    pydantic-ai-slim and litellm both cap `openai` below major 4 as of this
+    constant's confirmation date (see `pyproject.toml` ADR-2); crossing major 4
+    would leave the pairing this module's round-trip tests were verified on.
     """
     installed = installed_version("openai")
     major = release_tuple(installed)[0]

@@ -50,7 +50,7 @@ from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
     ModelResponse,
-    RetryPromptPart,
+    RetryPromptPart,  # pyright: ignore[reportDeprecated]
     SystemPromptPart,
     TextPart,
     ThinkingPart,
@@ -598,7 +598,8 @@ async def test_request_maps_message_history_to_openai_dicts(
                     "type": "function",
                     "function": {
                         "name": "search_kb",
-                        "arguments": '{"query": "weather"}',
+                        # pydantic-ai-slim >= 2.79 re-serializes string args compactly.
+                        "arguments": '{"query":"weather"}',
                     },
                 },
             ],
@@ -1221,7 +1222,7 @@ async def test_request_maps_retry_prompt_without_tool_to_user(
     model = WatsonxSDKModel(watsonx_settings_factory())
     recorder = _stub_achat(monkeypatch, model, _TEXT_RESPONSE)
 
-    retry = RetryPromptPart(content="please return valid JSON")
+    retry = RetryPromptPart(content="please return valid JSON")  # pyright: ignore[reportDeprecated]
     messages: list[ModelMessage] = [ModelRequest(parts=[retry])]
     await model.request(messages, None, ModelRequestParameters())
 
@@ -1241,7 +1242,9 @@ async def test_request_maps_retry_prompt_with_tool_to_tool(
     model = WatsonxSDKModel(watsonx_settings_factory())
     recorder = _stub_achat(monkeypatch, model, _TEXT_RESPONSE)
 
-    retry = RetryPromptPart(content="bad args", tool_name="search_kb", tool_call_id="c1")
+    retry = RetryPromptPart(  # pyright: ignore[reportDeprecated]
+        content="bad args", tool_name="search_kb", tool_call_id="c1"
+    )
     messages: list[ModelMessage] = [ModelRequest(parts=[retry])]
     await model.request(messages, None, ModelRequestParameters())
 

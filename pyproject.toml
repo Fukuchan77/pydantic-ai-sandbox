@@ -28,7 +28,7 @@ dependencies = [
     # never passes one, so it gets httpx2; see
     # tests/unit/test_ollama_openai_compat.py's docstring for the discovery
     # and why that module mocks via httpx2.MockTransport, not respx.
-    "pydantic-ai-slim[logfire]>=2.54.0",
+    "pydantic-ai-slim[logfire]>=2.79.0",
     # ADR-2 (2026-08-22 dependency refresh; superseded 2026-10-04, spec 014
     # task 2.2, option (c); lower bound corrected 2026-10-04 after VDD review
     # caught the gap below): `openai` is declared directly here — bypassing
@@ -97,7 +97,13 @@ dependencies = [
     # Remove this direct dependency — and let pydantic-ai-slim's own
     # `openai` extra take over again — as soon as litellm ships a release
     # declaring openai>=3.
-    "openai>=2.47.0,<3.0.0",
+    # 2026-12-06 update (ADR-2 follow-up, cross-repo version unification): litellm 1.112.x now
+    # declares `openai<4.0.0,>=2.20.0` and pydantic-ai-slim 2.79.0's own `openai` extra needs
+    # `openai>=3.50.0,<4`, so the 2.x ceiling above no longer protects anything. The direct
+    # dependency stays, with the pydantic-ai-slim 2.79.0 floor, so the lock cannot fall behind
+    # the SDK that pydantic-ai-slim is tested against. tests/unit/test_ollama_openai_compat.py
+    # holds the executable guards (installed openai must be >=3.50.0 and <4).
+    "openai>=3.50.0,<4.0.0",
     "pydantic-settings",
     "uvicorn",
 ]
