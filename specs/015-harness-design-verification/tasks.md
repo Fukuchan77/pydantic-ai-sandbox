@@ -170,7 +170,7 @@ _Traces:_ REQ-010, REQ-011, REQ-012, REQ-013, DES-7.1, DES-8.1, NFR-2
 
 ## 8. R6 取り込み記録とハブ側制約照合
 
-- [ ] 8 H-1〜H-5 の検証結果を `docs/hub-intake-2026-10.md` 形式で `docs/hub-intake-2026-12-harness.md` へ記録し、`docs/README.md` の `## ハブへの取り込み` 表へ索引行を追加する。冒頭メタデータ（作成日・宛先 `vaz-agentic-ai-next`・取り込み手順 `docs/dependency-policy.md` §8.2 の 1 項目 1 PR・検証記録リンク付き・設定ファイルコピー禁止）、§1 Evidence ledger 正規化表（`ID` / `項目` / `status` / `根拠・次の条件` で H-1〜H-5 を網羅）、§2〜§6 H-1〜H-5 各項目の検証記録（`patterns/harness/uv.lock` の実解決版、実行コマンドと観測結果、閉じるギャップ、照合したハブ側制約［R4.4 の single-writer 則、`RECIPIENT_ALLOWLIST`、ADR-0001、ADR-0011 等］と各制約の解除可否、1 項目 1 PR チェックリスト、設計書の未検証外部事実は一次情報確認が必要である旨の明記）、§7 依存監査・ガバナンスサマリ（NFR-1 + 憲法依存規約: `cedarpy` / `psycopg[binary]` / `import-linter` および推移依存の解決版、wheel/install-script 有無の許可判断、`uv run pip-audit` 実測結果、plan.md Interfaces #6 の撤退条件）をすべて実測値のみで埋める。赤のテストが成立しない文書タスクのため、憲法 Principle 5 に従い更新前の `docs/README.md`（`git show HEAD:docs/README.md` の `## ハブへの取り込み` 表）を代替の失敗証拠として PDCA ログへ残す。
+- [x] 8 H-1〜H-5 の検証結果を `docs/hub-intake-2026-10.md` 形式で `docs/hub-intake-2026-12-harness.md` へ記録し、`docs/README.md` の `## ハブへの取り込み` 表へ索引行を追加する。冒頭メタデータ（作成日・宛先 `vaz-agentic-ai-next`・取り込み手順 `docs/dependency-policy.md` §8.2 の 1 項目 1 PR・検証記録リンク付き・設定ファイルコピー禁止）、§1 Evidence ledger 正規化表（`ID` / `項目` / `status` / `根拠・次の条件` で H-1〜H-5 を網羅）、§2〜§6 H-1〜H-5 各項目の検証記録（`patterns/harness/uv.lock` の実解決版、実行コマンドと観測結果、閉じるギャップ、照合したハブ側制約［R4.4 の single-writer 則、`RECIPIENT_ALLOWLIST`、ADR-0001、ADR-0011 等］と各制約の解除可否、1 項目 1 PR チェックリスト、設計書の未検証外部事実は一次情報確認が必要である旨の明記）、§7 依存監査・ガバナンスサマリ（NFR-1 + 憲法依存規約: `cedarpy` / `psycopg[binary]` / `import-linter` および推移依存の解決版、wheel/install-script 有無の許可判断、`uv run pip-audit` 実測結果、plan.md Interfaces #6 の撤退条件）をすべて実測値のみで埋める。赤のテストが成立しない文書タスクのため、憲法 Principle 5 に従い更新前の `docs/README.md`（`git show HEAD:docs/README.md` の `## ハブへの取り込み` 表）を代替の失敗証拠として PDCA ログへ残す。
   _Boundary:_ `docs/hub-intake-2026-12-harness.md`, `docs/README.md`
   _Depends:_ 7
   _Requirements:_ 4.4, 6.1, 6.2
@@ -179,3 +179,5 @@ _Traces:_ REQ-010, REQ-011, REQ-012, REQ-013, DES-7.1, DES-8.1, NFR-2
   _Prove:_ none (documentation record; verified against `patterns/harness/uv.lock`, actual gate/test/audit logs, and `docs/hub-intake-2026-10.md` structure, with pre-change `git show HEAD:docs/README.md` recorded as PDCA evidence per Constitution Principle 5)
 
 ### Implementation Notes
+
+- Task 8: `docs/hub-intake-2026-12-harness.md`（§1 Evidence ledger〜§7 依存監査・撤退条件、H-1/2/3/5 `verified`・H-4 は実 PG CI 待ちとして誠実に `proposed` 記録）および `docs/README.md` 索引行を追加。PDCA 代替証拠（更新前 `git show HEAD:docs/README.md` の `## ハブへの取り込み` 表は `hub-intake-2026-10.md` の 1 行のみであり `hub-intake-2026-12-harness.md` が未登録であったことを確認）。

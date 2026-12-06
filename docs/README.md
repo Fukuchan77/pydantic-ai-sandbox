@@ -26,6 +26,7 @@
 | ガイド | 内容 |
 |--------|------|
 | [hub-intake-2026-10.md](./hub-intake-2026-10.md) | 本リポジトリで検証した変更のうち `vaz-agentic-ai-next/services/api` へ取り込めるもの。slowapi 置き換えの PR チェックリストと罠、starlette の `--ignore-vuln` 5 件、Python 3.14 / 3.15 の判断、ブランチ `claude/laughing-ritchie-87q19c` の差分の仕分け(取り込む / 考え方だけ / 取り込まない) |
+| [hub-intake-2026-12-harness.md](./hub-intake-2026-12-harness.md) | Spec 015（`patterns/harness/`）で検証した Agentic AI ハーネス設計 5 項目（H-1 Cedar 引数レベル認可・H-2 時間窓累積ガード・H-3 MCP ツール定義ピン留め・H-4 ハッシュ連鎖監査台帳＋PII マスキング・H-5 `import-linter` 4 層契約）の Evidence ledger、ハブ側制約照合（single-writer 則・`RECIPIENT_ALLOWLIST`・ADR-0001/0011）、および `pip-audit`・撤退条件サマリ |
 
 ## 横断レビュー
 
