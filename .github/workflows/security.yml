@@ -210,6 +210,7 @@ jobs:
           - { lane: deep-research, dir: patterns/deep-research }
           - { lane: hitl,          dir: patterns/hitl }
           - { lane: rate-limit,    dir: patterns/rate-limit }
+          - { lane: harness,       dir: patterns/harness }
     defaults:
       run:
         working-directory: ${{ matrix.dir }}

@@ -1,0 +1,43 @@
+{
+  "Harness": {
+    "entityTypes": {
+      "User": {
+        "shape": {
+          "type": "Record",
+          "attributes": {}
+        }
+      },
+      "Tool": {
+        "shape": {
+          "type": "Record",
+          "attributes": {}
+        }
+      }
+    },
+    "actions": {
+      "invoke_tool": {
+        "appliesTo": {
+          "principalTypes": ["User"],
+          "resourceTypes": ["Tool"],
+          "context": {
+            "type": "Record",
+            "attributes": {
+              "amount_minor": {
+                "type": "Long",
+                "required": true
+              },
+              "recipient_in_allowlist": {
+                "type": "Boolean",
+                "required": true
+              },
+              "user_role": {
+                "type": "String",
+                "required": true
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
