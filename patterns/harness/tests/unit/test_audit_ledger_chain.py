@@ -248,3 +248,171 @@ def test_file_checkpoint_store_flock_prevents_concurrent_stale_writer_regression
     # Crucially, final persisted checkpoint MUST NEVER regress below c_newer (seq=2).
     final = newer_store.load()
     assert final == c_newer
+
+
+def test_validate_sql_identifier_and_composed_ddl_rejects_sqli_and_overlength() -> None:
+    from psycopg import sql
+
+    from patterns_harness.adapters.postgres_ledger import (
+        PostgresAuditLedger,
+        provision_audit_ledger,
+        validate_sql_identifier,
+    )
+    from patterns_harness.guards.pii import PiiMasker
+    from tests.support.fakes import FakeLedgerConnection, InMemoryCheckpointStore
+
+    assert validate_sql_identifier("audit_ledger", max_length=55) == "audit_ledger"
+    assert validate_sql_identifier("a" * 55, max_length=55) == "a" * 55
+    assert validate_sql_identifier("r" * 63, max_length=63) == "r" * 63
+
+    for bad_ident in (
+        "",
+        "1bad",
+        "BadCase",
+        "audit; DROP TABLE users;--",
+        "audit-ledger",
+        "a" * 56,
+    ):
+        with pytest.raises(ValueError, match="identifier"):
+            validate_sql_identifier(bad_ident, max_length=55)
+
+    with pytest.raises(ValueError, match="identifier"):
+        validate_sql_identifier("r" * 64, max_length=63)
+
+    # SQLi identifier rejected BEFORE cursor execution
+    conn = FakeLedgerConnection()
+    with pytest.raises(ValueError, match="identifier"):
+        provision_audit_ledger(conn, app_role="app; DROP TABLE x", table_name="audit_ledger")
+    assert conn.executed_queries == []
+
+    with pytest.raises(ValueError, match="identifier"):
+        PostgresAuditLedger(
+            conn,
+            pii_masker=PiiMasker(),
+            checkpoint_store=InMemoryCheckpointStore(),
+            table_name="t" * 56,
+        )
+    assert conn.executed_queries == []
+
+    # Valid provisioning uses psycopg.sql.Composed exclusively
+    provision_audit_ledger(conn, app_role="harness_app", table_name="audit_ledger")
+    assert conn.commits == 1
+    assert len(conn.executed_queries) == 5
+    assert all(isinstance(q, sql.Composed) for q, _ in conn.executed_queries)
+    joined_sql = "\n".join(conn.rendered_sql)
+    assert "REVOKE ALL ON TABLE" in joined_sql
+    assert "REVOKE UPDATE, DELETE, TRUNCATE ON TABLE" in joined_sql
+    assert "GRANT INSERT, SELECT ON TABLE" in joined_sql
+    assert "GRANT USAGE, SELECT ON SEQUENCE" in joined_sql
+
+
+def test_postgres_audit_ledger_offline_append_verify_pii_lock_and_checkpoint_failures() -> None:
+    from psycopg import sql
+
+    from patterns_harness.adapters.postgres_ledger import PostgresAuditLedger
+    from patterns_harness.domain import AuditLedgerInput, PiiLeakError
+    from patterns_harness.guards.pii import PiiMasker
+    from tests.support.fakes import FakeLedgerConnection, InMemoryCheckpointStore
+
+    conn = FakeLedgerConnection()
+    ckpt_store = InMemoryCheckpointStore()
+    ledger = PostgresAuditLedger(conn, pii_masker=PiiMasker(), checkpoint_store=ckpt_store)
+    ts = datetime(2026, 12, 6, 12, 0, 0, tzinfo=UTC)
+
+    row1 = ledger.append(
+        AuditLedgerInput(
+            occurred_at=ts,
+            actor_id="alice@example.com",
+            tool_name="refund",
+            decision="allowed",
+            payload={"amount": 100},
+        )
+    )
+    row2 = ledger.append(
+        AuditLedgerInput(
+            occurred_at=ts + timedelta(seconds=1),
+            actor_id="bob",
+            tool_name="refund",
+            decision="denied",
+            payload={"reason": "limit"},
+        )
+    )
+
+    assert row1.seq == 1
+    assert row1.actor_id == "[REDACTED:EMAIL]"
+    assert row1.prev_hash == GENESIS_HASH
+    assert row2.seq == 2
+    assert row2.prev_hash == row1.row_hash
+    assert ckpt_store.checkpoint == LedgerCheckpoint(last_seq=2, head_hash=row2.row_hash)
+    assert len(conn.lock_statements) == 2
+    assert all("IN EXCLUSIVE MODE" in stmt for stmt in conn.lock_statements)
+    assert all(isinstance(q, sql.Composed) for q, _ in conn.executed_queries)
+
+    v_ok = ledger.verify()
+    assert v_ok.valid is True
+    assert v_ok.checked_rows == 2
+
+    # Residual PII blocks BEFORE touching DB (0 queries executed)
+    broken_conn = FakeLedgerConnection()
+    broken_ledger = PostgresAuditLedger(
+        broken_conn,
+        pii_masker=PiiMasker(sanitizer=lambda s: s),
+        checkpoint_store=InMemoryCheckpointStore(),
+    )
+    with pytest.raises(PiiLeakError):
+        broken_ledger.append(
+            AuditLedgerInput(
+                occurred_at=ts,
+                actor_id="alice@example.com",
+                tool_name="refund",
+                decision="allowed",
+                payload={},
+            )
+        )
+    assert broken_conn.executed_queries == []
+    assert broken_conn.commits == 0
+
+    # DB insert error rolls back cleanly
+    err_conn = FakeLedgerConnection(fail_on_insert=True)
+    err_ledger = PostgresAuditLedger(
+        err_conn,
+        pii_masker=PiiMasker(),
+        checkpoint_store=InMemoryCheckpointStore(),
+    )
+    with pytest.raises(RuntimeError, match="insert failure"):
+        err_ledger.append(
+            AuditLedgerInput(
+                occurred_at=ts,
+                actor_id="alice",
+                tool_name="refund",
+                decision="allowed",
+                payload={},
+            )
+        )
+    assert err_conn.rollbacks == 1
+    assert err_conn.commits == 0
+
+    # Checkpoint save failure after COMMIT loud-fails (propagates CheckpointError)
+    save_fail_ckpt = InMemoryCheckpointStore(fail_on_save=True)
+    save_fail_ledger = PostgresAuditLedger(
+        FakeLedgerConnection(),
+        pii_masker=PiiMasker(),
+        checkpoint_store=save_fail_ckpt,
+    )
+    with pytest.raises(CheckpointError):
+        save_fail_ledger.append(
+            AuditLedgerInput(
+                occurred_at=ts,
+                actor_id="alice",
+                tool_name="refund",
+                decision="allowed",
+                payload={},
+            )
+        )
+
+    # Checkpoint load failure on verify() fails closed with checkpoint_unavailable
+    ckpt_store.fail_on_load = True
+    v_unavail = ledger.verify()
+    assert v_unavail.valid is False
+    assert v_unavail.failure_reason == "checkpoint_unavailable"
+    assert v_unavail.failure_seq == 2

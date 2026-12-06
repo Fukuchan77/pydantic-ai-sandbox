@@ -3,6 +3,17 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
+
+from psycopg import sql
+
+from patterns_harness.domain import CheckpointError, CheckpointRegressionError
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from types import TracebackType
+
+    from patterns_harness.domain import LedgerCheckpoint
 
 
 class FakeClock:
@@ -20,3 +31,119 @@ class FakeClock:
         step = delta if isinstance(delta, timedelta) else timedelta(seconds=delta)
         self._now = self._now + step
         return self._now
+
+
+class InMemoryCheckpointStore:
+    """In-memory ``CheckpointStore`` fake supporting injected load/save failures."""
+
+    def __init__(
+        self,
+        *,
+        fail_on_load: bool = False,
+        fail_on_save: bool = False,
+    ) -> None:
+        self.checkpoint: LedgerCheckpoint | None = None
+        self.fail_on_load = fail_on_load
+        self.fail_on_save = fail_on_save
+
+    def load(self) -> LedgerCheckpoint | None:
+        """Return stored checkpoint or raise ``CheckpointError`` when configured."""
+        if self.fail_on_load:
+            msg = "simulated checkpoint store read failure"
+            raise CheckpointError(msg)
+        return self.checkpoint
+
+    def save(self, checkpoint: LedgerCheckpoint) -> None:
+        """Store checkpoint monotonically or raise when configured to fail."""
+        if self.fail_on_save:
+            msg = "simulated checkpoint store write failure"
+            raise CheckpointError(msg)
+        if self.checkpoint is not None and (
+            self.checkpoint.last_seq > checkpoint.last_seq
+            or (
+                self.checkpoint.last_seq == checkpoint.last_seq
+                and self.checkpoint.head_hash != checkpoint.head_hash
+            )
+        ):
+            msg = "simulated checkpoint regression"
+            raise CheckpointRegressionError(msg)
+        self.checkpoint = checkpoint
+
+
+class _FakeLedgerCursor:
+    def __init__(self, conn: FakeLedgerConnection) -> None:
+        self._conn = conn
+        self._result_one: tuple[Any, ...] | None = None
+        self._result_all: list[tuple[Any, ...]] = []
+
+    def __enter__(self) -> _FakeLedgerCursor:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
+        return None
+
+    def execute(self, query: Any, params: Sequence[Any] | None = None) -> None:
+        self._conn.executed_queries.append((query, tuple(params) if params is not None else None))
+        rendered = query.as_string(None) if isinstance(query, sql.Composed) else str(query)
+        self._conn.rendered_sql.append(rendered)
+        upper = rendered.upper()
+
+        if self._conn.fail_on_insert and upper.startswith("INSERT INTO"):
+            msg = "simulated database insert failure"
+            raise RuntimeError(msg)
+
+        if upper.startswith("LOCK TABLE"):
+            self._conn.lock_statements.append(rendered)
+            self._result_one = None
+            self._result_all = []
+        elif upper.startswith("SELECT ROW_HASH FROM"):
+            self._result_one = (self._conn.rows[-1][7],) if self._conn.rows else None
+        elif upper.startswith("SELECT NEXTVAL"):
+            self._conn.next_seq += 1
+            self._result_one = (self._conn.next_seq,)
+        elif upper.startswith("INSERT INTO"):
+            assert params is not None
+            self._conn.pending_rows.append(tuple(params))
+        elif upper.startswith("SELECT SEQ, OCCURRED_AT"):
+            self._result_all = sorted(self._conn.rows, key=lambda r: r[0])
+
+    def fetchone(self) -> tuple[Any, ...] | None:
+        return self._result_one
+
+    def fetchall(self) -> list[tuple[Any, ...]]:
+        return list(self._result_all)
+
+
+class FakeLedgerConnection:
+    """In-memory DB-API fake recording composed SQL statements and simulating transactions."""
+
+    def __init__(self, *, fail_on_insert: bool = False) -> None:
+        self.executed_queries: list[tuple[Any, tuple[Any, ...] | None]] = []
+        self.rendered_sql: list[str] = []
+        self.lock_statements: list[str] = []
+        self.rows: list[tuple[Any, ...]] = []
+        self.pending_rows: list[tuple[Any, ...]] = []
+        self.next_seq: int = 0
+        self.commits: int = 0
+        self.rollbacks: int = 0
+        self.fail_on_insert = fail_on_insert
+
+    def cursor(self) -> _FakeLedgerCursor:
+        """Open a fake cursor bound to this connection."""
+        return _FakeLedgerCursor(self)
+
+    def commit(self) -> None:
+        """Promote pending rows into committed storage."""
+        self.rows.extend(self.pending_rows)
+        self.pending_rows.clear()
+        self.commits += 1
+
+    def rollback(self) -> None:
+        """Discard pending uncommitted rows."""
+        self.pending_rows.clear()
+        self.rollbacks += 1
