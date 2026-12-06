@@ -4,16 +4,15 @@ PDCA Act: 実装後のクロスファミリー敵対レビュー（Codex Round 1
 
 ## Check Phase Summary
 
-- **Overall Result**: 全品質ゲート green（root `mise run check` 365 passed / 98.51%、`mise run patterns:check` 全 10 レーン green、`patterns/harness` 51 passed / 99.50% / `lint-imports` KEPT / `pip-audit` 0 件）、Codex Round 3 **`APPROVE`**（指摘 0 件）。
-- **Key Achievement**: 99.48% のユニットテストカバレッジを通過していた実装に対し、独立 2 系統レビュー（Codex + 独立セキュリティトリアージ）を適用することで、4 件の実セキュリティ欠陥（Cedar コンテキスト上書き・パイプラインツール名未結合・同期/非同期 TOCTOU・`inputSchema` NFC キー衝突）を PR 前に発見・TDD Red→Green で封鎖した。
-- **Key Remaining Gate**: ローカル環境に PostgreSQL / Docker デーモンが無いため、H-4 実機 7 テスト（R4.2, `EXPECT_LIVE_TESTS=7`）は PR CI `.github/workflows/patterns-ci.yml`（`postgres:17-alpine`）での緑化確認待ち（`proposed` を維持）。
+- **Overall Result**: 全品質ゲート green（root `mise run check` 365 passed / 98.51%、`mise run patterns:check` 全 10 レーン green、`patterns/harness` 51 passed / 99.51% / `lint-imports` KEPT / `pip-audit` 0 件）、Codex Round 3 **`APPROVE`**（指摘 0 件）、PR #65 CI `patterns-ci/harness`（run `47602063479` / `bf648ea`, `postgres:17-alpine`, `EXPECT_LIVE_TESTS=7`）7/7 passed。
+- **Key Achievement**: 独立 2 系統レビューで 4 件の境界セキュリティ欠陥を封鎖したのに続き、実 PostgreSQL 17 CI によりオフラインフェイクが見落とした `LOCK TABLE ... IN EXCLUSIVE MODE` の権限仕様（`UPDATE`/`DELETE`/`TRUNCATE` 必須）を検出し、`pg_advisory_xact_lock` へ切り替えて H-1〜H-5 全 5 項目を `verified` とした。
+- **Key Remaining Gate**: PR #65 の他 9 レーン `pip-audit` 失敗（既設 `filelock 4.2.4` CVE）を別 PR で `main` に解消すること。
 
 ## Outcome
 
-**Success (ready for PR CI live-PostgreSQL verification)**
+**Success (H-1〜H-5 all verified)**
 
-- `patterns/harness/` 検証レーン実装および H-1/H-2/H-3/H-5: **verified / PR ready**
-- H-4 実 PostgreSQL 権限分離（R4.2）: **CI verification pending**（PR 作成後に `postgres:17-alpine` 7/7 passed で `verified` へ昇格）
+- `patterns/harness/` 検証レーン実装および H-1〜H-5: **all verified / ready to merge**（PR #65 CI `patterns-ci/harness` run `47602063479` 緑）
 
 ## Success Pattern
 
@@ -46,7 +45,7 @@ PDCA Act: 実装後のクロスファミリー敵対レビュー（Codex Round 1
 
 ## Next Actions
 
-1. **Immediate (PR & H-4 CI 検証)**: `feat/015-harness-design-verification` を push して PR を作成し、`.github/workflows/patterns-ci.yml` の `harness` ジョブ（`postgres:17-alpine` + `EXPECT_LIVE_TESTS=7`）で実 PostgreSQL 7 テスト全通過を確認する。
-2. **Post-CI Update**: PR CI 緑化後、`docs/hub-intake-2026-12-harness.md` の H-4 status を `proposed` → `verified` へ更新し、CI 実行ログを根拠として追記する。
-3. **Separate Maintenance**: `patterns/contracts` の `filelock 4.2.4` CVE（30 件、`4.3.0` で修正済み）を別タスク（`/dependency-security-refresh` 等）で更新し、`mise run patterns:audit` 全レーン緑を回復する。
-4. **Hub Intake (`vaz-agentic-ai-next`)**: ADR-0011 承認後、`docs/dependency-policy.md` §8.2 に従い H-1〜H-5 を 1 項目 1 PR でハブ側へ再実装する（`.sdd/patterns/harness-cross-gate-binding-and-context-isolation.md` の 4 原則を各 PR チェックリストへ引き継ぐ）。
+1. **Completed (PR & H-4 CI 検証)**: PR #65 の `patterns-ci/harness` ジョブ（run `47602063479` / `bf648ea`, `postgres:17-alpine`, `EXPECT_LIVE_TESTS=7`）で実 PostgreSQL 7/7 passed を確認し、`docs/hub-intake-2026-12-harness.md` の H-4 を `verified` へ昇格済み。
+2. **Immediate Maintenance PR**: 既設 9 レーンの `filelock 4.2.4` CVE（30 件、`4.3.0` で修正済み）を `main` 起点の別 PR で更新し、`mise run patterns:audit` と全 10 レーンの `patterns-ci` 緑を回復する。
+3. **Merge PR #65**: 上記 `filelock` リフレッシュ PR のマージ後、PR #65 を `main` に追従させて全チェック緑でマージする。
+4. **Hub Intake (`vaz-agentic-ai-next`)**: ADR-0011 承認後、`docs/dependency-policy.md` §8.2 に従い H-1〜H-5 を 1 項目 1 PR でハブ側へ再実装する（`.sdd/patterns/harness-cross-gate-binding-and-context-isolation.md` の 4 原則および `pg_advisory_xact_lock` の実機知見を各 PR チェックリストへ引き継ぐ）。

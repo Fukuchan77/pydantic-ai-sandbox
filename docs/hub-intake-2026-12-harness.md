@@ -20,7 +20,7 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
 | H-1 | Cedar による引数レベル認可（`cedarpy` + 型付きスキーマ + 平文ポリシー + `needsApproval` 独立 2 ゲート並存） | `verified` | `cedarpy==4.12.2`（CPython 3.14.5 wheel、`py.typed` 完備）。`test_cedar_authz.py` 11 passed（`forbid` 優先・`@id` 理由記録・不正構文/スキーマ/`NoDecision`/例外/不正結果時の fail-closed・`arguments` 予約キー上書き拒否・`HarnessPipeline` 上の `tool.name == request.tool_name` 結合強制と独立 2 ゲート並存）。`pip-audit` 0 件。次: ハブ ADR-0011 承認後、TypeScript 版（`@cedar-policy/cedar-wasm`）または Python 側で 1 PR 再実装 |
 | H-2 | 時間窓の累積ガード（split-to-evade 遮断、`now` 注入、並行原子性） | `verified` | 標準ライブラリのみ（追加依存ゼロ）。`test_cumulative_guard.py` 7 passed（`sum_limit_exceeded` / `count_limit_exceeded`、拒否時非記録、`FakeClock` 剪定、AST による `time` / `datetime.now` 不使用証明、8 スレッド `threading.Barrier`・8 コルーチン `asyncio.gather`・同期/非同期混在並行すべてで単一ロック下の境界値レース不在証明、`guards/cumulative.py` カバレッジ 100%）。次: ハブ本番の分散複数プロセス環境では Redis Lua または PostgreSQL `SELECT FOR UPDATE` で原子性を再実装する |
 | H-3 | MCP ツール定義のピン留め（正規化 JSON SHA-256 + 1 文字改変 rug-pull 検知） | `verified` | 標準ライブラリのみ（追加依存ゼロ）。`test_mcp_pin.py` 6 passed（キー順・整数値 `float` `1.0`/`-0.0`・Unicode NFC/NFD 正規化・ピン辞書および `inputSchema` 内 NFC キー衝突の fail-closed 拒否・ネスト深さ上限 64、`pins/mcp_tools.json` 定数時間照合、未登録/不正形式/1 文字改変 rug-pull の fail-closed ブロック、`guards/mcp_pin.py` カバレッジ 100%）。パイプライン上の `tool.name == request.tool_name` 結合強制は `test_cedar_authz.py` にて検証済み。次: ハブの MCP クライアント接続層へ 1 PR で再実装 |
-| H-4 | ハッシュ連鎖の監査台帳（二段 PII マスキング＋独立 `FileCheckpointStore`＋PostgreSQL ロール権限分離） | `proposed` | `psycopg==3.3.9` + `psycopg-binary==3.3.9`（CPython 3.14.5 wheel、`pip-audit` 0 件）。オフラインユニット検証は完全通過（`test_pii_masking.py` 5 passed / 100%、`test_audit_ledger_chain.py` 7 passed / `guards/ledger.py`・`adapters/postgres_ledger.py` 100%・`FileCheckpointStore` 読取専用ロック/`OSError -> CheckpointError` fail-closed 確認済み、`EXPECT_LIVE_TESTS=7` 空振り緑防止 exit 1 確認済み）。**次の条件**: ローカル環境に PostgreSQL / Docker デーモンが無いため実機 7 テスト（R4.2）は未実行（自動 provision 禁止方針）。PR CI `.github/workflows/patterns-ci.yml` の `harness` ジョブ（`postgres:17-alpine`, `EXPECT_LIVE_TESTS=7`）緑化をもって `verified` へ更新する。採用可否・書込主体の扱いはハブ ADR-0011（single-writer 則）の判断に従う |
+| H-4 | ハッシュ連鎖の監査台帳（二段 PII マスキング＋独立 `FileCheckpointStore`＋PostgreSQL ロール権限分離） | `verified` | `psycopg==3.3.9` + `psycopg-binary==3.3.9`（CPython 3.14.5 wheel、`pip-audit` 0 件）。オフラインユニット検証（`test_pii_masking.py` 5 passed / 100%、`test_audit_ledger_chain.py` 7 passed / `guards/ledger.py`・`adapters/postgres_ledger.py` 100%・`FileCheckpointStore` 読取専用ロック/`OSError -> CheckpointError` fail-closed、`EXPECT_LIVE_TESTS=7` 空振り緑防止 exit 1）に加え、PR #65 CI `.github/workflows/patterns-ci.yml` `harness` ジョブ（run `47602063479` / `bf648ea`, `postgres:17-alpine`, `EXPECT_LIVE_TESTS=7`）で実 PostgreSQL 7 テスト全通過を確認済み（`NOSUPERUSER NOCREATEDB NOCREATEROLE` アプリロールの `UPDATE`/`DELETE`/`TRUNCATE` 拒否＋`pg_advisory_xact_lock` 直列化）。次: 採用可否・書込主体の扱いはハブ ADR-0011（single-writer 則）の判断に従い 1 PR で再実装 |
 | H-5 | 層境界テスト（`import-linter` 一方向 4 層契約 + 集約ゲート統合） | `verified` | `import-linter==2.17` + `grimp==3.20`（dev 依存限定、`pip-audit` 0 件）。`uv run lint-imports`（17 files / 25 dependencies、`One-way harness layer hierarchy KEPT`）が `mise run patterns:lint`（`patterns:check` 配下）と CI `patterns-ci.yml` に配線済み。`test_layer_contract.py` 4 passed（隔離 `tmp_path` 複製での逆方向 import 失敗・`exhaustive = true` 未分類モジュール失敗・空ルート規約・元ソース無変更を証明） |
 
 ### 1.1 実行環境・集約ゲート実測サマリ（2026-12-06）
@@ -31,9 +31,10 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
 | `(cd patterns/harness && uv run lint-imports)` | 0 | `Analyzed 17 files, 25 dependencies. One-way harness layer hierarchy KEPT` |
 | `(cd patterns/harness && uv run ruff check . && uv run ruff format --check .)` | 0 | All checks passed / 29 files already formatted |
 | `(cd patterns/harness && uv run pyright)` | 0 | `0 errors, 0 warnings, 0 informations`（strict, Python 3.14） |
-| `(cd patterns/harness && uv run pytest tests/unit --cov)` | 0 | **51 passed**、総カバレッジ **99.50%**（下限 98%、branch=true） |
+| `(cd patterns/harness && uv run pytest tests/unit --cov)` | 0 | **51 passed**、総カバレッジ **99.51%**（下限 98%、branch=true） |
 | `(cd patterns/harness && uv run pytest --no-cov tests/integration)` | 0 | 7 skipped（`HARNESS_PG_URL` 未設定のためオフライン安全 skip） |
 | `(cd patterns/harness && EXPECT_LIVE_TESTS=7 uv run pytest --no-cov tests/integration)` | 1 | `anti-false-green (P3): expected >= 7 live test(s) to execute but only 0 ran.`（空振り緑防止を確認） |
+| PR #65 CI `patterns-ci/harness`（`postgres:17-alpine`, `EXPECT_LIVE_TESTS=7`, run `47602063479` / `bf648ea`） | 0 | **7 passed**（`NOSUPERUSER` アプリロールの `UPDATE`/`DELETE`/`TRUNCATE` 拒否、欠番後検証、改ざん・削除・別接続からの末尾削除検知すべて通過） |
 | `(cd patterns/harness && uv run pip-audit)` | 0 | `No known vulnerabilities found`（`--ignore-vuln` なし） |
 | `mise run patterns:check` | 0 | 全 10 レーン（contracts / beeai / llamaindex / pydantic-ai / rag / sse / deep-research / hitl / rate-limit / harness）green |
 | `mise run check` | 0 | ルート lint / format / pyright strict / **365 passed, 4 skipped**（`test_security_workflow_lanes.py`・`test_ci_workflows.py`・`test_ci_usage_policy.py`・`test_no_hardcoded_model_ids.py` 全通過、`pyproject.toml` 無変更） |
@@ -116,7 +117,7 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
 
 ## 5. H-4: ハッシュ連鎖の監査台帳 {#h-4}
 
-- **status**: `proposed`（オフライン検証完了・実 PostgreSQL 7 テストは PR CI `postgres:17-alpine` 待ち）
+- **status**: `verified`（オフライン検証＋PR #65 CI `postgres:17-alpine` 実機 7 テスト全通過、run `47602063479` / `bf648ea`）
 - **resolved versions（`patterns/harness/uv.lock`）**: `psycopg==3.3.9`, `psycopg-binary==3.3.9`（`pydantic==2.14.4`）
 - **実装・テスト対象**:
   - `patterns/harness/src/patterns_harness/guards/pii.py`（`PiiMasker`, 5 種 PII 二段マスキング＋残留検知, カバレッジ 100%）
@@ -127,15 +128,15 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
   - `patterns/harness/tests/unit/test_audit_ledger_chain.py`（7 passed, PROVE 12/12 + 6/6）
   - `patterns/harness/tests/integration/test_postgres_ledger.py`（実 PostgreSQL 7 テスト、`EXPECT_LIVE_TESTS=7` ガード配線済み）
 - **閉じるギャップ**: 監査ログの追記前 PII 漏洩防止（全テキスト列＋再帰的 payload マスキング＋事後スキャン fail-closed）、既存行改ざん・中間削除・並替・末尾削除（独立 `CheckpointStore` 照合）の検知、および DB アプリロールからの `UPDATE` / `DELETE` / `TRUNCATE` 剥奪の形式検証を揃えた。
-- **実機テストに関する正直な記録**:
-  - 2026-12-06 のローカル検証環境には PostgreSQL サーバおよび稼働中の Docker デーモンが存在せず、自動 provision 禁止方針に従いサービスを起動していない。
-  - そのためオフラインのユニット検証（SQL 識別子 SQLi/長制限拒否、`psycopg.sql.Composed` 強制、`pg_advisory_xact_lock` トランザクション直列化、`LOCK TABLE ... IN EXCLUSIVE MODE` が `UPDATE`/`DELETE`/`TRUNCATE` 権限を要求する PostgreSQL 仕様への対処、PII 残留時 DB 書込 0 回、`COMMIT` 後 checkpoint 保存 loud-fail、破損 checkpoint 時 `checkpoint_unavailable`）と `EXPECT_LIVE_TESTS=7` 空振り緑防止（exit 1）までを確認した。
-  - 実 PostgreSQL 7 テスト（`NOSUPERUSER NOCREATEDB NOCREATEROLE` アプリロールの `InsufficientPrivilege` 拒否、欠番後検証、改ざん・削除・別接続からの末尾削除検知）は、PR CI `.github/workflows/patterns-ci.yml` の `harness` ジョブ（`postgres:17-alpine` サービスコンテナ）またはローカル `HARNESS_PG_URL=... mise run patterns:test:integration:harness` の緑化後に本表 status を `verified` へ更新する。
+- **実機テストに関する記録**:
+  - 初回の PR #65 CI（run `47600635144`）で実 PostgreSQL 17 に対して 7 テストを実行した際、`LOCK TABLE ... IN EXCLUSIVE MODE` はテーブルの `UPDATE`/`DELETE`/`TRUNCATE` 権限を要求する PostgreSQL 仕様のため、R4.2 で権限剥奪した `INSERT, SELECT` 専用アプリロールで `InsufficientPrivilege` になる実機特有の不具合を捕捉した。
+  - トランザクション単位のアドバイザリロック `SELECT pg_advisory_xact_lock(<key>::bigint)`（テーブル名由来の 63-bit 非負ハッシュ、権限不要かつ `COMMIT`/`ROLLBACK` で自動解放、`UNIQUE (prev_hash)` と併用）へ切り替えたコミット `bf648ea` にて、PR #65 CI `.github/workflows/patterns-ci.yml` の `harness` ジョブ（run `47602063479` / job `145932303983`、`postgres:17-alpine`、`EXPECT_LIVE_TESTS=7`）で 7 テストすべて（`NOSUPERUSER NOCREATEDB NOCREATEROLE` アプリロールの `UPDATE`/`DELETE`/`TRUNCATE` `InsufficientPrivilege` 拒否、欠番後検証、改ざん・中間削除・別接続からの末尾削除検知）が通過したことを確認し、本表 status を `verified` へ更新した。
+  - ローカルのオフラインユニット検証（SQL 識別子 SQLi/長制限拒否、`psycopg.sql.Composed` 強制、`pg_advisory_xact_lock` 直列化＋`LOCK TABLE ... EXCLUSIVE` 拒否フェイク、PII 残留時 DB 書込 0 回、`COMMIT` 後 checkpoint 保存 loud-fail、破損 checkpoint 時 `checkpoint_unavailable`）および `EXPECT_LIVE_TESTS=7` 空振り緑防止（exit 1）も併せて通過している。
 - **照合したハブ側制約と解除可否**:
   - **ハブ single-writer 則（DB 書込は TypeScript 側のみ、R4.4）**: **解除不可（維持）**。本検証はハッシュ連鎖フォーマット・PII マスキング・ロール権限設計の形式検証に限定しており、Python サービスからハブ本番 DB へ書き込む経路は一切作らない。ハブが監査台帳を採用する場合は TypeScript single-writer 側で実装するか、ADR-0011 で明示決定する。なお、本プロトタイプは `COMMIT` 後に `checkpoint_store.save()` を呼ぶ構造のため、複数プロセス同時書込を行う構成では advisory lock 等で `(DB commit + checkpoint save)` 全体を直列化する必要がある（ハブ single-writer 則と整合）。
   - **ハブ ADR-0011 / Out of Scope（MinIO WORM 等）**: **解除不可（維持）**。本番 WORM アーカイブや外部 KMS 署名は本レーンの範囲外であり、ローカル `FileCheckpointStore` は台帳削除境界からの分離検証用アンカーである。
 - **ハブ PR（1 項目 1 PR）チェックリスト**:
-  - [ ] PR CI `patterns-ci.yml` の `harness` ジョブで `postgres:17-alpine` + `EXPECT_LIVE_TESTS=7` 7/7 passed を確認し、本表 H-4 を `verified` へ更新する
+  - [x] PR CI `patterns-ci.yml` の `harness` ジョブで `postgres:17-alpine` + `EXPECT_LIVE_TESTS=7` 7/7 passed を確認し、本表 H-4 を `verified` へ更新する（run `47602063479` / `bf648ea`）
   - [ ] ハブ ADR-0011 で single-writer 則を維持した実装場所（TypeScript 側 Drizzle/pg 等）を確定した上で、コードをコピーせず再実装する
   - [ ] 本番向け checkpoint 保存先はアプリ DB ロールの削除権限から分離されたストア（別 DB/オブジェクトストレージ等）を選定する
 
