@@ -14,8 +14,9 @@
 # DI seam is the only door to the outside world, never a sibling lane.
 #
 # pydantic-ai V2 is now stable (2.3.0); the pin below tracks that release
-# directly and no longer needs `prerelease = "allow"`. The explicit `<2.14`
-# upper bound on pydantic is kept to match the contracts-shared package.
+# directly and no longer needs `prerelease = "allow"`. The explicit `<2.15`
+# upper bound on pydantic (raised from `<2.14` with pydantic-ai-slim 2.79.0, whose
+# genai-prices needs pydantic>=2.14) keeps the closure on a verified pydantic.
 
 [project]
 name = "patterns-deep-research"
@@ -32,10 +33,10 @@ dependencies = [
     # Orchestration runtime (Req 1.1): the lead / researcher / report agents are
     # pydantic-ai `Agent`s. Mirrors the pydantic-ai lane's `pydantic-ai-slim[openai]`
     # (OpenAIChatModel + OllamaProvider for the gated live test).
-    "pydantic-ai-slim[openai]>=2.52.0",
-    # Contract models ride Pydantic. Upper-bounded to match the contracts-shared
-    # package's stable pydantic floor.
-    "pydantic>=2,<2.14",
+    "pydantic-ai-slim[openai]>=2.79.0",
+    # Contract models ride Pydantic. Upper-bounded to a verified pydantic (`<2.15`, see the
+    # header: pydantic-ai-slim 2.79.0 needs pydantic>=2.14).
+    "pydantic>=2,<2.15",
     # Observability parity with the sibling lanes (Req 9): the OTLP exporter is the
     # default span sink; `configure_tracing` falls back to no-op when neither an
     # exporter nor OTEL_EXPORTER_OTLP_ENDPOINT is present.
