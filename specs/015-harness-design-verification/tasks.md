@@ -101,7 +101,7 @@ _Traces:_ REQ-014, REQ-015, DES-2.1, NFR-1, NFR-2, NFR-3
 
 ## 5. (P) H-3 MCP ツール定義のピン留め
 
-- [ ] 5 (P) H-3 の MCP ツール定義正規化 SHA-256 算出・コミット済みピン照合を TDD で実装し、`test_mcp_pin.py` で正常一致・未登録ブロック・不正ピン形式ブロック・`description` 1 文字改変 rug-pull を検証する。`guards/mcp_pin.py` に `compute_tool_pin(tool: McpToolDefinition) -> str` と `McpPinVerifier(pinned_hashes: Mapping[str, str])` / `verify(tool: McpToolDefinition) -> PinVerificationResult` を実装する。正規化規則は plan.md Interfaces #3 に厳密準拠し、整数値 `float`（例: `1.0`）を整数 `1` へ・`-0.0` を `0` へ正規化し、全文字列・オブジェクトキーへ Unicode NFC 正規化を適用した `{"description": ..., "inputSchema": ..., "name": ...}` を `json.dumps(..., sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)` で UTF-8 バイト列化して 64 桁小文字 SHA-256 hex を算出する。照合は `hmac.compare_digest` を用い、一致時のみ `allowed=True, reason="matched"`、未登録は `reason="unpinned"`、ピン値が 64 桁小文字 hex でない場合は `reason="invalid_pin"`、ハッシュ不一致は `reason="hash_mismatch"` で fail-closed ブロックする。`adapters/files.py` に `load_pinned_hashes(path: Path) -> Mapping[str, str]` を追加し、`patterns/harness/pins/mcp_tools.json` に検証対象ツール定義の正規化 SHA-256 ピンをコミットする。
+- [x] 5 (P) H-3 の MCP ツール定義正規化 SHA-256 算出・コミット済みピン照合を TDD で実装し、`test_mcp_pin.py` で正常一致・未登録ブロック・不正ピン形式ブロック・`description` 1 文字改変 rug-pull を検証する。`guards/mcp_pin.py` に `compute_tool_pin(tool: McpToolDefinition) -> str` と `McpPinVerifier(pinned_hashes: Mapping[str, str])` / `verify(tool: McpToolDefinition) -> PinVerificationResult` を実装する。正規化規則は plan.md Interfaces #3 に厳密準拠し、整数値 `float`（例: `1.0`）を整数 `1` へ・`-0.0` を `0` へ正規化し、全文字列・オブジェクトキーへ Unicode NFC 正規化を適用した `{"description": ..., "inputSchema": ..., "name": ...}` を `json.dumps(..., sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)` で UTF-8 バイト列化して 64 桁小文字 SHA-256 hex を算出する。照合は `hmac.compare_digest` を用い、一致時のみ `allowed=True, reason="matched"`、未登録は `reason="unpinned"`、ピン値が 64 桁小文字 hex でない場合は `reason="invalid_pin"`、ハッシュ不一致は `reason="hash_mismatch"` で fail-closed ブロックする。`adapters/files.py` に `load_pinned_hashes(path: Path) -> Mapping[str, str]` を追加し、`patterns/harness/pins/mcp_tools.json` に検証対象ツール定義の正規化 SHA-256 ピンをコミットする。
   _Boundary:_ `patterns/harness/pins/mcp_tools.json`, `patterns/harness/src/patterns_harness/adapters/files.py`, `patterns/harness/src/patterns_harness/guards/mcp_pin.py`, `patterns/harness/tests/unit/test_mcp_pin.py`
   _Depends:_ 2, 3
   _Requirements:_ 3.1, 3.2
@@ -110,6 +110,8 @@ _Traces:_ REQ-014, REQ-015, DES-2.1, NFR-1, NFR-2, NFR-3
   _Prove:_ キー順序差の不変性 → `guards/mcp_pin.py` の `json.dumps` から `sort_keys=True` を外すとキー順等価テストが赤になる; 整数値 `float`（`1.0`/`-0.0`）正規化 → `guards/mcp_pin.py` の `float.is_integer()` 整数変換を外すと `1.0`/`-0.0` 等価テストが赤になる; Unicode NFC 正規化 → `guards/mcp_pin.py` から `unicodedata.normalize("NFC", ...)` を外すと NFD/NFC 等価テストが赤になる; `load_pinned_hashes` 経由の一致許可 → `adapters/files.py` の `load_pinned_hashes` が空辞書を返すよう改変するとコミット済みピン一致テストが赤になる; 未登録ツールの `unpinned` ブロック → `guards/mcp_pin.py` で `expected_hash is None` 時に `allowed=True` を返すと未登録ブロックテストが赤になる; 不正形式ピンの `invalid_pin` ブロック → `guards/mcp_pin.py` の 64 桁小文字 hex 形式検証を外すと不正ピン形式テストが赤になる; `description` 1 文字改変 rug-pull 検知 → `compute_tool_pin` のハッシュ対象辞書から `"description"` を抜くと 1 文字改変 rug-pull テストが赤になる
 
 ### Implementation Notes
+
+- Task 5: `guards/mcp_pin.py`、`adapters/files.py::load_pinned_hashes`、`pins/mcp_tools.json`、`tests/unit/test_mcp_pin.py` を TDD で実装。両モジュール 100% カバレッジ（全体 99.37%）、45 passed、PROVE 7/7 すべて赤→復元緑。
 
 ---
 

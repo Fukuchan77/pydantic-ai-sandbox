@@ -1,10 +1,12 @@
-"""Filesystem loaders for plaintext Cedar policies and typed schemas."""
+"""Filesystem loaders for plaintext Cedar policies, schemas, and MCP pins."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
+from typing import TYPE_CHECKING, Any, cast
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
 
@@ -28,3 +30,24 @@ def load_schema_text(path: Path) -> str:
         msg = f"schema file does not exist: {path}"
         raise FileNotFoundError(msg)
     return path.read_text(encoding="utf-8")
+
+
+def load_pinned_hashes(path: Path) -> Mapping[str, str]:
+    """Load committed MCP tool SHA-256 pin mappings from a JSON object file."""
+    if not path.is_file():
+        msg = f"MCP pin file does not exist: {path}"
+        raise FileNotFoundError(msg)
+
+    raw: Any = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        msg = f"MCP pin file must contain a JSON object mapping: {path}"
+        raise ValueError(msg)
+
+    mapping = cast("dict[Any, Any]", raw)
+    result: dict[str, str] = {}
+    for key, value in mapping.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            msg = f"MCP pin entries must map string tool names to string hashes: {key!r}"
+            raise ValueError(msg)
+        result[key] = value
+    return result
