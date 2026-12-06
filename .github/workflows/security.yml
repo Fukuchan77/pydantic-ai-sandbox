@@ -72,14 +72,14 @@ jobs:
     if: github.event_name != 'schedule' || github.event.schedule == '23 1 * * *'
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install mise + tooling
-        uses: jdx/mise-action@dba19683ed58901619b14f395a24841710cb4925 # v4.1.0
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           # Pin action SHA + mise binary version: stop fetching a moving "latest"
           # mise asset (the transient 404 of root cause #1 / plan P5).
-          version: 2026.6.10
+          version: 2026.11.12
           experimental: true
           install: true
           cache: true
@@ -216,7 +216,7 @@ jobs:
         working-directory: ${{ matrix.dir }}
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # uv reads each lane's .python-version and provisions the matching
       # interpreter — same step shape as patterns-ci.yml (plan AD-5).
@@ -245,7 +245,7 @@ jobs:
     if: github.event_name != 'schedule' || github.event.schedule == '17 2 * * 1'
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # gitleaks needs full history to scan past commits, not just HEAD.
           # Without fetch-depth: 0 a leaked secret rotated out a few commits
