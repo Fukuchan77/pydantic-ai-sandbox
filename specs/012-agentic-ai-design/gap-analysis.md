@@ -40,8 +40,8 @@
 | **2.2** `action_type` を閉じた `Literal` | ✅ 既存 | 閉じた `Literal` 語彙は既存契約 (`stop_reason`/`Route`/`verdict`) と同型。drift test が Literal 集合を検証 |
 | **3.1–3.4** Agent 構築 (`output_type=[SupportOutput, DeferredToolRequests]`, `instrument=True` 除去, `requires_approval` ツール, `instructions`) | 🆕 新規 | 新規コードだが全て library-native。`instrument=True` を渡さないのはネガティブ制約 (Req 3.2)。計装は `logfire.instrument_pydantic_ai()` に一元化 ([logging_setup.py](../../src/pydantic_ai_sandbox/logging_setup.py) が前例) |
 | **3.5** `@output_validator` + `ModelRetry` の検証センサー | 🔧 拡張 | `ModelRetry` による自己修正は RAG レーンの引用接地検証で確立済みパターン ([patterns/rag/](../../patterns/rag/) citation loud-fail)。閾値超過×未承認で `ModelRetry` を送出 |
-| **4.1–4.2** 承認必須ツールで停止 | 🆕 新規 | library-native。`requires_approval=True` 未承認時に pydantic-ai が `DeferredToolRequests` を返す ([tools.py:453/480/649](../../patterns/sse/.venv/lib/python3.14/site-packages/pydantic_ai/tools.py)) |
-| **5.1–5.4** 承認/拒否で再開 | 🆕 新規 | `DeferredToolResults(approvals=...)` / `ToolApproved(override_args=)` / `ToolDenied(message=)` / `ctx.tool_call_approved` すべて実在 ([_run_context.py:79](../../patterns/sse/.venv/lib/python3.14/site-packages/pydantic_ai/_run_context.py)) |
+| **4.1–4.2** 承認必須ツールで停止 | 🆕 新規 | library-native。`requires_approval=True` 未承認時に pydantic-ai が `DeferredToolRequests` を返す (`tools.py:453/480/649`) |
+| **5.1–5.4** 承認/拒否で再開 | 🆕 新規 | `DeferredToolResults(approvals=...)` / `ToolApproved(override_args=)` / `ToolDenied(message=)` / `ctx.tool_call_approved` すべて実在 (`_run_context.py:79`) |
 | **6.1** 再開後の再 defer ガード | 🆕 新規 | ハーネス側の `isinstance` 分岐ロジック。前例なし (本 spec 固有の制御) |
 | **7.1–7.3** `UsageLimits` 停止/再開通算 | 🆕 新規 | library-native。resume 時に前 run の `usage` を渡して予算を通算。ハーネスが保持 |
 | **8.1–8.6** FastAPI `/run` `/resume` + in-memory state store | 🆕 新規 (**最重要**) | app-factory + `with TestClient(app):` は sse/ルートで確立 ([app.py](../../patterns/sse/src/patterns_sse/app.py))。だが **session キーの `message_history`+`usage` 永続化はルートの「状態レス単一ターン」規約に前例なし** (product.md §4)。最大の設計判断点 |

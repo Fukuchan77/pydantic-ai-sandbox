@@ -1764,7 +1764,7 @@ throwaway アドホック検証（境界は README 4本のみのため commit �
   autonomous-agent=ツールループ＋ガードレール。内容は spec 用語集から事実抽出）。
 - 「レーン構成」節の **stale 参照を書換え**（Task 2.4 申し送り）— 旧「契約はレーン間で
   複製され、ルートの `test_patterns_contract_sync.py` がドリフトを検知する」を、
-  shared-contracts パッケージ [contracts/](../../patterns/contracts/README.md) への集約 +
+  shared-contracts パッケージ [contracts/](../../../patterns/contracts/README.md) への集約 +
   `tool.uv.sources` パス依存 import（複製なし）+ 単一ドリフトテスト
   `test_contract_drift.py` 検知、へ更新（Req 1.5/2.2/NFR-5 の現アーキテクチャへ整合）。
 

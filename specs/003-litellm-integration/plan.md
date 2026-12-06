@@ -142,7 +142,7 @@ and funnel their OpenAI-shaped payloads through one mapping module.
 - **Side-effect note (`os.environ`)**: Setting `WATSONX_PROJECT_ID` in
   `os.environ` is a process-global mutation inside an otherwise pure, I/O-free
   builder (against the I/O-free/no-side-effect construction convention,
-  [tech.md](../../.sdd/steering/tech.md)). It is accepted only because LiteLLM's
+  `.sdd/steering/tech.md` (git-ignored, local-only)). It is accepted only because LiteLLM's
   watsonx path reads `os.environ` **directly** (ADR-3). The hermetic test for
   this branch SHALL use `monkeypatch.setenv`/`delenv` (or save-and-restore) so
   the write does not leak across tests; if the live lane (Req 10.3) confirms an

@@ -4,7 +4,7 @@
 > **発行日**: 2026-05-24
 > **アプローチ**: Library-First (Pydantic AI V2 Beta + FastAPI + Logfire) / Test-First (TDD) / 環境変数中心主義
 > **ディスカバリログ**: [research.md](./research.md)
-> **Constitution**: [.sdd/memory/constitution.md](../../.sdd/memory/constitution.md) v1.0.0
+> **Constitution**: `.sdd/memory/constitution.md` (git-ignored, local-only) v1.0.0
 
 本書は **WHAT (spec.md) を HOW に翻訳する** ことを目的とする。実装コードは含まず、**コンポーネント境界・公開インターフェース・ファイル構成・トレーサビリティ** を確定する。
 

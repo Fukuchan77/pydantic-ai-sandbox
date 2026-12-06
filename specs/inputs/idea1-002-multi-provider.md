@@ -88,6 +88,6 @@
 ## 6. 参考
 
 - `001-agentic-platform/spec.md`、`plan.md` §2.x、`pdca/act.md` Pattern A
-- [.sdd/patterns/env-driven-modelfactory.md](../../.sdd/patterns/env-driven-modelfactory.md) — 新 provider 追加時の 4 箇所更新パターン
+- `.sdd/patterns/env-driven-modelfactory.md`(git-ignored のローカル専用ファイル) — 新 provider 追加時の 4 箇所更新パターン
 - `specs/inputs/idea0.md` — 元設計に Bedrock Cross-Region Inference Profile の制約が記載
 - CLAUDE.md — `WATSONX_TRANSPORT=sdk|litellm` 切替方針

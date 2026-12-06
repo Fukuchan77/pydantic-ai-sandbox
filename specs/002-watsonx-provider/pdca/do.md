@@ -1366,7 +1366,7 @@ against the real endpoint.
   `WATSONX_TRANSPORT=litellm`, `/chat` returns **404** (model-independent:
   reproduced on both `granite-4-h-small` and `llama-4`). Root cause:
   pydantic-ai's `LiteLLMProvider`
-  ([`.venv/.../pydantic_ai/providers/litellm.py`](../../../.venv/Lib/site-packages/pydantic_ai/providers/litellm.py))
+  (`.venv/.../pydantic_ai/providers/litellm.py` (local-only))
   is a thin `AsyncOpenAI(base_url=api_base)` wrapper — it does **not** route
   through `litellm.completion()`. `OpenAIChatModel` therefore POSTs
   `{WATSONX_URL}/chat/completions`, but watsonx exposes no OpenAI-compatible
