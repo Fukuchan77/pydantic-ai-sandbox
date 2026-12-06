@@ -17,10 +17,10 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
 
 | ID | 項目 | status | 根拠・次の条件（確認日: 2026-12-06） |
 |---|---|---|---|
-| H-1 | Cedar による引数レベル認可（`cedarpy` + 型付きスキーマ + 平文ポリシー + `needsApproval` 独立 2 ゲート並存） | `verified` | `cedarpy==4.12.2`（CPython 3.14.5 wheel、`py.typed` 完備）。`test_cedar_authz.py` 10 passed（`forbid` 優先・`@id` 理由記録・不正構文/スキーマ/`NoDecision`/例外時の fail-closed・`HarnessPipeline` 上の独立 2 ゲート並存）。`pip-audit` 0 件。次: ハブ ADR-0011 承認後、TypeScript 版（`@cedar-policy/cedar-wasm`）または Python 側で 1 PR 再実装 |
-| H-2 | 時間窓の累積ガード（split-to-evade 遮断、`now` 注入、並行原子性） | `verified` | 標準ライブラリのみ（追加依存ゼロ）。`test_cumulative_guard.py` 6 passed（`sum_limit_exceeded` / `count_limit_exceeded`、拒否時非記録、`FakeClock` 剪定、AST による `time` / `datetime.now` 不使用証明、8 スレッド `threading.Barrier` + `asyncio.gather` 境界値レース不在証明、`guards/cumulative.py` カバレッジ 100%）。次: ハブ本番の分散複数プロセス環境では Redis Lua または PostgreSQL `SELECT FOR UPDATE` で原子性を再実装する |
-| H-3 | MCP ツール定義のピン留め（正規化 JSON SHA-256 + 1 文字改変 rug-pull 検知） | `verified` | 標準ライブラリのみ（追加依存ゼロ）。`test_mcp_pin.py` 5 passed（キー順・整数値 `float` `1.0`/`-0.0`・Unicode NFC/NFD 正規化、`pins/mcp_tools.json` 定数時間照合、未登録/不正形式/1 文字改変 rug-pull の fail-closed ブロック、`guards/mcp_pin.py` カバレッジ 100%）。次: ハブの MCP クライアント接続層へ 1 PR で再実装 |
-| H-4 | ハッシュ連鎖の監査台帳（二段 PII マスキング＋独立 `FileCheckpointStore`＋PostgreSQL ロール権限分離） | `proposed` | `psycopg==3.3.9` + `psycopg-binary==3.3.9`（CPython 3.14.5 wheel、`pip-audit` 0 件）。オフラインユニット検証は完全通過（`test_pii_masking.py` 5 passed / 100%、`test_audit_ledger_chain.py` 7 passed / `guards/ledger.py`・`adapters/postgres_ledger.py` 100%、`EXPECT_LIVE_TESTS=7` 空振り緑防止 exit 1 確認済み）。**次の条件**: ローカル環境に PostgreSQL / Docker デーモンが無いため実機 7 テスト（R4.2）は未実行（自動 provision 禁止方針）。PR CI `.github/workflows/patterns-ci.yml` の `harness` ジョブ（`postgres:17-alpine`, `EXPECT_LIVE_TESTS=7`）緑化をもって `verified` へ更新する。採用可否・書込主体の扱いはハブ ADR-0011（single-writer 則）の判断に従う |
+| H-1 | Cedar による引数レベル認可（`cedarpy` + 型付きスキーマ + 平文ポリシー + `needsApproval` 独立 2 ゲート並存） | `verified` | `cedarpy==4.12.2`（CPython 3.14.5 wheel、`py.typed` 完備）。`test_cedar_authz.py` 11 passed（`forbid` 優先・`@id` 理由記録・不正構文/スキーマ/`NoDecision`/例外/不正結果時の fail-closed・`arguments` 予約キー上書き拒否・`HarnessPipeline` 上の `tool.name == request.tool_name` 結合強制と独立 2 ゲート並存）。`pip-audit` 0 件。次: ハブ ADR-0011 承認後、TypeScript 版（`@cedar-policy/cedar-wasm`）または Python 側で 1 PR 再実装 |
+| H-2 | 時間窓の累積ガード（split-to-evade 遮断、`now` 注入、並行原子性） | `verified` | 標準ライブラリのみ（追加依存ゼロ）。`test_cumulative_guard.py` 7 passed（`sum_limit_exceeded` / `count_limit_exceeded`、拒否時非記録、`FakeClock` 剪定、AST による `time` / `datetime.now` 不使用証明、8 スレッド `threading.Barrier`・8 コルーチン `asyncio.gather`・同期/非同期混在並行すべてで単一ロック下の境界値レース不在証明、`guards/cumulative.py` カバレッジ 100%）。次: ハブ本番の分散複数プロセス環境では Redis Lua または PostgreSQL `SELECT FOR UPDATE` で原子性を再実装する |
+| H-3 | MCP ツール定義のピン留め（正規化 JSON SHA-256 + 1 文字改変 rug-pull 検知） | `verified` | 標準ライブラリのみ（追加依存ゼロ）。`test_mcp_pin.py` 6 passed（キー順・整数値 `float` `1.0`/`-0.0`・Unicode NFC/NFD 正規化・ピン辞書 NFC 衝突検知・ネスト深さ上限 64、`pins/mcp_tools.json` 定数時間照合、未登録/不正形式/1 文字改変 rug-pull/ツール名不一致の fail-closed ブロック、`guards/mcp_pin.py` カバレッジ 100%）。次: ハブの MCP クライアント接続層へ 1 PR で再実装 |
+| H-4 | ハッシュ連鎖の監査台帳（二段 PII マスキング＋独立 `FileCheckpointStore`＋PostgreSQL ロール権限分離） | `proposed` | `psycopg==3.3.9` + `psycopg-binary==3.3.9`（CPython 3.14.5 wheel、`pip-audit` 0 件）。オフラインユニット検証は完全通過（`test_pii_masking.py` 5 passed / 100%、`test_audit_ledger_chain.py` 7 passed / `guards/ledger.py`・`adapters/postgres_ledger.py` 100%・`FileCheckpointStore` 読取専用ロック/`OSError -> CheckpointError` fail-closed 確認済み、`EXPECT_LIVE_TESTS=7` 空振り緑防止 exit 1 確認済み）。**次の条件**: ローカル環境に PostgreSQL / Docker デーモンが無いため実機 7 テスト（R4.2）は未実行（自動 provision 禁止方針）。PR CI `.github/workflows/patterns-ci.yml` の `harness` ジョブ（`postgres:17-alpine`, `EXPECT_LIVE_TESTS=7`）緑化をもって `verified` へ更新する。採用可否・書込主体の扱いはハブ ADR-0011（single-writer 則）の判断に従う |
 | H-5 | 層境界テスト（`import-linter` 一方向 4 層契約 + 集約ゲート統合） | `verified` | `import-linter==2.17` + `grimp==3.20`（dev 依存限定、`pip-audit` 0 件）。`uv run lint-imports`（17 files / 25 dependencies、`One-way harness layer hierarchy KEPT`）が `mise run patterns:lint`（`patterns:check` 配下）と CI `patterns-ci.yml` に配線済み。`test_layer_contract.py` 4 passed（隔離 `tmp_path` 複製での逆方向 import 失敗・`exhaustive = true` 未分類モジュール失敗・空ルート規約・元ソース無変更を証明） |
 
 ### 1.1 実行環境・集約ゲート実測サマリ（2026-12-06）
@@ -31,7 +31,7 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
 | `(cd patterns/harness && uv run lint-imports)` | 0 | `Analyzed 17 files, 25 dependencies. One-way harness layer hierarchy KEPT` |
 | `(cd patterns/harness && uv run ruff check . && uv run ruff format --check .)` | 0 | All checks passed / 29 files already formatted |
 | `(cd patterns/harness && uv run pyright)` | 0 | `0 errors, 0 warnings, 0 informations`（strict, Python 3.14） |
-| `(cd patterns/harness && uv run pytest tests/unit --cov)` | 0 | **48 passed**、総カバレッジ **99.48%**（下限 98%、branch=true） |
+| `(cd patterns/harness && uv run pytest tests/unit --cov)` | 0 | **51 passed**、総カバレッジ **99.50%**（下限 98%、branch=true） |
 | `(cd patterns/harness && uv run pytest --no-cov tests/integration)` | 0 | 7 skipped（`HARNESS_PG_URL` 未設定のためオフライン安全 skip） |
 | `(cd patterns/harness && EXPECT_LIVE_TESTS=7 uv run pytest --no-cov tests/integration)` | 1 | `anti-false-green (P3): expected >= 7 live test(s) to execute but only 0 ran.`（空振り緑防止を確認） |
 | `(cd patterns/harness && uv run pip-audit)` | 0 | `No known vulnerabilities found`（`--ignore-vuln` なし） |
@@ -50,7 +50,7 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
   - `patterns/harness/src/patterns_harness/adapters/cedar.py`（`CedarAuthorizer`）
   - `patterns/harness/src/patterns_harness/guards/approval.py`（独立 `ApprovalGate`）
   - `patterns/harness/src/patterns_harness/orchestration/pipeline.py`（`HarnessPipeline`）
-  - `patterns/harness/tests/unit/test_cedar_authz.py`（10 passed、PROVE 10/10 + Pipeline PROVE 7/7）
+  - `patterns/harness/tests/unit/test_cedar_authz.py`（11 passed、PROVE 10/10 + Pipeline PROVE 7/7 + 予約キー上書き・ツール名不一致回帰テスト）
 - **閉じるギャップ**: ツール名単位の粗い可否判定やコード内 `if` 分岐だけでは検証しにくい「引数条件（金額・受信者 allowlist・ロール）に対する宣言的 `forbid` 優先認可と型付きスキーマ強制」を平文ポリシーで外部化できることを実証した。
 - **検証で分かった実務上の知見**:
   - `cedarpy==4.12.2` は `diagnostics.reasons` に位置 ID（`policy0` 等）を返すため、`cedarpy.policies_to_json_str(policies)` から `@id` アノテーション写像を構築して意味的な DENY 理由を記録した。
@@ -75,12 +75,12 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
 - **resolved versions**: Python 3.14.5 標準ライブラリのみ（新規外部依存なし）
 - **実装・テスト対象**:
   - `patterns/harness/src/patterns_harness/guards/cumulative.py`（`CumulativeGuard`, カバレッジ 100%）
-  - `patterns/harness/tests/unit/test_cumulative_guard.py`（6 passed、PROVE 10/10）
+  - `patterns/harness/tests/unit/test_cumulative_guard.py`（7 passed、PROVE 10/10 + 同期/非同期混在並行テスト）
 - **閉じるギャップ**: 1 回あたりの金額上限・レート制限（回数のみ）では防げない「上限未満の少額呼出を短時間に分割して累積超過させる split-to-evade 攻撃」を `(user_id, tool_name)` の時間窓内 `sum` / `count` 上限で遮断できることを実証した。
 - **検証で分かった実務上の知見**:
   - `now: Clock` を既定値なしの必須キーワード引数とし、AST 静的解析テストで `time` モジュール import および `datetime.now` / `datetime.utcnow` 参照が 0 件であることを機械保証した。
   - `HarnessPipeline` 上で `ApprovalGate` が `pending_approval` を返した時点では累積ガードを消費せず、人間承認後の再開時（実行直前）に 1 回だけ消費することで、承認フロー起因の二重カウントを防いだ。
-  - 単一プロセス内では `threading.Lock` と `asyncio.Lock` により 8 並行スレッド / 8 並行コルーチン同時到達でも境界値二重通過が 0 件であることを証明した。
+  - 単一プロセス内では `check_and_record_async` が `asyncio.to_thread(self.check_and_record, ...)` 経由で同一の `threading.Lock` 臨界区間（時計読取・剪定・上限判定・追記）を共有し、8 並行スレッド / 8 並行コルーチン / 同期・非同期混在同時到達のいずれでも境界値二重通過が 0 件であることを証明した。
 - **照合したハブ側制約と解除可否**:
   - **ハブ ADR-0001 / レート制限（`hub-intake-2026-10.md` H1）**: **解除不可（維持）**。累積ガードは API レート制限の代替ではなく、ツール実行層で金額/回数の累積を補完する独立防御である。
   - **ハブ ADR-0011**: **解除不可（維持）**。本検証はインプロセス原子性までを扱う。ハブが複数ワーカー / 複数プロセスで動作する場合、Redis Lua スクリプトまたは PostgreSQL `SELECT ... FOR UPDATE` による分散原子化が前提条件となる。
@@ -99,7 +99,7 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
   - `patterns/harness/pins/mcp_tools.json`（コミット済み SHA-256 ピン）
   - `patterns/harness/src/patterns_harness/guards/mcp_pin.py`（`compute_tool_pin`, `McpPinVerifier`, カバレッジ 100%）
   - `patterns/harness/src/patterns_harness/adapters/files.py`（`load_pinned_hashes`, カバレッジ 100%）
-  - `patterns/harness/tests/unit/test_mcp_pin.py`（5 passed、PROVE 7/7）
+  - `patterns/harness/tests/unit/test_mcp_pin.py`（6 passed、PROVE 7/7 + NFC 照合衝突・深さ上限テスト）
 - **閉じるギャップ**: 外部 MCP サーバが接続後にツール `description` や `inputSchema` をサイレント改変する rug-pull（tool poisoning）に対し、実行前に正規化 SHA-256 をコミット済みピンと定数時間照合して即座にブロックできることを実証した。
 - **検証で分かった実務上の知見**:
   - `McpToolDefinition.input_schema`（JSON エイリアス `inputSchema`）を厳格な再帰 `JsonValue` として境界検証し、非有限 `float`（`NaN` / `±Inf`）および非 JSON コレクション（`set`, `bytes`, 任意オブジェクト）をモデル構築時点で拒否した。
@@ -132,7 +132,7 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
   - そのためオフラインのユニット検証（SQL 識別子 SQLi/長制限拒否、`psycopg.sql.Composed` 強制、`LOCK TABLE ... IN EXCLUSIVE MODE`、PII 残留時 DB 書込 0 回、`COMMIT` 後 checkpoint 保存 loud-fail、破損 checkpoint 時 `checkpoint_unavailable`）と `EXPECT_LIVE_TESTS=7` 空振り緑防止（exit 1）までを確認した。
   - 実 PostgreSQL 7 テスト（`NOSUPERUSER NOCREATEDB NOCREATEROLE` アプリロールの `InsufficientPrivilege` 拒否、欠番後検証、改ざん・削除・別接続からの末尾削除検知）は、PR CI `.github/workflows/patterns-ci.yml` の `harness` ジョブ（`postgres:17-alpine` サービスコンテナ）またはローカル `HARNESS_PG_URL=... mise run patterns:test:integration:harness` の緑化後に本表 status を `verified` へ更新する。
 - **照合したハブ側制約と解除可否**:
-  - **ハブ single-writer 則（DB 書込は TypeScript 側のみ、R4.4）**: **解除不可（維持）**。本検証はハッシュ連鎖フォーマット・PII マスキング・ロール権限設計の形式検証に限定しており、Python サービスからハブ本番 DB へ書き込む経路は一切作らない。ハブが監査台帳を採用する場合は TypeScript single-writer 側で実装するか、ADR-0011 で明示決定する。
+  - **ハブ single-writer 則（DB 書込は TypeScript 側のみ、R4.4）**: **解除不可（維持）**。本検証はハッシュ連鎖フォーマット・PII マスキング・ロール権限設計の形式検証に限定しており、Python サービスからハブ本番 DB へ書き込む経路は一切作らない。ハブが監査台帳を採用する場合は TypeScript single-writer 側で実装するか、ADR-0011 で明示決定する。なお、本プロトタイプは `COMMIT` 後に `checkpoint_store.save()` を呼ぶ構造のため、複数プロセス同時書込を行う構成では advisory lock 等で `(DB commit + checkpoint save)` 全体を直列化する必要がある（ハブ single-writer 則と整合）。
   - **ハブ ADR-0011 / Out of Scope（MinIO WORM 等）**: **解除不可（維持）**。本番 WORM アーカイブや外部 KMS 署名は本レーンの範囲外であり、ローカル `FileCheckpointStore` は台帳削除境界からの分離検証用アンカーである。
 - **ハブ PR（1 項目 1 PR）チェックリスト**:
   - [ ] PR CI `patterns-ci.yml` の `harness` ジョブで `postgres:17-alpine` + `EXPECT_LIVE_TESTS=7` 7/7 passed を確認し、本表 H-4 を `verified` へ更新する

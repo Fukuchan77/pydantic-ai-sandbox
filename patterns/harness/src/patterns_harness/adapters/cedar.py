@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import cedarpy
 
-from patterns_harness.domain import AuthzDecision
+from patterns_harness.domain import RESERVED_CEDAR_CONTEXT_KEYS, AuthzDecision
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -41,9 +41,9 @@ def _build_policy_id_map(policies: str) -> dict[str, str]:
 
 def _build_cedar_request(request: ToolCallRequest) -> dict[str, Any]:
     context: dict[str, str | int | bool] = {
+        **request.arguments,
         "amount_minor": request.amount_minor,
         "user_role": request.user_role,
-        **request.arguments,
     }
     return {
         "principal": {"type": "Harness::User", "id": request.user_id},
@@ -73,6 +73,13 @@ class CedarAuthorizer:
 
     def authorize(self, request: ToolCallRequest) -> AuthzDecision:
         """Evaluate tool-call authorization against Cedar policies and typed schema."""
+        if RESERVED_CEDAR_CONTEXT_KEYS & request.arguments.keys():
+            return AuthzDecision(
+                allowed=False,
+                decision="deny",
+                fail_closed_reason="reserved_context_key_override",
+            )
+
         cedar_request = _build_cedar_request(request)
         try:
             raw_result: Any = self._evaluator(
@@ -81,16 +88,16 @@ class CedarAuthorizer:
                 [],
                 schema=self._schema,
             )
+            diagnostics: Any = raw_result.diagnostics
+            reasons = tuple(self._id_map.get(str(r), str(r)) for r in diagnostics.reasons)
+            errors = tuple(str(e) for e in diagnostics.errors)
+            raw_decision: Any = raw_result.decision
         except Exception as exc:  # noqa: BLE001 — R1.3 mandates fail-closed DENY on any evaluator failure
             return AuthzDecision(
                 allowed=False,
                 decision="deny",
                 fail_closed_reason=f"evaluator_exception:{type(exc).__name__}",
             )
-
-        diagnostics: Any = raw_result.diagnostics
-        reasons = tuple(self._id_map.get(str(r), str(r)) for r in diagnostics.reasons)
-        errors = tuple(str(e) for e in diagnostics.errors)
 
         if errors:
             return AuthzDecision(
@@ -101,7 +108,7 @@ class CedarAuthorizer:
                 fail_closed_reason="cedar_diagnostics_errors",
             )
 
-        if raw_result.decision == cedarpy.Decision.NoDecision:
+        if raw_decision == cedarpy.Decision.NoDecision:
             return AuthzDecision(
                 allowed=False,
                 decision="deny",
@@ -110,7 +117,7 @@ class CedarAuthorizer:
                 fail_closed_reason="cedar_no_decision",
             )
 
-        if raw_result.decision == cedarpy.Decision.Allow:
+        if raw_decision == cedarpy.Decision.Allow:
             return AuthzDecision(
                 allowed=True,
                 decision="allow",

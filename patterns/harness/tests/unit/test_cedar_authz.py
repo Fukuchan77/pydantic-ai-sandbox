@@ -169,6 +169,70 @@ def test_cedar_fails_closed_when_evaluator_raises() -> None:
     assert "RuntimeError" in decision.fail_closed_reason
 
 
+def test_cedar_blocks_reserved_context_key_override_and_malformed_result() -> None:
+    from pydantic import ValidationError
+
+    # 1. Domain boundary rejects reserved Cedar context keys in arguments.
+    with pytest.raises(ValidationError, match="reserved"):
+        ToolCallRequest(
+            user_id="eve",
+            user_role="guest",
+            tool_name="wire_transfer",
+            resource_id="acct-1",
+            amount_minor=75_000,
+            arguments={"amount_minor": 100, "recipient_in_allowlist": True},
+        )
+    with pytest.raises(ValidationError, match="reserved"):
+        ToolCallRequest(
+            user_id="eve",
+            user_role="guest",
+            tool_name="refund",
+            resource_id="ord-1",
+            amount_minor=1_000,
+            arguments={"user_role": "admin", "recipient_in_allowlist": True},
+        )
+
+    # 2. Defense-in-depth: even if validation is bypassed via model_construct, Cedar fails closed.
+    authorizer = _load_real_authorizer()
+    forged_amount = ToolCallRequest.model_construct(
+        user_id="eve",
+        user_role="support",
+        tool_name="wire_transfer",
+        resource_id="acct-1",
+        amount_minor=75_000,
+        arguments={"amount_minor": 100, "recipient_in_allowlist": True},
+    )
+    d_amount = authorizer.authorize(forged_amount)
+    assert d_amount.allowed is False
+    assert d_amount.decision == "deny"
+    assert d_amount.fail_closed_reason == "reserved_context_key_override"
+
+    forged_role = ToolCallRequest.model_construct(
+        user_id="eve",
+        user_role="guest",
+        tool_name="refund",
+        resource_id="ord-1",
+        amount_minor=1_000,
+        arguments={"user_role": "admin", "recipient_in_allowlist": True},
+    )
+    d_role = authorizer.authorize(forged_role)
+    assert d_role.allowed is False
+    assert d_role.decision == "deny"
+    assert d_role.fail_closed_reason == "reserved_context_key_override"
+
+    # 3. Malformed evaluator return object fails closed without raising AttributeError.
+    malformed_authz = CedarAuthorizer(
+        policies=load_text_policies(POLICIES_DIR),
+        schema=load_schema_text(SCHEMA_FILE),
+        evaluator=lambda *_a, **_kw: object(),
+    )
+    d_malformed = malformed_authz.authorize(_make_request())
+    assert d_malformed.allowed is False
+    assert d_malformed.decision == "deny"
+    assert d_malformed.fail_closed_reason is not None
+    assert "AttributeError" in d_malformed.fail_closed_reason
+
+
 def test_policy_and_schema_file_loaders_reject_missing_inputs(tmp_path: Path) -> None:
     empty_dir = tmp_path / "empty_policies"
     empty_dir.mkdir()
@@ -366,10 +430,32 @@ def test_harness_pipeline_independent_two_gates_cumulative_and_audit_chain() -> 
     assert r_cum_deny.cumulative_decision is not None
     assert r_cum_deny.cumulative_decision.reason == "count_limit_exceeded"
 
-    # 6. Full hash chain + PII redaction verified across all 5 recorded audit rows
+    # 6. Tool name mismatch between pinned McpToolDefinition and ToolCallRequest is rejected fail-closed.
+    clock.advance(1)
+    r_mismatch = pipeline.evaluate(
+        wire_tool,
+        _make_request(
+            user_id="alice@example.com",
+            tool_name="refund",
+            amount_minor=75_000,
+            recipient_in_allowlist=True,
+        ),
+        human_approved=True,
+    )
+    assert r_mismatch.outcome == "denied"
+    assert r_mismatch.blocked_by == "mcp_pin"
+    assert r_mismatch.pin_result.allowed is False
+    assert r_mismatch.pin_result.reason == "tool_name_mismatch"
+    assert r_mismatch.authz_decision is None
+    assert r_mismatch.approval_result is None
+    assert r_mismatch.cumulative_decision is None
+    assert r_mismatch.audit_row is not None
+    assert "tool_name_mismatch" in r_mismatch.audit_row.payload_json
+
+    # 7. Full hash chain + PII redaction verified across all 6 recorded audit rows
     verification = ledger.verify()
     assert verification.valid is True
-    assert verification.checked_rows == 5
+    assert verification.checked_rows == 6
     rows = ledger.fetch_all()
     assert all("alice@example.com" not in row.actor_id for row in rows)
     assert all("alice@example.com" not in row.payload_json for row in rows)

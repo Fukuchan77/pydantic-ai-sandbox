@@ -49,17 +49,21 @@ class FileCheckpointStore:
 
     def load(self) -> LedgerCheckpoint | None:
         """Load the latest persisted checkpoint under shared lock, failing closed on corruption."""
-        if not self._path.exists():
-            return None
-        if not self._lock_path.exists():
-            return self._read_unlocked()
-
-        with self._lock_path.open("a+", encoding="utf-8") as lock_file:
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_SH)
-            try:
+        try:
+            if not self._path.exists():
+                return None
+            if not self._lock_path.exists():
                 return self._read_unlocked()
-            finally:
-                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+            with self._lock_path.open("r", encoding="utf-8") as lock_file:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_SH)
+                try:
+                    return self._read_unlocked()
+                finally:
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+        except OSError as exc:
+            msg = f"failed to lock or read checkpoint at {self._path}: {exc}"
+            raise CheckpointError(msg) from exc
 
     def save(self, checkpoint: LedgerCheckpoint) -> None:
         """Atomically persist a non-regressing checkpoint under an exclusive file lock."""

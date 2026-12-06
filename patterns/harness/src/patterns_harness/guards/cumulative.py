@@ -45,7 +45,6 @@ class CumulativeGuard:
         self._now = now
         self._before_record_hook = before_record_hook
         self._lock = threading.Lock()
-        self._async_lock = asyncio.Lock()
         self._history: dict[tuple[str, str], deque[tuple[datetime, int]]] = {}
 
     def _prune_and_check(
@@ -77,13 +76,14 @@ class CumulativeGuard:
     ) -> CumulativeDecision:
         """Atomically check cumulative limits and record the call when permitted."""
         _validate_amount_minor(amount_minor)
-        current = _read_aware_clock(self._now)
         policy = self._policies.get(tool_name)
         if policy is None:
+            _read_aware_clock(self._now)
             return CumulativeDecision(allowed=True, window_sum_minor=0, window_count=0)
 
         key = (user_id, tool_name)
         with self._lock:
+            current = _read_aware_clock(self._now)
             allowed, window_sum, window_count, reason = self._prune_and_check(
                 key, policy, current, amount_minor
             )
@@ -109,31 +109,10 @@ class CumulativeGuard:
         tool_name: str,
         amount_minor: int,
     ) -> CumulativeDecision:
-        """Asynchronously check and record cumulative limits with coroutine-level atomicity."""
-        _validate_amount_minor(amount_minor)
-        current = _read_aware_clock(self._now)
-        policy = self._policies.get(tool_name)
-        if policy is None:
-            return CumulativeDecision(allowed=True, window_sum_minor=0, window_count=0)
-
-        key = (user_id, tool_name)
-        async with self._async_lock:
-            with self._lock:
-                allowed, window_sum, window_count, reason = self._prune_and_check(
-                    key, policy, current, amount_minor
-                )
-            if not allowed:
-                return CumulativeDecision(
-                    allowed=False,
-                    window_sum_minor=window_sum,
-                    window_count=window_count,
-                    reason=reason,
-                )
-            await asyncio.sleep(0)
-            with self._lock:
-                self._history[key].append((current, amount_minor))
-            return CumulativeDecision(
-                allowed=True,
-                window_sum_minor=window_sum + amount_minor,
-                window_count=window_count + 1,
-            )
+        """Asynchronously check and record cumulative limits sharing the atomic sync lock."""
+        return await asyncio.to_thread(
+            self.check_and_record,
+            user_id,
+            tool_name,
+            amount_minor,
+        )

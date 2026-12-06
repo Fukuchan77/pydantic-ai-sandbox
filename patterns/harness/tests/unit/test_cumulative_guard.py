@@ -159,6 +159,7 @@ async def test_async_concurrent_calls_cannot_double_pass_boundary() -> None:
     guard = CumulativeGuard(
         {"refund": CumulativePolicy(window_seconds=60.0, max_sum_minor=1_000)},
         now=clock,
+        before_record_hook=lambda: time.sleep(0.01),
     )
 
     decisions = await asyncio.gather(
@@ -172,3 +173,31 @@ async def test_async_concurrent_calls_cannot_double_pass_boundary() -> None:
     assert all(d.reason == "sum_limit_exceeded" for d in denied)
     unconfigured = await guard.check_and_record_async("alice", "search_kb", 100)
     assert unconfigured.allowed is True
+
+
+async def test_mixed_sync_and_async_concurrent_calls_cannot_double_pass_boundary() -> None:
+    clock = FakeClock()
+    guard = CumulativeGuard(
+        {"refund": CumulativePolicy(window_seconds=60.0, max_sum_minor=1_000)},
+        now=clock,
+        before_record_hook=lambda: time.sleep(0.01),
+    )
+
+    async def _sync_caller() -> Any:
+        return guard.check_and_record("alice", "refund", 600)
+
+    async def _thread_sync_caller() -> Any:
+        return await asyncio.to_thread(guard.check_and_record, "alice", "refund", 600)
+
+    decisions = await asyncio.gather(
+        guard.check_and_record_async("alice", "refund", 600),
+        _sync_caller(),
+        _thread_sync_caller(),
+        guard.check_and_record_async("alice", "refund", 600),
+    )
+    allowed = [d for d in decisions if d.allowed]
+    denied = [d for d in decisions if not d.allowed]
+
+    assert len(allowed) == 1
+    assert len(denied) == 3
+    assert all(d.reason == "sum_limit_exceeded" for d in denied)

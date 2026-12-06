@@ -207,6 +207,24 @@ def test_file_checkpoint_store_roundtrip_monotonicity_and_corruption(tmp_path: P
     with pytest.raises(CheckpointError):
         FileCheckpointStore(dir_as_file).load()
 
+    # Unreadable lock path (directory where .lock expected) fails closed with CheckpointError.
+    bad_lock_ckpt = tmp_path / "bad_lock.checkpoint.json"
+    bad_lock_ckpt.write_text(c2.model_dump_json(), encoding="utf-8")
+    (tmp_path / "bad_lock.checkpoint.json.lock").mkdir()
+    with pytest.raises(CheckpointError):
+        FileCheckpointStore(bad_lock_ckpt).load()
+
+    # Read-only lock file works under LOCK_SH for read-only verifier mounts.
+    ro_ckpt = tmp_path / "ro.checkpoint.json"
+    ro_store = FileCheckpointStore(ro_ckpt)
+    ro_store.save(c2)
+    ro_lock = tmp_path / "ro.checkpoint.json.lock"
+    ro_lock.chmod(0o444)
+    try:
+        assert ro_store.load() == c2
+    finally:
+        ro_lock.chmod(0o644)
+
 
 def test_file_checkpoint_store_flock_prevents_concurrent_stale_writer_regression(
     tmp_path: Path,

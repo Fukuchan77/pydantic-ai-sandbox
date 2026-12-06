@@ -17,9 +17,13 @@ if TYPE_CHECKING:
     from patterns_harness.domain import McpToolDefinition
 
 _HEX_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_MAX_SCHEMA_DEPTH = 64
 
 
-def _canonicalize_json(value: JsonValue) -> JsonValue:
+def _canonicalize_json(value: JsonValue, *, _depth: int = 0) -> JsonValue:
+    if _depth > _MAX_SCHEMA_DEPTH:
+        msg = f"inputSchema nesting depth exceeds maximum allowed depth ({_MAX_SCHEMA_DEPTH})"
+        raise ValueError(msg)
     if isinstance(value, str):
         return unicodedata.normalize("NFC", value)
     if isinstance(value, bool) or value is None or isinstance(value, int):
@@ -31,9 +35,10 @@ def _canonicalize_json(value: JsonValue) -> JsonValue:
             return int(value)
         return value
     if isinstance(value, list):
-        return [_canonicalize_json(item) for item in value]
+        return [_canonicalize_json(item, _depth=_depth + 1) for item in value]
     return {
-        unicodedata.normalize("NFC", key): _canonicalize_json(val) for key, val in value.items()
+        unicodedata.normalize("NFC", key): _canonicalize_json(val, _depth=_depth + 1)
+        for key, val in value.items()
     }
 
 
@@ -58,12 +63,20 @@ class McpPinVerifier:
     """Fail-closed verifier matching MCP tool definitions against committed SHA-256 pins."""
 
     def __init__(self, pinned_hashes: Mapping[str, str]) -> None:
-        self._pinned_hashes = dict(pinned_hashes)
+        normalized: dict[str, str] = {}
+        for raw_name, digest in pinned_hashes.items():
+            nfc_name = unicodedata.normalize("NFC", raw_name)
+            if nfc_name in normalized:
+                msg = f"duplicate tool pin entry after NFC normalization: {nfc_name!r}"
+                raise ValueError(msg)
+            normalized[nfc_name] = digest
+        self._pinned_hashes = normalized
 
     def verify(self, tool: McpToolDefinition) -> PinVerificationResult:
         """Verify ``tool`` against committed pins, blocking unpinned, invalid, or altered tools."""
         actual_hash = compute_tool_pin(tool)
-        expected_hash = self._pinned_hashes.get(tool.name)
+        canonical_name = unicodedata.normalize("NFC", tool.name)
+        expected_hash = self._pinned_hashes.get(canonical_name)
 
         if expected_hash is None:
             return PinVerificationResult(

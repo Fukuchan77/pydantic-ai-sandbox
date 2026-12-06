@@ -21,6 +21,7 @@ from pydantic import (
 )
 
 GENESIS_HASH: str = "0" * 64
+RESERVED_CEDAR_CONTEXT_KEYS: frozenset[str] = frozenset({"amount_minor", "user_role"})
 _HEX_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -72,6 +73,14 @@ class ToolCallRequest(_StrictModel):
     resource_id: str
     amount_minor: StrictInt = Field(ge=0)
     arguments: dict[str, StrictStr | StrictInt | StrictBool] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _forbid_reserved_context_keys(self) -> ToolCallRequest:
+        colliding = sorted(RESERVED_CEDAR_CONTEXT_KEYS & self.arguments.keys())
+        if colliding:
+            msg = f"arguments cannot contain reserved Cedar context key(s): {', '.join(colliding)}"
+            raise ValueError(msg)
+        return self
 
 
 class AuthzDecision(_StrictModel):
@@ -132,7 +141,7 @@ class PinVerificationResult(_StrictModel):
     tool_name: str
     actual_hash: HexSha256
     expected_hash: str | None = None
-    reason: Literal["matched", "unpinned", "hash_mismatch", "invalid_pin"]
+    reason: Literal["matched", "unpinned", "hash_mismatch", "invalid_pin", "tool_name_mismatch"]
 
 
 class AuditLedgerInput(_StrictModel):

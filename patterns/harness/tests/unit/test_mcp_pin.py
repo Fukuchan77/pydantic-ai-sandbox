@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unicodedata
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -117,3 +118,30 @@ def test_load_pinned_hashes_rejects_missing_or_malformed_files(tmp_path: Path) -
     bad_val.write_text('{"refund": 123}', encoding="utf-8")
     with pytest.raises(ValueError, match="string"):
         load_pinned_hashes(bad_val)
+
+
+def test_mcp_pin_nfc_lookup_collision_and_depth_guard() -> None:
+    nfc_name = "caf\u00e9_tool"
+    nfd_name = unicodedata.normalize("NFD", nfc_name)
+    nfc_tool = McpToolDefinition(name=nfc_name, description="desc", inputSchema={})
+    nfd_tool = McpToolDefinition(name=nfd_name, description="desc", inputSchema={})
+    digest = compute_tool_pin(nfc_tool)
+
+    verifier = McpPinVerifier({nfc_name: digest})
+    assert verifier.verify(nfd_tool).allowed is True
+
+    # Colliding NFD/NFC keys in pinned map are rejected on init.
+    with pytest.raises(ValueError, match="duplicate"):
+        McpPinVerifier({nfc_name: digest, nfd_name: digest})
+
+    # Excessive nesting depth is rejected cleanly with ValueError instead of RecursionError.
+    deep: dict[str, Any] = {"leaf": 1}
+    for _ in range(70):
+        deep = {"next": deep}
+    deep_tool = McpToolDefinition.model_construct(
+        name="deep",
+        description="desc",
+        input_schema=deep,
+    )
+    with pytest.raises(ValueError, match="depth"):
+        compute_tool_pin(deep_tool)

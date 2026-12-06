@@ -2,6 +2,7 @@
 
 from patterns_harness.domain.models import (
     GENESIS_HASH,
+    RESERVED_CEDAR_CONTEXT_KEYS,
     ApprovalGateResult,
     AuditLedgerInput,
     AuditLedgerRow,
@@ -34,6 +35,7 @@ from patterns_harness.domain.protocols import (
 
 __all__ = [
     "GENESIS_HASH",
+    "RESERVED_CEDAR_CONTEXT_KEYS",
     "ApprovalGateResult",
     "ApprovalPolicy",
     "AuditLedgerInput",
