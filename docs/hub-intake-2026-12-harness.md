@@ -129,7 +129,7 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
 - **閉じるギャップ**: 監査ログの追記前 PII 漏洩防止（全テキスト列＋再帰的 payload マスキング＋事後スキャン fail-closed）、既存行改ざん・中間削除・並替・末尾削除（独立 `CheckpointStore` 照合）の検知、および DB アプリロールからの `UPDATE` / `DELETE` / `TRUNCATE` 剥奪の形式検証を揃えた。
 - **実機テストに関する正直な記録**:
   - 2026-12-06 のローカル検証環境には PostgreSQL サーバおよび稼働中の Docker デーモンが存在せず、自動 provision 禁止方針に従いサービスを起動していない。
-  - そのためオフラインのユニット検証（SQL 識別子 SQLi/長制限拒否、`psycopg.sql.Composed` 強制、`LOCK TABLE ... IN EXCLUSIVE MODE`、PII 残留時 DB 書込 0 回、`COMMIT` 後 checkpoint 保存 loud-fail、破損 checkpoint 時 `checkpoint_unavailable`）と `EXPECT_LIVE_TESTS=7` 空振り緑防止（exit 1）までを確認した。
+  - そのためオフラインのユニット検証（SQL 識別子 SQLi/長制限拒否、`psycopg.sql.Composed` 強制、`pg_advisory_xact_lock` トランザクション直列化、`LOCK TABLE ... IN EXCLUSIVE MODE` が `UPDATE`/`DELETE`/`TRUNCATE` 権限を要求する PostgreSQL 仕様への対処、PII 残留時 DB 書込 0 回、`COMMIT` 後 checkpoint 保存 loud-fail、破損 checkpoint 時 `checkpoint_unavailable`）と `EXPECT_LIVE_TESTS=7` 空振り緑防止（exit 1）までを確認した。
   - 実 PostgreSQL 7 テスト（`NOSUPERUSER NOCREATEDB NOCREATEROLE` アプリロールの `InsufficientPrivilege` 拒否、欠番後検証、改ざん・削除・別接続からの末尾削除検知）は、PR CI `.github/workflows/patterns-ci.yml` の `harness` ジョブ（`postgres:17-alpine` サービスコンテナ）またはローカル `HARNESS_PG_URL=... mise run patterns:test:integration:harness` の緑化後に本表 status を `verified` へ更新する。
 - **照合したハブ側制約と解除可否**:
   - **ハブ single-writer 則（DB 書込は TypeScript 側のみ、R4.4）**: **解除不可（維持）**。本検証はハッシュ連鎖フォーマット・PII マスキング・ロール権限設計の形式検証に限定しており、Python サービスからハブ本番 DB へ書き込む経路は一切作らない。ハブが監査台帳を採用する場合は TypeScript single-writer 側で実装するか、ADR-0011 で明示決定する。なお、本プロトタイプは `COMMIT` 後に `checkpoint_store.save()` を呼ぶ構造のため、複数プロセス同時書込を行う構成では advisory lock 等で `(DB commit + checkpoint save)` 全体を直列化する必要がある（ハブ single-writer 則と整合）。

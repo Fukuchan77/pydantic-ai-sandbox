@@ -97,9 +97,15 @@ class _FakeLedgerCursor:
             msg = "simulated database insert failure"
             raise RuntimeError(msg)
 
-        if upper.startswith("LOCK TABLE"):
+        if upper.startswith("LOCK TABLE") and "EXCLUSIVE" in upper:
+            msg = (
+                "app_role with INSERT/SELECT only cannot acquire EXCLUSIVE table lock in PostgreSQL"
+            )
+            raise PermissionError(msg)
+
+        if upper.startswith("SELECT PG_ADVISORY_XACT_LOCK"):
             self._conn.lock_statements.append(rendered)
-            self._result_one = None
+            self._result_one = (None,)
             self._result_all = []
         elif upper.startswith("SELECT ROW_HASH FROM"):
             self._result_one = (self._conn.rows[-1][7],) if self._conn.rows else None

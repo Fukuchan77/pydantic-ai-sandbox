@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import TYPE_CHECKING, Any
 
@@ -39,6 +40,11 @@ def validate_sql_identifier(name: str, *, max_length: int = _MAX_PG_IDENT_LEN) -
 def _sequence_name_for_table(table_name: str) -> str:
     validated_table = validate_sql_identifier(table_name, max_length=_MAX_TABLE_IDENT_LEN)
     return validate_sql_identifier(f"{validated_table}_seq_seq", max_length=_MAX_PG_IDENT_LEN)
+
+
+def _advisory_lock_key_for_table(table_name: str) -> int:
+    digest = hashlib.sha256(f"patterns_harness:audit_ledger:{table_name}".encode()).digest()
+    return int.from_bytes(digest[:8], byteorder="big") & ((1 << 63) - 1)
 
 
 def provision_audit_ledger(
@@ -104,15 +110,21 @@ class PostgresAuditLedger:
         self._table_name = validate_sql_identifier(table_name, max_length=_MAX_TABLE_IDENT_LEN)
         self._sequence_name = _sequence_name_for_table(self._table_name)
         self._table_id = sql.Identifier(self._table_name)
+        self._advisory_lock_key = _advisory_lock_key_for_table(self._table_name)
         self._conn = conn
         self._pii_masker = pii_masker
         self._checkpoint_store = checkpoint_store
 
     def append(self, event: AuditLedgerInput) -> AuditLedgerRow:
-        """Mask PII fail-closed, append under EXCLUSIVE table lock, commit, and anchor checkpoint."""
+        """Mask PII fail-closed, append under transaction advisory lock, commit, and anchor checkpoint."""
         sanitized = self._pii_masker.sanitize_audit_input(event)
 
-        lock_stmt = sql.SQL("LOCK TABLE {table} IN EXCLUSIVE MODE").format(table=self._table_id)
+        # PostgreSQL LOCK TABLE ... IN EXCLUSIVE MODE requires UPDATE/DELETE/TRUNCATE privileges,
+        # which R4.2 intentionally revokes from app_role. Transaction-scoped advisory lock
+        # serializes append() across sessions with INSERT/SELECT-only privileges.
+        lock_stmt = sql.SQL("SELECT pg_advisory_xact_lock({lock_key}::bigint)").format(
+            lock_key=sql.Literal(self._advisory_lock_key)
+        )
         last_hash_stmt = sql.SQL("SELECT row_hash FROM {table} ORDER BY seq DESC LIMIT 1").format(
             table=self._table_id
         )

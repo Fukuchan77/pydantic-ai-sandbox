@@ -363,7 +363,7 @@ def test_postgres_audit_ledger_offline_append_verify_pii_lock_and_checkpoint_fai
     assert row2.prev_hash == row1.row_hash
     assert ckpt_store.checkpoint == LedgerCheckpoint(last_seq=2, head_hash=row2.row_hash)
     assert len(conn.lock_statements) == 2
-    assert all("IN EXCLUSIVE MODE" in stmt for stmt in conn.lock_statements)
+    assert all("pg_advisory_xact_lock" in stmt for stmt in conn.lock_statements)
     assert all(isinstance(q, sql.Composed) for q, _ in conn.executed_queries)
 
     v_ok = ledger.verify()
