@@ -147,3 +147,55 @@ class FakeLedgerConnection:
         """Discard pending uncommitted rows."""
         self.pending_rows.clear()
         self.rollbacks += 1
+
+
+class InMemoryAuditLedgerStore:
+    """In-memory ``AuditLedgerStore`` backed by real ``PiiMasker`` and ``verify_chain``."""
+
+    def __init__(self) -> None:
+        from patterns_harness.guards.pii import PiiMasker
+
+        self._masker = PiiMasker()
+        self.rows: list[Any] = []
+
+    def append(self, event: Any) -> Any:
+        """Mask PII and append a hash-chained ``AuditLedgerRow`` in memory."""
+        from patterns_harness.domain import GENESIS_HASH, AuditLedgerRow
+        from patterns_harness.guards.ledger import compute_row_hash
+
+        sanitized = self._masker.sanitize_audit_input(event)
+        seq = len(self.rows) + 1
+        prev_hash = self.rows[-1].row_hash if self.rows else GENESIS_HASH
+        row_hash = compute_row_hash(
+            seq=seq,
+            occurred_at=sanitized.occurred_at,
+            actor_id=sanitized.actor_id,
+            tool_name=sanitized.tool_name,
+            decision=sanitized.decision,
+            payload_json=sanitized.payload_json,
+            prev_hash=prev_hash,
+        )
+        row = AuditLedgerRow(
+            seq=seq,
+            occurred_at=sanitized.occurred_at,
+            actor_id=sanitized.actor_id,
+            tool_name=sanitized.tool_name,
+            decision=sanitized.decision,
+            payload_json=sanitized.payload_json,
+            prev_hash=prev_hash,
+            row_hash=row_hash,
+        )
+        self.rows.append(row)
+        return row
+
+    def verify(self) -> Any:
+        """Verify the in-memory chain against its latest head checkpoint."""
+        from patterns_harness.domain import LedgerCheckpoint
+        from patterns_harness.guards.ledger import verify_chain
+
+        ckpt = (
+            LedgerCheckpoint(last_seq=self.rows[-1].seq, head_hash=self.rows[-1].row_hash)
+            if self.rows
+            else None
+        )
+        return verify_chain(self.rows, expected_checkpoint=ckpt)

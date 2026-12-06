@@ -1,3 +1,5 @@
 """Orchestration layer: serial pipeline composing all harness defense layers."""
 
-__all__: list[str] = []
+from patterns_harness.orchestration.pipeline import HarnessPipeline
+
+__all__ = ["HarnessPipeline"]

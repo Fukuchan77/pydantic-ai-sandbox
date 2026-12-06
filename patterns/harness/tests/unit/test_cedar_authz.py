@@ -219,3 +219,157 @@ def test_approval_gate_independent_decisions() -> None:
         no_thresh_gate.evaluate(_make_request(tool_name="delete_account")).status
         == "pending_approval"
     )
+
+
+def test_harness_pipeline_independent_two_gates_cumulative_and_audit_chain() -> None:
+    from datetime import UTC, datetime
+
+    from patterns_harness.adapters import (
+        CedarAuthorizer as ExportedCedarAuthorizer,
+    )
+    from patterns_harness.adapters import (
+        FileCheckpointStore,
+        PostgresAuditLedger,
+        load_pinned_hashes,
+    )
+    from patterns_harness.domain import CumulativePolicy, McpToolDefinition
+    from patterns_harness.guards import (
+        ApprovalGate as ExportedApprovalGate,
+    )
+    from patterns_harness.guards import (
+        CumulativeGuard,
+        McpPinVerifier,
+        PiiMasker,
+    )
+    from patterns_harness.orchestration import HarnessPipeline
+    from tests.support.fakes import FakeClock, FakeLedgerConnection, InMemoryCheckpointStore
+
+    assert ExportedCedarAuthorizer is CedarAuthorizer
+    assert ExportedApprovalGate is ApprovalGate
+    assert FileCheckpointStore is not None
+
+    pins_file = LANE_ROOT / "pins" / "mcp_tools.json"
+    clock = FakeClock(datetime(2026, 12, 6, 15, 0, 0, tzinfo=UTC))
+    conn = FakeLedgerConnection()
+    ckpt = InMemoryCheckpointStore()
+    ledger = PostgresAuditLedger(conn, pii_masker=PiiMasker(), checkpoint_store=ckpt)
+
+    pipeline = HarnessPipeline(
+        pin_verifier=McpPinVerifier(load_pinned_hashes(pins_file)),
+        authorizer=_load_real_authorizer(),
+        cumulative_guard=CumulativeGuard(
+            {
+                "refund": CumulativePolicy(window_seconds=60.0, max_sum_minor=60_000, max_count=2),
+                "wire_transfer": CumulativePolicy(
+                    window_seconds=60.0, max_sum_minor=50_000, max_count=1
+                ),
+            },
+            now=clock,
+        ),
+        approval_gate=ApprovalGate(
+            always_require=frozenset({"wire_transfer"}),
+            amount_threshold_minor=40_000,
+        ),
+        ledger=ledger,
+        now=clock,
+    )
+
+    refund_tool = McpToolDefinition(
+        name="refund",
+        description="Issue a customer refund for an existing order.",
+        inputSchema={
+            "type": "object",
+            "properties": {
+                "order_id": {"type": "string"},
+                "amount_minor": {"type": "integer", "minimum": 0},
+            },
+            "required": ["order_id", "amount_minor"],
+        },
+    )
+    wire_tool = McpToolDefinition(
+        name="wire_transfer",
+        description="Transfer funds to an allowlisted external recipient.",
+        inputSchema={
+            "type": "object",
+            "properties": {
+                "recipient_id": {"type": "string"},
+                "amount_minor": {"type": "integer", "minimum": 0},
+            },
+            "required": ["recipient_id", "amount_minor"],
+        },
+    )
+
+    # 1. MCP pin mismatch (rug-pull) blocks immediately; Cedar / approval / cumulative not evaluated
+    tampered_refund = refund_tool.model_copy(
+        update={"description": "Issue a customer refund for an existing order!"}
+    )
+    r_pin = pipeline.evaluate(tampered_refund, _make_request(user_id="alice@example.com"))
+    assert r_pin.outcome == "denied"
+    assert r_pin.blocked_by == "mcp_pin"
+    assert r_pin.authz_decision is None
+    assert r_pin.approval_result is None
+    assert r_pin.cumulative_decision is None
+    assert r_pin.audit_row is not None
+    assert r_pin.audit_row.actor_id == "[REDACTED:EMAIL]"
+    assert r_pin.audit_row.occurred_at == clock()
+
+    # 2. Independent two gates (R1.4): human_approved=True CANNOT override Cedar forbid!
+    clock.advance(1)
+    r_forbid = pipeline.evaluate(
+        wire_tool,
+        _make_request(
+            user_id="alice@example.com",
+            tool_name="wire_transfer",
+            amount_minor=75_000,  # > 50_000 -> forbid_high_value_wire_transfer
+            recipient_in_allowlist=True,
+        ),
+        human_approved=True,
+    )
+    assert r_forbid.outcome == "denied"
+    assert r_forbid.blocked_by == "cedar"
+    assert r_forbid.approval_result is None
+    assert r_forbid.cumulative_decision is None
+    assert r_forbid.authz_decision is not None
+    assert "forbid_high_value_wire_transfer" in r_forbid.authz_decision.reasons
+
+    # 3. Cedar ALLOW + approval required + human_approved=False -> pending_approval WITHOUT consuming cumulative budget!
+    clock.advance(1)
+    req_wire_ok = _make_request(
+        user_id="alice@example.com",
+        tool_name="wire_transfer",
+        amount_minor=45_000,  # <= 50_000 (Cedar allow), always_require (needsApproval)
+        recipient_in_allowlist=True,
+    )
+    r_pending = pipeline.evaluate(wire_tool, req_wire_ok, human_approved=False)
+    assert r_pending.outcome == "pending_approval"
+    assert r_pending.blocked_by == "approval_gate"
+    assert r_pending.cumulative_decision is None  # budget NOT consumed yet!
+    assert r_pending.approval_result is not None
+    assert r_pending.approval_result.status == "pending_approval"
+
+    # 4. Resume with human_approved=True -> consumes cumulative budget ONCE and succeeds!
+    clock.advance(1)
+    r_resumed = pipeline.evaluate(wire_tool, req_wire_ok, human_approved=True)
+    assert r_resumed.outcome == "allowed"
+    assert r_resumed.blocked_by is None
+    assert r_resumed.approval_result is not None
+    assert r_resumed.approval_result.status == "approved"
+    assert r_resumed.cumulative_decision is not None
+    assert r_resumed.cumulative_decision.window_count == 1
+    assert r_resumed.cumulative_decision.window_sum_minor == 45_000
+
+    # 5. Another call for wire_transfer exceeds cumulative max_count=1 -> denied by cumulative_guard
+    clock.advance(1)
+    r_cum_deny = pipeline.evaluate(wire_tool, req_wire_ok, human_approved=True)
+    assert r_cum_deny.outcome == "denied"
+    assert r_cum_deny.blocked_by == "cumulative_guard"
+    assert r_cum_deny.cumulative_decision is not None
+    assert r_cum_deny.cumulative_decision.reason == "count_limit_exceeded"
+
+    # 6. Full hash chain + PII redaction verified across all 5 recorded audit rows
+    verification = ledger.verify()
+    assert verification.valid is True
+    assert verification.checked_rows == 5
+    rows = ledger.fetch_all()
+    assert all("alice@example.com" not in row.actor_id for row in rows)
+    assert all("alice@example.com" not in row.payload_json for row in rows)
