@@ -134,6 +134,24 @@ def test_mcp_pin_nfc_lookup_collision_and_depth_guard() -> None:
     with pytest.raises(ValueError, match="duplicate"):
         McpPinVerifier({nfc_name: digest, nfd_name: digest})
 
+    # Colliding NFD/NFC keys inside nested inputSchema fail closed instead of silently overwriting.
+    nfc_key = "caf\u00e9"
+    nfd_key = unicodedata.normalize("NFD", nfc_key)
+    colliding_schema_tool = McpToolDefinition(
+        name=nfc_name,
+        description="desc",
+        inputSchema={
+            "properties": {
+                nfd_key: {"type": "number"},
+                nfc_key: {"type": "string"},
+            }
+        },
+    )
+    with pytest.raises(ValueError, match="duplicate"):
+        compute_tool_pin(colliding_schema_tool)
+    with pytest.raises(ValueError, match="duplicate"):
+        verifier.verify(colliding_schema_tool)
+
     # Excessive nesting depth is rejected cleanly with ValueError instead of RecursionError.
     deep: dict[str, Any] = {"leaf": 1}
     for _ in range(70):

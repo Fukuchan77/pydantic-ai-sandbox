@@ -20,6 +20,21 @@ _HEX_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _MAX_SCHEMA_DEPTH = 64
 
 
+def _canonicalize_dict(
+    value: dict[str, JsonValue],
+    *,
+    _depth: int,
+) -> dict[str, JsonValue]:
+    normalized: dict[str, JsonValue] = {}
+    for key, val in value.items():
+        nfc_key = unicodedata.normalize("NFC", key)
+        if nfc_key in normalized:
+            msg = f"duplicate inputSchema key after NFC normalization: {nfc_key!r}"
+            raise ValueError(msg)
+        normalized[nfc_key] = _canonicalize_json(val, _depth=_depth + 1)
+    return normalized
+
+
 def _canonicalize_json(value: JsonValue, *, _depth: int = 0) -> JsonValue:
     if _depth > _MAX_SCHEMA_DEPTH:
         msg = f"inputSchema nesting depth exceeds maximum allowed depth ({_MAX_SCHEMA_DEPTH})"
@@ -36,10 +51,7 @@ def _canonicalize_json(value: JsonValue, *, _depth: int = 0) -> JsonValue:
         return value
     if isinstance(value, list):
         return [_canonicalize_json(item, _depth=_depth + 1) for item in value]
-    return {
-        unicodedata.normalize("NFC", key): _canonicalize_json(val, _depth=_depth + 1)
-        for key, val in value.items()
-    }
+    return _canonicalize_dict(value, _depth=_depth)
 
 
 def compute_tool_pin(tool: McpToolDefinition) -> str:
