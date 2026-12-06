@@ -5,6 +5,12 @@
 - **検証の場**: 本リポジトリ（Python のベータ検証レーン。ハブの `docs/dependency-policy.md` §8）
 - **起票元**: ハブ spec `008-hub-consolidation-followup` Requirement 5
 
+> [!NOTE]
+> **2026-12-06 時点の状況**: 本書は 2026-10-03 時点の計画で、本文の「Python 3.13 固定」はその時点の記述である。
+> slowapi の置き換えとハブの Python 3.14 への移行は取り込み済みで、残る据え置きは Python 3.15 のみ
+> (`onnxruntime` / `torch` の cp315 wheel 待ち。第 6 節)。現況はハブの `docs/dependency-policy.md` §8.1 と、
+> [spec 014](../specs/014-hub-python-beta-lane/spec.md) を参照する。
+
 散文は日本語、識別子・パス・コードは英語。
 
 ---
