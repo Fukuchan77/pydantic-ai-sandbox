@@ -274,3 +274,12 @@ relative_files = true
 fail_under = 98
 show_missing = true
 skip_covered = false
+
+[tool.uv]
+# Supply-chain cooldown: never resolve a release published less than 24 h ago.
+# Mirrors the Dependabot `cooldown` (default-days: 1). Malicious releases are
+# usually pulled within hours, so 24 h removes the most dangerous window while
+# keeping this verification lane close to the newest versions.
+# Security fix inside the window: add a temporary, commented
+# `exclude-newer-package = { <pkg> = false }` entry and remove it after the fix is locked.
+exclude-newer = "1 day"
