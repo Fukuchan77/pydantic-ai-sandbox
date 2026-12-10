@@ -45,6 +45,10 @@ class AuditEvent(BaseModel):
             ``"denied"``; ``None`` otherwise.
         overridden_keys: The argument key set an ``approved_with_override``
             decision replaced -- never the values themselves (R3.2, R3.3).
+        approver: The authenticated subject who applied the decision
+            (spec 013 R10); ``None`` only for events built without an identity.
+        requester: The subject who started the run, for the audit reader to
+            confirm separation of duties.
         timestamp: When this event was built.
     """
 
@@ -54,6 +58,8 @@ class AuditEvent(BaseModel):
     decision: DecisionKind
     denial_message: str | None = None
     overridden_keys: tuple[str, ...] = ()
+    approver: str | None = None
+    requester: str | None = None
     timestamp: datetime
 
 
@@ -87,6 +93,8 @@ def build_audit_event(
     approved: bool,
     override_args: Mapping[str, object] | None = None,
     denial_message: str | None = None,
+    approver: str | None = None,
+    requester: str | None = None,
 ) -> AuditEvent:
     """Map one caller decision onto an :class:`AuditEvent`, masking any override values.
 
@@ -100,6 +108,8 @@ def build_audit_event(
             (R3.2, R3.3). Ignored when ``approved`` is ``False``.
         denial_message: The caller's reason, when ``approved`` is
             ``False``. Ignored when ``approved`` is ``True``.
+        approver: The authenticated approver subject (spec 013 R10).
+        requester: The run's requester subject (spec 013 R10).
 
     Returns:
         The resulting :class:`AuditEvent`, timestamped now.
@@ -111,6 +121,8 @@ def build_audit_event(
             tool_name=tool_name,
             decision="denied",
             denial_message=denial_message,
+            approver=approver,
+            requester=requester,
             timestamp=datetime.now(UTC),
         )
     if override_args:
@@ -120,6 +132,8 @@ def build_audit_event(
             tool_name=tool_name,
             decision="approved_with_override",
             overridden_keys=tuple(override_args.keys()),
+            approver=approver,
+            requester=requester,
             timestamp=datetime.now(UTC),
         )
     return AuditEvent(
@@ -127,6 +141,8 @@ def build_audit_event(
         tool_call_id=tool_call_id,
         tool_name=tool_name,
         decision="approved",
+        approver=approver,
+        requester=requester,
         timestamp=datetime.now(UTC),
     )
 

@@ -48,14 +48,24 @@ emission runs through :func:`patterns_hitl.audit.emit_audit_event`'s
 fail-soft boundary, so a broken ``audit_emitter`` (the default
 ``LogfireAuditEmitter`` or a caller-supplied one) never blocks or fails
 the resume it is only observing (R3.4).
+
+Spec 013 R10 (requester/approver separation, security review 2026-12-10):
+``create_app`` requires an injected :data:`~patterns_hitl.auth.Authenticator`.
+``/run`` records the authenticated requester on the session; ``/resume``
+demands a principal with the approver role who is *not* that requester
+(``403`` otherwise -- the session is released, not consumed, so the real
+approver can still decide). Spec 013 R12 bounds ``prompt`` and a denial
+``message``, and R11's bounded ``SessionStore`` is sized from
+:class:`~patterns_hitl.settings.HitlSettings`.
 """
 
 from __future__ import annotations
 
+import inspect
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 
 # Runtime import (not TYPE_CHECKING): pydantic resolves `CompletedResponse.output`
 # when it builds the model schema, so the real type must be importable at
@@ -65,17 +75,20 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic_ai import ToolApproved, ToolCallPart, ToolDenied, UsageLimits
 
 from .audit import LogfireAuditEmitter, build_audit_event, emit_audit_event
+from .auth import Principal  # noqa: TC001  # FastAPI resolves route annotations at runtime
 from .harness import LIMITS, HitlBudgetExceededError, HitlHarness, PendingResult
 from .observability import enable_observability
-from .store import SessionStore, UnknownSessionError
+from .settings import HitlSettings
+from .store import SessionCapacityError, SessionStore, UnknownSessionError
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncGenerator, Iterable
+    from collections.abc import AsyncGenerator, Callable, Iterable
 
     from pydantic_ai import Agent, DeferredToolRequests, ModelMessage
 
     from .agent import HitlDeps
     from .audit import AuditEmitter
+    from .auth import Authenticator
 
 __all__ = ["create_app"]
 
@@ -84,6 +97,11 @@ __all__ = ["create_app"]
 _UNKNOWN_SESSION_DETAIL = "session not found"
 _PENDING_SET_VIOLATION_DETAIL = "decision does not match a pending tool call for this session"
 _BUDGET_EXCEEDED_DETAIL = "usage budget exceeded"
+_APPROVER_REQUIRED_DETAIL = "approver role required"
+_SELF_APPROVAL_DETAIL = "requester cannot approve their own run"
+_PROMPT_TOO_LONG_DETAIL = "prompt exceeds the maximum length"
+_CAPACITY_DETAIL = "session capacity exhausted"
+MAX_DECISION_MESSAGE_CHARS = 1024
 
 
 class RunRequest(BaseModel):
@@ -96,7 +114,7 @@ class RunRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    prompt: str
+    prompt: str = Field(min_length=1)
 
 
 class PendingApproval(BaseModel):
@@ -129,7 +147,7 @@ class Decision(BaseModel):
 
     approved: bool
     override_args: dict[str, Any] | None = None
-    message: str | None = None
+    message: str | None = Field(default=None, max_length=MAX_DECISION_MESSAGE_CHARS)
 
     @model_validator(mode="after")
     def _check_mutually_exclusive_fields(self) -> Decision:
@@ -197,13 +215,17 @@ def _to_deferred_result(decision: Decision) -> ToolApproved | ToolDenied:
 
 
 async def _handle_run(
-    harness: HitlHarness, body: RunRequest
+    harness: HitlHarness, body: RunRequest, principal: Principal, *, max_prompt_chars: int
 ) -> CompletedResponse | PendingResponse:
-    """Start a fresh agent run from ``body.prompt`` (R8.1, R8.2, spec 013 R2.4)."""
+    """Start a fresh agent run from ``body.prompt`` (R8.1, R8.2, spec 013 R2.4, R10, R12)."""
+    if len(body.prompt) > max_prompt_chars:
+        raise HTTPException(status_code=422, detail=_PROMPT_TOO_LONG_DETAIL)
     try:
-        result = await harness.start(body.prompt)
+        result = await harness.start(body.prompt, requester=principal.subject)
     except HitlBudgetExceededError as exc:
         raise HTTPException(status_code=429, detail=_BUDGET_EXCEEDED_DETAIL) from exc
+    except SessionCapacityError as exc:
+        raise HTTPException(status_code=503, detail=_CAPACITY_DETAIL) from exc
     if isinstance(result, PendingResult):
         return _to_pending_response(result)
     return CompletedResponse(output=result.output)
@@ -228,7 +250,11 @@ def _tool_names_by_call_id(history: list[ModelMessage], call_ids: Iterable[str])
 
 
 async def _handle_resume(
-    harness: HitlHarness, store: SessionStore, audit_emitter: AuditEmitter, body: ResumeRequest
+    harness: HitlHarness,
+    store: SessionStore,
+    audit_emitter: AuditEmitter,
+    body: ResumeRequest,
+    principal: Principal,
 ) -> CompletedResponse | PendingResponse:
     """Resume ``body.session_id`` with the caller's decisions (R8.3, R8.5, spec 013 R1.2/R2/R3).
 
@@ -240,11 +266,22 @@ async def _handle_resume(
     ``await``, so the audit trail records what was decided independently
     of whether the resumed run then completes, re-defers, or overruns its
     budget (spec 013 R3.1).
+
+    Authorization (spec 013 R10) runs first: a non-approver is refused before
+    the claim, so it can neither burn a session nor probe its existence, and
+    a requester resuming their own run is refused after the claim but
+    *released*, so the legitimate approver can still decide. A record with no
+    stored requester is unapprovable (fail closed).
     """
+    if not principal.is_approver():
+        raise HTTPException(status_code=403, detail=_APPROVER_REQUIRED_DETAIL)
     try:
         record = store.claim(body.session_id)
     except UnknownSessionError as exc:
         raise HTTPException(status_code=404, detail=_UNKNOWN_SESSION_DETAIL) from exc
+    if record.requester is None or record.requester == principal.subject:
+        store.release(body.session_id)
+        raise HTTPException(status_code=403, detail=_SELF_APPROVAL_DETAIL)
     if not set(body.decisions.keys()) <= record.pending_call_ids:
         store.release(body.session_id)
         raise HTTPException(status_code=409, detail=_PENDING_SET_VIOLATION_DETAIL)
@@ -257,6 +294,8 @@ async def _handle_resume(
             approved=decision.approved,
             override_args=decision.override_args,
             denial_message=decision.message,
+            approver=principal.subject,
+            requester=record.requester,
         )
         emit_audit_event(audit_emitter, event)
     decisions = {
@@ -267,18 +306,23 @@ async def _handle_resume(
         result = await harness.resume(body.session_id, decisions)
     except HitlBudgetExceededError as exc:
         raise HTTPException(status_code=429, detail=_BUDGET_EXCEEDED_DETAIL) from exc
+    except SessionCapacityError as exc:
+        raise HTTPException(status_code=503, detail=_CAPACITY_DETAIL) from exc
     if isinstance(result, PendingResult):
         return _to_pending_response(result)
     return CompletedResponse(output=result.output)
 
 
-def create_app(
+def create_app(  # DI seam: every collaborator is injectable
     *,
     agent: Agent[HitlDeps, SupportOutput | DeferredToolRequests],
+    authenticate: Authenticator,
+    deps_factory: Callable[[], HitlDeps],
     store: SessionStore | None = None,
     usage_limits: UsageLimits = LIMITS,
     instrument: bool = True,
     audit_emitter: AuditEmitter | None = None,
+    settings: HitlSettings | None = None,
 ) -> FastAPI:
     """Build the HITL FastAPI app with the agent (and optionally the store) injected.
 
@@ -287,9 +331,12 @@ def create_app(
             :func:`patterns_hitl.agent.build_agent`. Tests inject a
             ``FunctionModel``/``TestModel``-backed agent for zero-I/O
             coverage of the full ``/run`` -> ``/resume`` round trip.
+        authenticate: Resolves a request to a verified
+            :class:`~patterns_hitl.auth.Principal` or raises ``401``
+            (spec 013 R10). Required: there is no unauthenticated default.
         store: Where stopped runs' history and usage are carried across
-            the stop/resume boundary; a fresh :class:`SessionStore` is
-            created when omitted.
+            the stop/resume boundary; a fresh :class:`SessionStore` sized
+            from ``settings`` is created when omitted.
         usage_limits: The budget enforced on every run this app drives;
             overridable so tests can inject a tight budget to make the
             ``429`` overrun path (spec 013 R2.4) deterministic.
@@ -302,13 +349,32 @@ def create_app(
             :class:`~patterns_hitl.audit.LogfireAuditEmitter` is created
             when omitted. Tests inject an in-memory emitter to assert on
             emitted events with zero real exporter I/O (R3.5).
+        deps_factory: Builds each run's :class:`HitlDeps` (customer directory
+            for the X-9a allow-list / X-9b taint). Required, like
+            ``authenticate``: passing ``HitlDeps`` (an empty directory) is
+            an explicit choice to leave both guards inert.
+        settings: Policy knobs (prompt cap, session TTL/capacity); read from
+            the environment when omitted.
 
     Returns:
         A FastAPI app exposing ``POST /run`` and ``POST /resume``.
     """
-    resolved_store = store or SessionStore()
+    resolved_settings = settings or HitlSettings()
+    resolved_store = store or SessionStore(
+        max_sessions=resolved_settings.max_sessions,
+        ttl_seconds=resolved_settings.session_ttl_seconds,
+    )
     resolved_audit_emitter = audit_emitter or LogfireAuditEmitter()
-    harness = HitlHarness(agent, resolved_store, usage_limits=usage_limits)
+    harness = HitlHarness(
+        agent,
+        resolved_store,
+        usage_limits=usage_limits,
+        deps_factory=deps_factory,
+    )
+
+    async def _principal(request: Request) -> Principal:
+        resolved = authenticate(request)
+        return await resolved if inspect.isawaitable(resolved) else resolved
 
     @asynccontextmanager
     async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
@@ -326,13 +392,19 @@ def create_app(
     @app.post("/run")
     async def run(  # pyright: ignore[reportUnusedFunction]
         body: RunRequest,
+        principal: Principal = Depends(_principal),  # noqa: B008  # FastAPI DI default
     ) -> CompletedResponse | PendingResponse:
-        return await _handle_run(harness, body)
+        return await _handle_run(
+            harness, body, principal, max_prompt_chars=resolved_settings.max_prompt_chars
+        )
 
     @app.post("/resume")
     async def resume(  # pyright: ignore[reportUnusedFunction]
         body: ResumeRequest,
+        principal: Principal = Depends(_principal),  # noqa: B008  # FastAPI DI default
     ) -> CompletedResponse | PendingResponse:
-        return await _handle_resume(harness, resolved_store, resolved_audit_emitter, body)
+        return await _handle_resume(
+            harness, resolved_store, resolved_audit_emitter, body, principal
+        )
 
     return app

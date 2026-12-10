@@ -33,9 +33,10 @@ from typing import TYPE_CHECKING
 from fastapi.testclient import TestClient
 from pydantic_ai.models.function import FunctionModel
 
-from patterns_hitl.agent import build_agent
+from patterns_hitl.agent import HitlDeps, build_agent
 from patterns_hitl.app import create_app
 from patterns_hitl.store import SessionStore
+from tests.support.auth import route_authenticator
 from tests.support.function_model_scripts import (
     apply_discount_call,
     call_counting_script,
@@ -51,7 +52,13 @@ if TYPE_CHECKING:
 def _build_app(*phases: ToolCallPart) -> FastAPI:
     """Build a hermetic app wired to a call-counting FunctionModel + a fresh store."""
     agent = build_agent(FunctionModel(call_counting_script(*phases)))
-    return create_app(agent=agent, store=SessionStore(), instrument=False)
+    return create_app(
+        agent=agent,
+        authenticate=route_authenticator,
+        deps_factory=HitlDeps,
+        store=SessionStore(),
+        instrument=False,
+    )
 
 
 def test_run_completes_directly_when_no_tool_needs_approval() -> None:

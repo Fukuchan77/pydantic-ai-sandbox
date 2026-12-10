@@ -31,12 +31,13 @@ from typing import TYPE_CHECKING
 
 from pydantic_ai import DeferredToolRequests, DeferredToolResults, UsageLimitExceeded, UsageLimits
 
-from .agent import HitlDeps
-
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from patterns_contracts import SupportOutput
     from pydantic_ai import Agent, ModelMessage, RunUsage, ToolApproved, ToolCallPart, ToolDenied
 
+    from .agent import HitlDeps
     from .store import SessionStore
 
 __all__ = ["LIMITS", "HitlBudgetExceededError", "HitlHarness", "PendingResult", "TerminalResult"]
@@ -93,6 +94,7 @@ class HitlHarness:
         agent: Agent[HitlDeps, SupportOutput | DeferredToolRequests],
         store: SessionStore,
         *,
+        deps_factory: Callable[[], HitlDeps],
         usage_limits: UsageLimits = LIMITS,
     ) -> None:
         """Bind the harness to an agent and a session store.
@@ -105,16 +107,26 @@ class HitlHarness:
             usage_limits: The budget enforced on every run this harness
                 drives; overridable so tests can inject a tight budget to
                 make the overrun path deterministic.
+            deps_factory: Builds a fresh :class:`HitlDeps` per run, so a
+                caller can wire the customer directory (X-9a recipient
+                allow-list, X-9b taint source). Required (spec 013
+                Req 13.1): passing ``HitlDeps`` itself (an empty directory)
+                is an explicit, visible choice to leave both guards inert.
         """
         self._agent = agent
         self._store = store
         self._usage_limits = usage_limits
+        self._deps_factory = deps_factory
 
-    async def start(self, prompt: str) -> TerminalResult | PendingResult:
+    async def start(
+        self, prompt: str, *, requester: str | None = None
+    ) -> TerminalResult | PendingResult:
         """Run the agent from a fresh prompt.
 
         Args:
             prompt: The initial user prompt.
+            requester: The authenticated subject starting the run; stored so
+                ``/resume`` can refuse self-approval.
 
         Returns:
             A :class:`TerminalResult` if the run completed, or a
@@ -124,13 +136,18 @@ class HitlHarness:
         Raises:
             HitlBudgetExceededError: If the run exceeds ``usage_limits``.
         """
+        deps = self._deps_factory()
         try:
-            result = await self._agent.run(prompt, deps=HitlDeps(), usage_limits=self._usage_limits)
+            result = await self._agent.run(prompt, deps=deps, usage_limits=self._usage_limits)
         except UsageLimitExceeded as exc:
             raise HitlBudgetExceededError(str(exc)) from exc
         history = result.all_messages()
         session_id = self._store.create(
-            history, result.usage, pending_call_ids=_pending_call_ids(result.output)
+            history,
+            result.usage,
+            pending_call_ids=_pending_call_ids(result.output),
+            requester=requester,
+            tainted=deps.tainted,
         )
         outcome = self._to_result(session_id, result.output, history, result.usage)
         if isinstance(outcome, TerminalResult):
@@ -161,9 +178,12 @@ class HitlHarness:
                 invalidated) before this is raised (spec 013 R2.4).
         """
         record = self._store.get(session_id)
+        deps = self._deps_factory()
+        # Restore the sticky taint flag (X-9b): it must survive the boundary.
+        deps.tainted = deps.tainted or record.tainted
         try:
             result = await self._agent.run(
-                deps=HitlDeps(),
+                deps=deps,
                 message_history=record.history,
                 deferred_tool_results=DeferredToolResults(approvals=dict(decisions.items())),
                 usage=record.usage,
@@ -180,6 +200,8 @@ class HitlHarness:
                 history=history,
                 usage=result.usage,
                 pending_call_ids=_pending_call_ids(result.output),
+                requester=record.requester,
+                tainted=deps.tainted,
             )
         else:
             self._store.consume(session_id)

@@ -34,13 +34,18 @@ dependabot watchlist)へ**対称に追記**し、新規の仕組みは増やさ�
 ### Session 2026-07-11
 
 - Q: 本 spec の位置付けは? → A: 012 の HITL レーンに対するセキュリティ強化フェーズ(012 実装への依存を持つ純加算。012 の spec / 実装には手を入れない)
-- Q: 承認者の認証・認可(authn/authz)は含めるか? → A: 含めない。MVP はプロセス内デモであり、認証は API ゲートウェイ / IdP の責務として設計ノートに明記するのみ
+- Q: 承認者の認証・認可(authn/authz)は含めるか? → A: 含めない(**2026-12-10 に改訂** — 下記 Session 2026-12-10 と Req 10)。MVP はプロセス内デモであり、認証は API ゲートウェイ / IdP の責務として設計ノートに明記するのみ
 - Q: SSRF/egress はコード実装まで行うか? → A: HITL レーンが URL 取得ツールを持つ場合のみ実装要件(WHERE 条件)。MVP のツールセットに URL 取得がなければ、方針の文書化 + 将来ツール追加時のゲートとして機能する
 - Q: /resume の消費セマンティクス(二重実行・HTTP マッピング)は 012 と 013 のどちらか? → A: 013(012 レビューで未規定と指摘された箇所を本 spec が要件化する)
 - Q: 「012 の spec / 実装には手を入れない」(上記)と、本 spec の実装が 012 の `store.py`/`harness.py`/`app.py` を書き換える事実はどう整合するか? → A:
   [gap-analysis.md](gap-analysis.md) が正本の再スコープ。012 は 013 の tasks/plan 生成より後にマージされたため、本当に新規のロジックは
   R2(状態機械)/R3(監査証跡)のみで、それらは 012 が既に持つ `store.py`/`harness.py` への**加算的拡張**として実装される
   ("手を入れない" は「012 の要件・設計判断を覗さない」の意であり、「ファイルを一切変更しない」の意ではない)。
+
+### Session 2026-12-10(セキュリティレビュー対応・Addendum)
+
+- Q: 2026-12-10 のセキュリティレビュー([specs/security-review/2026-12-10/security-review.md](../security-review/2026-12-10/security-review.md))は `/resume` の自己承認を MEDIUM と指摘した。上記「承認者の authn/authz は含めない」の決定は維持するか? → A: **改訂する**(Kaz 決定、2026-12-10)。認証そのもの(トークン検証・IdP 連携)は引き続き範囲外だが、レーンは**認証済み主体の注入口(`Authenticator`)を必須**とし、「依頼者 ≠ 承認者」と「承認者ロール」を強制する。文書化だけでは「リスク受容の証拠にはなるが、安全性の証拠にはならない」ため。Req 10 を追加し、Scope と Out of Scope を下記のとおり更新する。
+- Q: 既存 Req 1–9 は書き換えるか? → A: 書き換えない。Req 10–13 を**純加算**として末尾に追記する(Req 2.1 の「consumed → 404」は、consumed を保持せず**削除**する実装に変わっても観測可能な挙動が同一のため満たされたまま)。
 
 ## Scope
 
@@ -56,8 +61,12 @@ dependabot watchlist)へ**対称に追記**し、新規の仕組みは増やさ�
   - OWASP Agentic AI Top 10 / LLM Top 10 マッピングの HITL レーン節追加(既存レーン規約と対称)
   - fix 未提供アドバイザリの運用 runbook(`--ignore-vuln` + 期限 + issue 追跡)
   - HITL レーン lockfile の CVE スキャン到達性検証(`security.yml` matrix / dependabot 登録)
+  - (Addendum 2026-12-10)依頼者/承認者の分離(Req 10)、セッションストアの有界化(Req 11)、
+    入力長上限とエラー汎用化(Req 12)、ハーネスへの deps 配線と taint 永続化(Req 13)
 - Out of scope(将来フェーズ / 他 spec の責務):
-  - 承認者の認証・認可(authn/authz)— API ゲートウェイ / IdP の責務として設計ノートのみ
+  - 認証そのもの(トークン検証・IdP 連携・ロール付与)— API ゲートウェイ / IdP の責務。
+    ただし**認証済み主体の注入口と、それに基づく承認者認可(Req 10)は本 spec の範囲**
+    (2026-12-10 改訂: 旧「承認者の authn/authz は範囲外」を縮小)
   - Durable Execution(Temporal / DBOS / Prefect)— 012 と同様に将来フェーズ
   - 永続ストアの暗号化・外部キュー — MVP はインメモリ(012 の決定を踏襲)
   - HITL レーンの足場そのもの(mise / CI へのレーン登録は 012 Req 1 の責務。
@@ -180,6 +189,55 @@ daily CVE cron の死角になっていない」ことの検証を持つ(nltk �
 9.2 THE repository SHALL verify that the HITL lane is covered by dependabot monitoring consistent with the existing lanes.
 9.3 IF the HITL lane exists but is absent from the `patterns-pip-audit` matrix, THEN the verification SHALL fail red (not warn).
 
+## Addendum 2026-12-10: セキュリティレビュー指摘への対応(Req 10–13)
+
+根拠: [specs/security-review/2026-12-10/](../security-review/2026-12-10/README.md)(脅威モデルとレビュー本体)。
+Req 1–9 は変更しない。
+
+### Requirement 10: 依頼者と承認者の分離
+
+`/run` の呼び出し元が自分の承認待ちツール呼び出しを `/resume` で自分で承認できると、
+人間承認ゲートは無効化される(CWE-862 / CWE-654)。
+
+**Acceptance Criteria**
+
+10.1 THE HITL API SHALL require an injected authenticator (`create_app(authenticate=...)`) that resolves each request to a verified principal (`subject`, `roles`) or rejects it with `401`; there SHALL be no unauthenticated default.
+10.2 WHEN `/run` starts a session, THE HITL API SHALL store the requester's `subject` in the session record.
+10.3 IF the `/resume` principal does not hold the approver role, THEN THE HITL API SHALL respond `403` **before** claiming the session, so that a non-approver can neither consume a session nor distinguish an unknown session from a known one.
+10.4 IF the `/resume` principal's `subject` equals the session's requester (or the session has no stored requester), THEN THE HITL API SHALL respond `403`, release the claim so the session stays resumable, and SHALL NOT execute any tool.
+10.5 THE audit event SHALL record the approver's and the requester's `subject` (identifiers only, never tokens or claims).
+10.6 THE unit tests SHALL assert: 401 without identity; 403 for a non-approver; 403 for a requester approving their own run even when they hold the approver role; and that a refused self-approval leaves the session approvable by a different approver.
+
+### Requirement 11: セッションストアの有界化
+
+`consumed` を保持し続け上限も TTL も無いストアは、`/run` の呼び出しごとに無制限に成長する(CWE-770 / CWE-401)。
+
+**Acceptance Criteria**
+
+11.1 WHEN a session is consumed, THE SessionStore SHALL delete it; claiming a deleted id SHALL be indistinguishable from claiming an unknown id (Req 1.2 is preserved).
+11.2 THE SessionStore SHALL expire every record a configurable TTL after its last write (default 900 s), including `in_flight` records, so a crashed resume cannot leak a record.
+11.3 THE SessionStore SHALL cap live records (default 1000) and evict the least recently written record that is not `in_flight` when admitting a new one; `in_flight` records SHALL never be evicted for capacity, and IF every live record is `in_flight`, THEN admission SHALL fail and the HTTP API SHALL respond `503`.
+11.6 IF a record expired while its resume was running, THEN re-deferring SHALL re-admit it under the same id with its original requester (through the same capacity check), never as a requester-less record.
+11.4 THE `consume` / `release` operations SHALL be idempotent on an id that has already expired or been evicted.
+11.5 THE limits SHALL be configurable via `HitlSettings` (`HITL_SESSION_TTL_SECONDS`, `HITL_MAX_SESSIONS`).
+
+### Requirement 12: 入力長上限とエラー汎用化
+
+**Acceptance Criteria**
+
+12.1 THE `POST /run` `prompt` SHALL be non-empty and at most `HitlSettings.max_prompt_chars` characters (default 8192, the root app's `ChatRequest.message` limit); an over-long prompt SHALL be rejected with `422` before any provider call.
+12.2 THE `Decision.message` field SHALL be at most 1024 characters.
+12.3 THE SSE lane's `RunRequest.query` SHALL be at most 8192 characters.
+12.4 WHEN the SSE producer raises, THE SSE lane SHALL send an `error` event whose message is the fixed text `run failed` plus a random correlation id, and SHALL log the exception type, text and traceback server-side (logger and span) under that id.
+
+### Requirement 13: ハーネスへの deps 配線と taint の永続化
+
+**Acceptance Criteria**
+
+13.1 THE `HitlHarness` and `create_app` SHALL accept a `deps_factory` that builds each run's `HitlDeps`, so the customer directory (X-9a recipient allow-list, X-9b taint source) can be wired in the app path. `deps_factory` SHALL be a required argument with no default (Fukuchan77 decision, 2026-12-10): passing `HitlDeps` itself (empty directory, guards inert) is an explicit, visible choice.
+13.2 THE session record SHALL persist the sticky `tainted` flag at each stop point and the harness SHALL restore it into the resumed run's deps, so a stop/resume boundary cannot clear it.
+13.3 THE unit tests SHALL assert that a tainted run stays approval-gated after resume.
+
 ## Non-Functional Requirements
 
 - **Hermeticity**: 本 spec が追加するテスト(session 衛生、消費セマンティクス、監査イベント、
@@ -194,11 +252,15 @@ daily CVE cron の死角になっていない」ことの検証を持つ(nltk �
 
 ## Out of Scope / Future Work
 
-- 承認者の認証・認可(authn/authz)— API ゲートウェイ / IdP の責務。レーン README に
+- 認証そのもの(トークン検証・IdP 連携)— API ゲートウェイ / IdP の責務。レーン README に
   「session id は認可トークンではない。本番配置では認証境界の内側に置くこと」を設計ノートとして記す。
+  (2026-12-10 改訂: 承認者の認可と依頼者≠承認者の強制は Req 10 で本 spec の範囲に取り込んだ。)
 - Durable Execution(Temporal / DBOS / Prefect)— 012 と同じく将来フェーズ。
-- 永続ストア(外部 DB / キュー)とその暗号化・TTL 失効 — MVP はインメモリ(プロセス生存期間)。
-- レート制限・DoS 対策(セッション数上限等)— 本番配置時のゲートウェイ責務として設計ノートのみ。
+- 永続ストア(外部 DB / キュー)とその暗号化 — MVP はインメモリ(プロセス生存期間)。
+  (TTL 失効と件数上限は 2026-12-10 改訂で Req 11 に取り込み済み。)
+- クライアント単位のレート制限 — 本番配置時のゲートウェイ責務(`patterns/rate-limit` を再利用可)。
+  セッション数の上限自体は Req 11 で有界化したが、満杯時の追い出しは正規の承認待ちを巻き込み得るため、
+  `/run` の前段でのレート制限は引き続き必要。
 - 他フレームワーク(beeai / llamaindex)レーンへの HITL セキュリティ展開。
 
 ---

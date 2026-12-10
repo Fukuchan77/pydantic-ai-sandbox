@@ -408,6 +408,8 @@ HITL（`patterns/hitl/`）は停止・承認・再開のガードレールを主
 | `UsageLimits` の停止・再開通算（`HitlBudgetExceededError`） | Unbounded Consumption（無制限消費） | request / tool-call / token の3上限をセッション横断で**通算**し、超過は `/run`・`/resume` いずれの経路でも `429` へ写像してセッションを失効（消費不可へ、Spec 013 R2.4） |
 | セッション衛生 + サーバー正本履歴（`claim`/`consume`/`settle_pending`/`release`、`ResumeRequest` の `extra="forbid"`） | 信頼できない入力面（LLM01 の間接経路含む） | session id は CSPRNG（`uuid4`）生成で列挙不能（R1.1）、`message_history`/`usage` はクライアント供給を受理せずサーバー側ストアのみを正本化（R4.1–4.3）。CVE-2026-25580/46678 の攻撃経路（信頼できない履歴 / URL 注入）を設計面で遮断 |
 | マスク済み監査証跡（`AuditEvent`） | アカウンタビリティ / 機微情報漏洩 | 承認判断1件＝イベント1件を記録し、`override_args` は**キー集合のみ**（生値非掲載）。エクスポータ失敗は fail-soft で業務フロー（承認・再開）を止めない（R3.1–3.5） |
+| 依頼者/承認者の分離（`Authenticator` / `Principal`、`/resume` の承認者ロール + requester ≠ approver、Spec 013 Req 10） | 過剰なエージェンシー / Broken Access Control（職務分離: CWE-862/654） | 認証済み主体の注入を必須化し、`/run` の依頼者が自分の承認待ちを自分で承認することを `403` で拒否。拒否してもセッションは消費しない。承認者の `subject` を監査イベントへ記録（2026-12-10 レビュー対応） |
+| 有界セッションストア + 入力長上限（Spec 013 Req 11/12、SSE `query`・HITL `prompt`） | Unbounded Consumption（CWE-770/401） | consumed は削除、TTL 失効、最大件数で古い順に追い出し。`prompt`/`query` は 8192 文字、`Decision.message` は 1024 文字。SSE の `error` イベントは固定文言 + 相関 ID のみ（CWE-209、詳細はサーバーログ） |
 
 **pre-commit 不変条件**: `gitleaks` と `forbid-hardcoded-model-ids` は
 `exclude: ^patterns/` を持たず、HITL レーンを含む patterns/ 全域を走査する

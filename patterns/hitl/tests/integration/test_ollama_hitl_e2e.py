@@ -30,9 +30,10 @@ import httpx
 import pytest
 from patterns_contracts import SupportOutput
 
-from patterns_hitl.agent import build_agent
+from patterns_hitl.agent import HitlDeps, build_agent
 from patterns_hitl.app import create_app
 from patterns_hitl.store import SessionStore
+from tests.support.auth import route_authenticator
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -107,7 +108,13 @@ async def _run_until_completed(
 
 async def test_hitl_approval_path_against_live_ollama() -> None:
     """Approval e2e: stop -> approve -> resume -> terminal SupportOutput."""
-    app = create_app(agent=build_agent(_ollama_model()), store=SessionStore(), instrument=False)
+    app = create_app(
+        agent=build_agent(_ollama_model()),
+        authenticate=route_authenticator,
+        deps_factory=HitlDeps,
+        store=SessionStore(),
+        instrument=False,
+    )
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://hitl") as client:
         body = await _run_until_completed(
@@ -121,7 +128,13 @@ async def test_hitl_approval_path_against_live_ollama() -> None:
 
 async def test_hitl_denial_path_against_live_ollama() -> None:
     """Denial e2e: stop -> deny -> resume -> alternative terminal SupportOutput."""
-    app = create_app(agent=build_agent(_ollama_model()), store=SessionStore(), instrument=False)
+    app = create_app(
+        agent=build_agent(_ollama_model()),
+        authenticate=route_authenticator,
+        deps_factory=HitlDeps,
+        store=SessionStore(),
+        instrument=False,
+    )
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://hitl") as client:
         body = await _run_until_completed(

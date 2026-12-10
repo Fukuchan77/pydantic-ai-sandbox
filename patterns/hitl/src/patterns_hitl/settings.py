@@ -8,6 +8,7 @@ strings (Req 12.1 -- no model id is ever hardcoded in source).
 
 from __future__ import annotations
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,9 +21,16 @@ class HitlSettings(BaseSettings):
             rejects an unapproved action plan (Req 3.5).
         model_name: Live model identifier for the gated Ollama integration
             lane (Task 8) only; unit tests never read this (Req 12.1).
+        max_prompt_chars: Upper bound on ``POST /run``'s ``prompt`` (spec 013
+            R12); same default as the root app's ``ChatRequest.message``.
+        session_ttl_seconds: Lifetime of a stored session since its last write.
+        max_sessions: Maximum live sessions before the oldest is evicted.
     """
 
     model_config = SettingsConfigDict(env_prefix="HITL_")
 
     risk_threshold_usd: float = 50.0
     model_name: str | None = None
+    max_prompt_chars: int = Field(default=8192, ge=1)
+    session_ttl_seconds: float = Field(default=900.0, gt=0)
+    max_sessions: int = Field(default=1000, ge=1)

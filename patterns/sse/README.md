@@ -143,7 +143,7 @@ SseEvent = Annotated[StepStartedEvent | ToolCalledEvent | TokenEvent | Completed
 - **イベントに機微情報を載せない**（Req 8.3）: `data` に生のプロンプト全文・認証情報・full traceback を
   含めない最小フィールド設計。`ToolCalledEvent.args_json` と `ErrorEvent.message` は **producer 側が
   secret-free に保つ責務**を負うサニタイズ済み要約であり、契約は依存ゼロの素な形状を保つ（field 制約に
-  しない）。`error` の `message` は `"<ExcType>: <str(exc)>"` の1行要約のみ。
+  しない）。`error` の `message` は固定文言 `run failed (ref: <相関ID>)` のみ（Spec 013 Req 12.4、CWE-209）。例外の型・本文・traceback はサーバー側ログ/スパンに相関 ID 付きで記録し、クライアントへは返さない。`query` は 8192 文字上限（Req 12.3）。
 - **接続あたりリソース上限**（NFR-6）: 終端マーカー忘れに備えた安全上限（`_MAX_EVENTS`）と stalled client に
   備えた `send_timeout` で、非終端 producer や滞留クライアントが配信タスクを wedge しないことを保証。
   切断時は `finally: aclose()` でジェネレータを確実に解放し接続リークを防ぐ（R6.1/6.3）。

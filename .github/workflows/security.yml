@@ -58,9 +58,11 @@ concurrency:
   group: security-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Read-only by default. The pip-audit jobs run `uv sync`, which executes
+# third-party build code, so they get no write scope; the one job that posts
+# PR comments (gitleaks) declares its own block below.
 permissions:
   contents: read
-  pull-requests: write  # gitleaks-action / supply-chain summary may comment
 
 jobs:
   pip-audit:
@@ -243,6 +245,11 @@ jobs:
     # Runs on PR / dispatch (cheap merge-time protection) plus the weekly
     # full-history cron; skipped on the daily pip-audit cron.
     if: github.event_name != 'schedule' || github.event.schedule == '17 2 * * 1'
+    # Job-level permissions replace the workflow block, so contents: read is
+    # restated here alongside the scope gitleaks-action needs to comment.
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

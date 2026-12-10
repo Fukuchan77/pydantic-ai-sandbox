@@ -50,10 +50,11 @@ from fastapi.testclient import TestClient
 from pydantic_ai import RunUsage, UsageLimits
 from pydantic_ai.models.function import FunctionModel
 
-from patterns_hitl.agent import build_agent
+from patterns_hitl.agent import HitlDeps, build_agent
 from patterns_hitl.app import create_app
 from patterns_hitl.harness import HitlHarness, TerminalResult
 from patterns_hitl.store import SessionStore, UnknownSessionError
+from tests.support.auth import route_authenticator
 from tests.support.function_model_scripts import (
     apply_discount_call,
     call_counting_script,
@@ -114,7 +115,11 @@ def test_settle_pending_returns_in_flight_to_pending_and_replaces_the_call_id_se
     store.claim(session_id)
 
     store.settle_pending(
-        session_id, history=[], usage=RunUsage(), pending_call_ids=frozenset({"call-2"})
+        session_id,
+        history=[],
+        usage=RunUsage(),
+        pending_call_ids=frozenset({"call-2"}),
+        requester=None,
     )
     record = store.claim(session_id)  # pending again -> claimable
 
@@ -128,7 +133,11 @@ def test_settle_pending_invalidates_the_previous_rounds_call_ids() -> None:
     store.claim(session_id)
 
     store.settle_pending(
-        session_id, history=[], usage=RunUsage(), pending_call_ids=frozenset({"call-2"})
+        session_id,
+        history=[],
+        usage=RunUsage(),
+        pending_call_ids=frozenset({"call-2"}),
+        requester=None,
     )
     record = store.get(session_id)
 
@@ -169,7 +178,7 @@ async def test_start_consumes_the_session_when_the_run_completes_terminally() ->
     """
     agent = build_agent(FunctionModel(call_counting_script(final_result_call())))
     store = SessionStore()
-    harness = HitlHarness(agent, store)
+    harness = HitlHarness(agent, store, deps_factory=HitlDeps)
 
     result = await harness.start("Just answer directly, no discount needed.")
 
@@ -190,9 +199,20 @@ def _build_app(*phases: ToolCallPart, usage_limits: UsageLimits | None = None) -
     """
     agent = build_agent(FunctionModel(call_counting_script(*phases)))
     if usage_limits is None:
-        return create_app(agent=agent, store=SessionStore(), instrument=False)
+        return create_app(
+            agent=agent,
+            authenticate=route_authenticator,
+            deps_factory=HitlDeps,
+            store=SessionStore(),
+            instrument=False,
+        )
     return create_app(
-        agent=agent, store=SessionStore(), instrument=False, usage_limits=usage_limits
+        agent=agent,
+        authenticate=route_authenticator,
+        deps_factory=HitlDeps,
+        store=SessionStore(),
+        instrument=False,
+        usage_limits=usage_limits,
     )
 
 
@@ -254,7 +274,13 @@ def test_resume_with_decision_outside_pending_set_returns_409_and_runs_no_tool()
         return script(messages, info)
 
     agent = build_agent(FunctionModel(spying_script))
-    app = create_app(agent=agent, store=SessionStore(), instrument=False)
+    app = create_app(
+        agent=agent,
+        authenticate=route_authenticator,
+        deps_factory=HitlDeps,
+        store=SessionStore(),
+        instrument=False,
+    )
 
     with TestClient(app) as client:
         pending = client.post("/run", json={"prompt": "Apply a $100 discount."}).json()
