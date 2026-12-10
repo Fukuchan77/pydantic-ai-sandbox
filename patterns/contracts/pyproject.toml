@@ -96,3 +96,9 @@ relative_files = true
 fail_under = 85
 show_missing = true
 skip_covered = false
+
+[tool.uv]
+# Supply-chain cooldown, same as the root project (24 h). Declared here on purpose:
+# without a `[tool.uv]` table uv inherits the root one, which made `uv lock --check`
+# fail in this lane after the root cooldown was added.
+exclude-newer = "1 day"
