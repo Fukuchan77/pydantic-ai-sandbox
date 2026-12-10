@@ -234,7 +234,7 @@ Req 1–9 は変更しない。
 
 **Acceptance Criteria**
 
-13.1 THE `HitlHarness` and `create_app` SHALL accept a `deps_factory` that builds each run's `HitlDeps`, so the customer directory (X-9a recipient allow-list, X-9b taint source) can be wired in the app path. `deps_factory` SHALL be a required argument with no default: passing `HitlDeps` itself (empty directory, guards inert) is an explicit, visible choice.
+13.1 THE `HitlHarness` and `create_app` SHALL accept a `deps_factory` that builds each run's `HitlDeps`, so the customer directory (X-9a recipient allow-list, X-9b taint source) can be wired in the app path. `deps_factory` SHALL be a required argument with no default (Fukuchan77 decision, 2026-12-10): passing `HitlDeps` itself (empty directory, guards inert) is an explicit, visible choice.
 13.2 THE session record SHALL persist the sticky `tainted` flag at each stop point and the harness SHALL restore it into the resumed run's deps, so a stop/resume boundary cannot clear it.
 13.3 THE unit tests SHALL assert that a tainted run stays approval-gated after resume.
 

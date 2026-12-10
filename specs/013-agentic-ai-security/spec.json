@@ -21,7 +21,7 @@
   "addendum": {
     "2026-12-10": {
       "scope": "Req 10-13 (security review 2026-12-10)",
-      "note": "Approvals reset because Req 10 reverses the 2026-07 'approver authn/authz out of scope' decision. Re-approval by Fukuchan77 on PR review of pydantic-ai-sandbox#74 sets them back to true before merge."
+      "note": "Approvals reset (Fukuchan77 decision, 2026-12-10) because Req 10 reverses the 2026-07 'approver authn/authz out of scope' decision. Fukuchan77's approval of pydantic-ai-sandbox#74 is the re-approval of requirements, design and tasks; they are set back to true in that PR before merge."
     }
   }
 }
