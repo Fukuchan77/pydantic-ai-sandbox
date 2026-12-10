@@ -201,6 +201,7 @@ class HitlHarness:
                 history=history,
                 usage=result.usage,
                 pending_call_ids=_pending_call_ids(result.output),
+                requester=record.requester,
                 tainted=deps.tainted,
             )
         else:

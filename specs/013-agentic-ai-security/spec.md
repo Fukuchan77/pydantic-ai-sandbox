@@ -216,7 +216,8 @@ Req 1–9 は変更しない。
 
 11.1 WHEN a session is consumed, THE SessionStore SHALL delete it; claiming a deleted id SHALL be indistinguishable from claiming an unknown id (Req 1.2 is preserved).
 11.2 THE SessionStore SHALL expire every record a configurable TTL after its last write (default 900 s), including `in_flight` records, so a crashed resume cannot leak a record.
-11.3 THE SessionStore SHALL cap live records (default 1000) and evict the least recently written record when admitting a new one.
+11.3 THE SessionStore SHALL cap live records (default 1000) and evict the least recently written record that is not `in_flight` when admitting a new one; `in_flight` records SHALL never be evicted for capacity, and IF every live record is `in_flight`, THEN admission SHALL fail and the HTTP API SHALL respond `503`.
+11.6 IF a record expired while its resume was running, THEN re-deferring SHALL re-admit it under the same id with its original requester (through the same capacity check), never as a requester-less record.
 11.4 THE `consume` / `release` operations SHALL be idempotent on an id that has already expired or been evicted.
 11.5 THE limits SHALL be configurable via `HitlSettings` (`HITL_SESSION_TTL_SECONDS`, `HITL_MAX_SESSIONS`).
 

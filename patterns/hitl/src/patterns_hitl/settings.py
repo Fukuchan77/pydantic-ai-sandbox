@@ -22,7 +22,7 @@ class HitlSettings(BaseSettings):
         model_name: Live model identifier for the gated Ollama integration
             lane (Task 8) only; unit tests never read this (Req 12.1).
         max_prompt_chars: Upper bound on ``POST /run``'s ``prompt`` (spec 013
-            R7); same default as the root app's ``ChatRequest.message``.
+            R12); same default as the root app's ``ChatRequest.message``.
         session_ttl_seconds: Lifetime of a stored session since its last write.
         max_sessions: Maximum live sessions before the oldest is evicted.
     """

@@ -23,7 +23,7 @@ from pydantic_ai.models.function import FunctionModel
 from patterns_hitl.agent import HitlDeps, build_agent
 from patterns_hitl.app import MAX_DECISION_MESSAGE_CHARS, create_app
 from patterns_hitl.settings import HitlSettings
-from patterns_hitl.store import SessionStore, UnknownSessionError
+from patterns_hitl.store import SessionCapacityError, SessionStore, UnknownSessionError
 from tests.support.auth import header_authenticator
 from tests.support.function_model_scripts import (
     apply_discount_call,
@@ -196,6 +196,69 @@ def test_store_evicts_the_oldest_record_at_capacity() -> None:
         store.claim(first)
     assert store.claim(second)
     assert store.claim(third)
+
+
+def test_in_flight_session_is_not_evicted_by_new_runs() -> None:
+    """Review 2026-12-10 follow-up: a claimed session survives /run floods and stays approvable."""
+    clock = _Clock()
+    store = SessionStore(max_sessions=2, clock=clock)
+    claimed = store.create([], RunUsage(), frozenset({"c"}), requester="alice")
+    store.claim(claimed)
+    clock.now = 1.0
+    store.create([], RunUsage())
+    clock.now = 2.0
+    store.create([], RunUsage())  # evicts the pending one, never the in_flight one
+
+    assert len(store) == 2
+    store.settle_pending(
+        claimed,
+        history=[],
+        usage=RunUsage(),
+        pending_call_ids=frozenset({"c2"}),
+        requester="alice",
+    )
+    assert len(store) == 2
+    assert store.claim(claimed).requester == "alice"
+
+
+def test_store_full_of_in_flight_sessions_refuses_new_ones() -> None:
+    store = SessionStore(max_sessions=1)
+    store.claim(store.create([], RunUsage()))
+
+    with pytest.raises(SessionCapacityError):
+        store.create([], RunUsage())
+
+
+def test_settle_pending_readmits_an_expired_record_with_its_requester() -> None:
+    clock = _Clock()
+    store = SessionStore(max_sessions=1, ttl_seconds=10, clock=clock)
+    session_id = store.create([], RunUsage(), frozenset({"c"}), requester="alice")
+    store.claim(session_id)
+    clock.now = 11.0  # the resume outlived the TTL
+    other = store.create([], RunUsage())  # store is full again (pending record)
+
+    store.settle_pending(
+        session_id,
+        history=[],
+        usage=RunUsage(),
+        pending_call_ids=frozenset({"c2"}),
+        requester="alice",
+    )
+
+    assert len(store) == 1
+    assert store.get(session_id).requester == "alice"
+    with pytest.raises(KeyError):
+        store.get(other)
+
+
+def test_run_returns_503_when_every_session_is_in_flight() -> None:
+    store = SessionStore(max_sessions=1)
+    store.claim(store.create([], RunUsage()))
+    app = _app(apply_discount_call(amount_usd=100.0), final_result_call(), store=store)
+    with TestClient(app) as client:
+        response = client.post("/run", json={"prompt": "x"}, headers=_ALICE)
+
+    assert response.status_code == 503
 
 
 def test_consume_deletes_the_record_and_is_idempotent() -> None:

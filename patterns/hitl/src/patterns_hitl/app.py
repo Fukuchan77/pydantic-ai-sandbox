@@ -49,13 +49,13 @@ fail-soft boundary, so a broken ``audit_emitter`` (the default
 ``LogfireAuditEmitter`` or a caller-supplied one) never blocks or fails
 the resume it is only observing (R3.4).
 
-Spec 013 R5 (requester/approver separation, security review 2026-12-10):
+Spec 013 R10 (requester/approver separation, security review 2026-12-10):
 ``create_app`` requires an injected :data:`~patterns_hitl.auth.Authenticator`.
 ``/run`` records the authenticated requester on the session; ``/resume``
 demands a principal with the approver role who is *not* that requester
 (``403`` otherwise -- the session is released, not consumed, so the real
-approver can still decide). Spec 013 R7 bounds ``prompt`` and a denial
-``message``, and R6's bounded ``SessionStore`` is sized from
+approver can still decide). Spec 013 R12 bounds ``prompt`` and a denial
+``message``, and R11's bounded ``SessionStore`` is sized from
 :class:`~patterns_hitl.settings.HitlSettings`.
 """
 
@@ -80,7 +80,7 @@ from .auth import Principal  # noqa: TC001  # FastAPI resolves route annotations
 from .harness import LIMITS, HitlBudgetExceededError, HitlHarness, PendingResult
 from .observability import enable_observability
 from .settings import HitlSettings
-from .store import SessionStore, UnknownSessionError
+from .store import SessionCapacityError, SessionStore, UnknownSessionError
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Callable, Iterable
@@ -100,6 +100,7 @@ _BUDGET_EXCEEDED_DETAIL = "usage budget exceeded"
 _APPROVER_REQUIRED_DETAIL = "approver role required"
 _SELF_APPROVAL_DETAIL = "requester cannot approve their own run"
 _PROMPT_TOO_LONG_DETAIL = "prompt exceeds the maximum length"
+_CAPACITY_DETAIL = "session capacity exhausted"
 MAX_DECISION_MESSAGE_CHARS = 1024
 
 
@@ -223,6 +224,8 @@ async def _handle_run(
         result = await harness.start(body.prompt, requester=principal.subject)
     except HitlBudgetExceededError as exc:
         raise HTTPException(status_code=429, detail=_BUDGET_EXCEEDED_DETAIL) from exc
+    except SessionCapacityError as exc:
+        raise HTTPException(status_code=503, detail=_CAPACITY_DETAIL) from exc
     if isinstance(result, PendingResult):
         return _to_pending_response(result)
     return CompletedResponse(output=result.output)
@@ -303,6 +306,8 @@ async def _handle_resume(
         result = await harness.resume(body.session_id, decisions)
     except HitlBudgetExceededError as exc:
         raise HTTPException(status_code=429, detail=_BUDGET_EXCEEDED_DETAIL) from exc
+    except SessionCapacityError as exc:
+        raise HTTPException(status_code=503, detail=_CAPACITY_DETAIL) from exc
     if isinstance(result, PendingResult):
         return _to_pending_response(result)
     return CompletedResponse(output=result.output)

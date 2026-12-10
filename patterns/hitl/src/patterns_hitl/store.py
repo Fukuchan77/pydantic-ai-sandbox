@@ -25,7 +25,13 @@ if TYPE_CHECKING:
 DEFAULT_MAX_SESSIONS = 1000
 DEFAULT_SESSION_TTL_SECONDS = 900.0
 
-__all__ = ["SessionRecord", "SessionStore", "UnknownSessionError", "new_session_id"]
+__all__ = [
+    "SessionCapacityError",
+    "SessionRecord",
+    "SessionStore",
+    "UnknownSessionError",
+    "new_session_id",
+]
 
 SessionState = Literal["pending", "in_flight", "consumed"]
 
@@ -50,6 +56,15 @@ class UnknownSessionError(Exception):
     Deliberately carries no detail distinguishing which of those three
     cases occurred (existence secrecy, spec 013 R1.2) -- the HTTP boundary
     maps this to a single fixed 404 body regardless of cause.
+    """
+
+
+class SessionCapacityError(Exception):
+    """The store is full and every live record is ``in_flight``, so none can be evicted.
+
+    ``in_flight`` records are never evicted for capacity: a resume is running
+    against them and evicting one would strand its approval. The HTTP
+    boundary maps this to ``503``.
     """
 
 
@@ -95,8 +110,8 @@ class SessionStore:
     """In-memory, process-local session state (plan.md SessionStore, R8.4).
 
     Bounded: every record expires ``ttl_seconds`` after its last write, and
-    when ``max_sessions`` is reached the least-recently-written record is
-    evicted to admit a new one (spec 013 R11). Consumed sessions are deleted,
+    when ``max_sessions`` is reached the least-recently-written record that
+    is not ``in_flight`` is evicted to admit a new one (spec 013 R11). Consumed sessions are deleted,
     not retained -- a deleted id is indistinguishable from an unknown one, so
     existence secrecy (R1.2) is unchanged. Under a flood, eviction can drop
     a legitimate pending session; rate-limit ``/run`` upstream
@@ -140,6 +155,21 @@ class SessionStore:
         self._records[session_id] = replace(record, updated_at=self._clock())
         self._records.move_to_end(session_id)
 
+    def _make_room(self) -> None:
+        """Evict the oldest non-``in_flight`` records until one more fits.
+
+        Raises:
+            SessionCapacityError: If the store is full of ``in_flight`` records.
+        """
+        self._purge_expired()
+        while len(self._records) >= self._max_sessions:
+            victim = next(
+                (sid for sid, rec in self._records.items() if rec.state != "in_flight"), None
+            )
+            if victim is None:
+                raise SessionCapacityError
+            del self._records[victim]
+
     def _purge_expired(self) -> None:
         cutoff = self._clock() - self._ttl_seconds
         while self._records:
@@ -170,10 +200,11 @@ class SessionStore:
 
         Returns:
             A freshly generated session id (R1.1, R1.3).
+
+        Raises:
+            SessionCapacityError: If the store is full of ``in_flight`` records.
         """
-        self._purge_expired()
-        while len(self._records) >= self._max_sessions:
-            self._records.popitem(last=False)
+        self._make_room()
         session_id = new_session_id()
         self._put(
             session_id,
@@ -229,13 +260,14 @@ class SessionStore:
         self._put(session_id, replace(record, state="in_flight"))
         return self._records[session_id]
 
-    def settle_pending(
+    def settle_pending(  # keyword-only record fields
         self,
         session_id: str,
         *,
         history: list[ModelMessage],
         usage: RunUsage,
         pending_call_ids: frozenset[str],
+        requester: str | None,
         tainted: bool = False,
     ) -> None:
         """Return an ``in_flight`` session to ``pending`` after a re-defer.
@@ -244,18 +276,27 @@ class SessionStore:
         wholesale -- the previous round's tool call ids are no longer part
         of the pending set once this returns (R2.2).
 
-        Only ever called (Task 2) with a session id a prior :meth:`claim`
-        already resolved, so an unknown id is not a case this guards
-        against -- it would simply insert a fresh record under that id.
+        ``requester`` is passed in explicitly (the harness read it from the
+        record it resumed) rather than read back from the store: if the
+        record expired while the resume ran, it is re-admitted under the same
+        id with the original requester instead of being recreated as an
+        unapprovable ``requester=None`` record, and re-admission goes through
+        the same capacity check as :meth:`create`.
 
         Args:
             session_id: The session to settle.
             history: The message history up to the new stop point.
             usage: The usage accumulated so far.
             pending_call_ids: The new round's pending tool call ids.
+            requester: The subject that started the run.
             tainted: The run's sticky taint flag at the new stop point.
+
+        Raises:
+            SessionCapacityError: If the record had to be re-admitted and the
+                store is full of ``in_flight`` records.
         """
-        previous = self._records.get(session_id)
+        if session_id not in self._records:
+            self._make_room()
         self._put(
             session_id,
             SessionRecord(
@@ -263,7 +304,7 @@ class SessionStore:
                 usage=usage,
                 state="pending",
                 pending_call_ids=pending_call_ids,
-                requester=previous.requester if previous else None,
+                requester=requester,
                 tainted=tainted,
             ),
         )

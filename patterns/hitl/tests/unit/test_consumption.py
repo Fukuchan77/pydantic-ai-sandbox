@@ -115,7 +115,11 @@ def test_settle_pending_returns_in_flight_to_pending_and_replaces_the_call_id_se
     store.claim(session_id)
 
     store.settle_pending(
-        session_id, history=[], usage=RunUsage(), pending_call_ids=frozenset({"call-2"})
+        session_id,
+        history=[],
+        usage=RunUsage(),
+        pending_call_ids=frozenset({"call-2"}),
+        requester=None,
     )
     record = store.claim(session_id)  # pending again -> claimable
 
@@ -129,7 +133,11 @@ def test_settle_pending_invalidates_the_previous_rounds_call_ids() -> None:
     store.claim(session_id)
 
     store.settle_pending(
-        session_id, history=[], usage=RunUsage(), pending_call_ids=frozenset({"call-2"})
+        session_id,
+        history=[],
+        usage=RunUsage(),
+        pending_call_ids=frozenset({"call-2"}),
+        requester=None,
     )
     record = store.get(session_id)
 
