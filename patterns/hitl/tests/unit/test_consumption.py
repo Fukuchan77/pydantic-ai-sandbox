@@ -54,6 +54,7 @@ from patterns_hitl.agent import build_agent
 from patterns_hitl.app import create_app
 from patterns_hitl.harness import HitlHarness, TerminalResult
 from patterns_hitl.store import SessionStore, UnknownSessionError
+from tests.support.auth import route_authenticator
 from tests.support.function_model_scripts import (
     apply_discount_call,
     call_counting_script,
@@ -190,9 +191,15 @@ def _build_app(*phases: ToolCallPart, usage_limits: UsageLimits | None = None) -
     """
     agent = build_agent(FunctionModel(call_counting_script(*phases)))
     if usage_limits is None:
-        return create_app(agent=agent, store=SessionStore(), instrument=False)
+        return create_app(
+            agent=agent, authenticate=route_authenticator, store=SessionStore(), instrument=False
+        )
     return create_app(
-        agent=agent, store=SessionStore(), instrument=False, usage_limits=usage_limits
+        agent=agent,
+        authenticate=route_authenticator,
+        store=SessionStore(),
+        instrument=False,
+        usage_limits=usage_limits,
     )
 
 
@@ -254,7 +261,9 @@ def test_resume_with_decision_outside_pending_set_returns_409_and_runs_no_tool()
         return script(messages, info)
 
     agent = build_agent(FunctionModel(spying_script))
-    app = create_app(agent=agent, store=SessionStore(), instrument=False)
+    app = create_app(
+        agent=agent, authenticate=route_authenticator, store=SessionStore(), instrument=False
+    )
 
     with TestClient(app) as client:
         pending = client.post("/run", json={"prompt": "Apply a $100 discount."}).json()

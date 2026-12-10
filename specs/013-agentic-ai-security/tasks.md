@@ -168,3 +168,22 @@ _Requirements:_ 9.1, 9.2, 9.3
   _Boundary:_ 検証のみ(コード変更なし)
   _Depends:_ 1–7
   _Requirements:_ 6.2, 6.3
+
+---
+
+## 9. Addendum 2026-12-10: セキュリティレビュー対応(Req 10–13)
+
+_Boundary:_ `patterns/hitl/src/patterns_hitl/{app,auth,store,harness,audit,settings}.py`, `patterns/sse/src/patterns_sse/app.py`, 対応するテスト, `patterns/hitl/README.md`, `patterns/SECURITY-NOTES.md`
+_Depends:_ 1–8
+_Requirements:_ 10.1–10.6, 11.1–11.5, 12.1–12.4, 13.1–13.3
+
+- [x] 9.1 `Authenticator` / `Principal` を導入し `create_app(authenticate=...)` を必須化。`/run` で requester を `SessionRecord` へ保存、`/resume` は承認者ロール(claim 前に 403)と requester ≠ approver(claim 後に release して 403)を強制、監査イベントに approver / requester を追加。`tests/unit/test_requester_approver_separation.py`(10.6)。_Requirements:_ 10.1–10.6
+- [x] 9.2 `SessionStore` を有界化(consumed 削除、TTL、最大件数の古い順追い出し、`consume`/`release` 冪等)。`HitlSettings` に `session_ttl_seconds` / `max_sessions`。_Requirements:_ 11.1–11.5
+- [x] 9.3 HITL `prompt`(`max_prompt_chars`)、`Decision.message`(1024)、SSE `query`(8192)の長さ上限。SSE `error` イベントを固定文言 + 相関 ID にし、詳細はロガー/スパンへ。_Requirements:_ 12.1–12.4
+- [x] 9.4 `HitlHarness(deps_factory=...)` と `create_app(deps_factory=...)`、`tainted` の `SessionRecord` 永続化と resume での復元。_Requirements:_ 13.1–13.3
+
+### Implementation Notes (9)
+
+- 既存 Req 1–9 のテストは `route_authenticator`(`tests/support/auth.py`、`/run` → 依頼者、`/resume` → 別人の承認者を返すテストダブル)で無改変に近い形で維持。分離の検証は `header_authenticator` で行う。
+- 認可を claim **前**に置くのは、非承認者がセッションを消費できず、存在有無も判別できないようにするため(Req 10.3)。自己承認の拒否だけは record の requester が必要なので claim 後に release する。
+- ストアが満杯のときの追い出しは正規の承認待ちを巻き込み得る。上限はあくまで OOM 防止であり、`/run` 前段のレート制限は引き続き必要(README の設計ノート)。

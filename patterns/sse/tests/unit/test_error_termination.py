@@ -17,15 +17,18 @@ termination contract the app's ``except Exception -> ErrorEvent`` branch owns.
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 
 import httpx
 from patterns_contracts import CompletedEvent, ErrorEvent
 
 from patterns_sse import create_app, parse_sse_events
+from patterns_sse.app import MAX_QUERY_CHARS
 from tests.support.scripted_source import ScriptedEventSource
 
 if TYPE_CHECKING:
+    import pytest
     from patterns_contracts import SseEvent
 
 
@@ -52,16 +55,28 @@ async def test_mid_run_error_is_delivered_as_terminal_error_event() -> None:
     assert not any(isinstance(event, CompletedEvent) for event in events)
 
 
-async def test_error_event_carries_the_failure_summary_not_swallowed() -> None:
+async def test_error_event_is_delivered_but_never_leaks_exception_text(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     # A swallowed exception (`except Exception: pass`) would deliver zero error
-    # events; surfacing it means exactly one, carrying the formatted summary so a
-    # client can see *what* failed (R4.3).
+    # events; surfacing it means exactly one (R4.3). Its text must be generic
+    # (CWE-209, security review 2026-12-10): the exception type and message go to
+    # the server log, keyed by the correlation id the client receives.
     source = ScriptedEventSource(fail_at=1, fail_message="boom during run")
-    events = await _post_run(source, "weather")
+    with caplog.at_level(logging.ERROR, logger="patterns_sse.app"):
+        events = await _post_run(source, "weather")
 
     errors = [event for event in events if isinstance(event, ErrorEvent)]
     assert len(errors) == 1
-    assert errors[0].message == "RuntimeError: boom during run"
+    message = errors[0].message
+    assert message.startswith("run failed (ref: ")
+    assert "boom" not in message
+    assert "RuntimeError" not in message
+    correlation_id = message.removeprefix("run failed (ref: ").removesuffix(")")
+    assert any(
+        correlation_id in record.getMessage() and record.exc_info is not None
+        for record in caplog.records
+    )
 
 
 async def test_error_is_the_terminal_marker_and_nothing_follows() -> None:
@@ -86,12 +101,26 @@ async def test_failure_before_any_event_still_terminates_with_error() -> None:
 
 
 async def test_error_message_is_a_single_line_summary() -> None:
-    # The error payload is a one-line `<ExcType>: <msg>` summary -- no multi-line
-    # traceback leaks onto the wire (R8.3 reinforces the `error` event's shape).
+    # The error payload is a one-line fixed message plus correlation id -- no
+    # traceback or exception text leaks onto the wire (R8.3 reinforces the shape).
     source = ScriptedEventSource(fail_at=3, fail_message="upstream timeout")
     events = await _post_run(source, "weather")
 
     error = next(event for event in events if isinstance(event, ErrorEvent))
     assert "\n" not in error.message
     assert "Traceback" not in error.message
-    assert error.message == "RuntimeError: upstream timeout"
+    assert "upstream timeout" not in error.message
+    assert error.message.startswith("run failed (ref: ")
+
+
+async def test_query_over_the_limit_is_rejected_before_streaming() -> None:
+    # Unbounded queries are forwarded to the provider before any token budget
+    # applies; the cap matches the root app's ChatRequest.message (8192).
+    app = create_app(event_source=ScriptedEventSource())
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://sse") as client:
+        too_long = await client.post("/sse/runs", json={"query": "x" * (MAX_QUERY_CHARS + 1)})
+        at_limit = await client.post("/sse/runs", json={"query": "x" * MAX_QUERY_CHARS})
+
+    assert too_long.status_code == 422
+    assert at_limit.status_code == 200

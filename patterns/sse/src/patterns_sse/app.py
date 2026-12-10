@@ -28,10 +28,13 @@ producer from wedging ``ASGITransport``, which buffers the whole finite stream
 from __future__ import annotations
 
 import asyncio
+import logging
 from contextlib import nullcontext
 from typing import TYPE_CHECKING, Annotated
+from uuid import uuid4
 
 from fastapi import FastAPI, Request
+from opentelemetry import trace
 from patterns_contracts import ErrorEvent
 from pydantic import BaseModel, Field, StringConstraints
 from sse_starlette.sse import EventSourceResponse
@@ -46,7 +49,18 @@ if TYPE_CHECKING:
 
     from patterns_sse.events import EventSource
 
-__all__ = ["create_app"]
+__all__ = ["MAX_QUERY_CHARS", "create_app"]
+
+_LOGGER = logging.getLogger(__name__)
+
+# Same cap as the root app's ``ChatRequest.message`` and the hitl lane's prompt:
+# an unbounded query is forwarded to the provider before any token budget bites.
+MAX_QUERY_CHARS = 8192
+
+# Fixed client-facing text for a failed run (CWE-209): exception type/text can
+# carry provider response bodies, model names or configured limits. The detail
+# goes to the logger and the span, keyed by the correlation id returned here.
+_GENERIC_ERROR_MESSAGE = "run failed"
 
 # R-2 backstop: a producer that forgets its terminal marker must never hang
 # ASGITransport (which buffers the whole finite stream, ADR-4a). Real runs end
@@ -65,9 +79,9 @@ class RunRequest(BaseModel):
 
     # Non-empty after stripping: an empty / whitespace-only query is invalid input
     # rejected with 422 before any streaming begins (R3.1; plan.md "空クエリ -> 4xx").
-    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
-        description="The query that drives the agent run; must be non-empty."
-    )
+    query: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUERY_CHARS)
+    ] = Field(description="The query that drives the agent run; non-empty, at most 8192 chars.")
 
 
 def _open_span(tracer_provider: TracerProvider | None) -> AbstractContextManager[object]:
@@ -75,6 +89,16 @@ def _open_span(tracer_provider: TracerProvider | None) -> AbstractContextManager
     if tracer_provider is None:
         return nullcontext()
     return tracer_provider.get_tracer(_TRACER_NAME).start_as_current_span(_SPAN_NAME)
+
+
+def _report_failure(exc: Exception) -> str:
+    """Log ``exc`` server-side and return the client-safe ``error`` message with a correlation id."""
+    correlation_id = uuid4().hex
+    _LOGGER.error("sse run failed (correlation_id=%s)", correlation_id, exc_info=exc, stacklevel=2)
+    span = trace.get_current_span()
+    span.set_attribute("sse.correlation_id", correlation_id)
+    span.record_exception(exc)
+    return f"{_GENERIC_ERROR_MESSAGE} (ref: {correlation_id})"
 
 
 async def _event_stream(
@@ -115,7 +139,7 @@ async def _event_stream(
             except asyncio.CancelledError:
                 raise  # client went away mid-stream; never swallow it (R6.3)
             except Exception as exc:  # noqa: BLE001 - any run-time error must terminate the stream as `error`, not crash it (R4.3)
-                yield to_sse(ErrorEvent(message=f"{type(exc).__name__}: {exc}"))
+                yield to_sse(ErrorEvent(message=_report_failure(exc)))
     finally:
         aclose = getattr(agen, "aclose", None)
         if aclose is not None:

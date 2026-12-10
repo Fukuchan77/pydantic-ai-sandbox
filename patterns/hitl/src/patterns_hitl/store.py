@@ -4,18 +4,26 @@ Holds the state a stop/resume boundary needs to survive an HTTP round-trip:
 the accumulated ``message_history`` and ``usage`` for a session, keyed by a
 server-generated id, plus (spec 013 R1/R2) the consumption state machine
 that makes a session claimable exactly once per pending round and
-permanently unresumable once terminated. Persistence and TTL remain out of
-scope for this MVP lane (plan.md SessionStore).
+permanently unresumable once terminated. Persistence remains out of scope for
+this MVP lane (plan.md SessionStore); memory is bounded by a TTL and a
+max-entries cap (security review 2026-12-10, finding "SessionStore unbounded").
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+import time
+from collections import OrderedDict
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Literal
 from uuid import uuid4
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from pydantic_ai import ModelMessage, RunUsage
+
+DEFAULT_MAX_SESSIONS = 1000
+DEFAULT_SESSION_TTL_SECONDS = 900.0
 
 __all__ = ["SessionRecord", "SessionStore", "UnknownSessionError", "new_session_id"]
 
@@ -63,31 +71,91 @@ class SessionRecord:
             be a subset of to resume this session (R2.3). Replaced wholesale
             on each re-defer by :meth:`SessionStore.settle_pending`, so a
             stale id from a prior round is never valid (R2.2).
+        requester: The authenticated subject that started the run via
+            ``/run``. ``/resume`` refuses an approver equal to this subject
+            (requester/approver separation, spec 013 R10). ``None`` means
+            "unknown" and is treated as unapprovable by the HTTP boundary
+            (fail closed).
+        tainted: The sticky X-9b taint flag at the stop point, restored into
+            the resumed run's deps so it survives the stop/resume boundary.
+        updated_at: Store-clock timestamp of the last write, used for TTL and
+            oldest-first eviction. Excluded from equality.
     """
 
     history: list[ModelMessage]
     usage: RunUsage
     state: SessionState = "pending"
     pending_call_ids: frozenset[str] = frozenset()
+    requester: str | None = None
+    tainted: bool = False
+    updated_at: float = field(default=0.0, compare=False)
 
 
 class SessionStore:
     """In-memory, process-local session state (plan.md SessionStore, R8.4).
 
-    Not durable and not shared across processes -- the lane's stated scope
-    excludes persistence and TTL. A Durable Execution backend (Temporal /
+    Bounded: every record expires ``ttl_seconds`` after its last write, and
+    when ``max_sessions`` is reached the least-recently-written record is
+    evicted to admit a new one (spec 013 R11). Consumed sessions are deleted,
+    not retained -- a deleted id is indistinguishable from an unknown one, so
+    existence secrecy (R1.2) is unchanged. Under a flood, eviction can drop
+    a legitimate pending session; rate-limit ``/run`` upstream
+    (``patterns/rate-limit``). Not durable and not shared across processes. A Durable Execution backend (Temporal /
     DBOS / Prefect, per the README's Durable Execution note) is the natural
     production replacement for this class, not an extension of it.
     """
 
-    def __init__(self) -> None:
-        self._records: dict[str, SessionRecord] = {}
+    def __init__(
+        self,
+        *,
+        max_sessions: int = DEFAULT_MAX_SESSIONS,
+        ttl_seconds: float = DEFAULT_SESSION_TTL_SECONDS,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        """Build an empty store.
+
+        Args:
+            max_sessions: Maximum live records; the oldest is evicted past it.
+            ttl_seconds: Lifetime of a record since its last write.
+            clock: Monotonic time source; injectable for deterministic tests.
+
+        Raises:
+            ValueError: If ``max_sessions`` or ``ttl_seconds`` is not positive.
+        """
+        if max_sessions < 1 or ttl_seconds <= 0:
+            msg = "max_sessions and ttl_seconds must be positive"
+            raise ValueError(msg)
+        self._max_sessions = max_sessions
+        self._ttl_seconds = ttl_seconds
+        self._clock = clock
+        # Ordered oldest-write-first: every write goes through ``_put``.
+        self._records: OrderedDict[str, SessionRecord] = OrderedDict()
+
+    def __len__(self) -> int:
+        """Return the number of live (unexpired) records."""
+        self._purge_expired()
+        return len(self._records)
+
+    def _put(self, session_id: str, record: SessionRecord) -> None:
+        self._records[session_id] = replace(record, updated_at=self._clock())
+        self._records.move_to_end(session_id)
+
+    def _purge_expired(self) -> None:
+        cutoff = self._clock() - self._ttl_seconds
+        while self._records:
+            oldest_id, oldest = next(iter(self._records.items()))
+            if oldest.updated_at > cutoff:
+                break
+            del self._records[oldest_id]
 
     def create(
         self,
         history: list[ModelMessage],
         usage: RunUsage,
         pending_call_ids: frozenset[str] = frozenset(),
+        *,
+        requester: str | None = None,
+        tainted: bool = False,
     ) -> str:
         """Persist a new, ``pending`` session's state and return its generated id.
 
@@ -97,13 +165,25 @@ class SessionStore:
             pending_call_ids: The tool call ids a caller may resolve when
                 resuming this session (empty for a session with no pending
                 approvals yet).
+            requester: The authenticated subject that started the run.
+            tainted: The run's sticky taint flag at this stop point.
 
         Returns:
             A freshly generated session id (R1.1, R1.3).
         """
+        self._purge_expired()
+        while len(self._records) >= self._max_sessions:
+            self._records.popitem(last=False)
         session_id = new_session_id()
-        self._records[session_id] = SessionRecord(
-            history=history, usage=usage, pending_call_ids=pending_call_ids
+        self._put(
+            session_id,
+            SessionRecord(
+                history=history,
+                usage=usage,
+                pending_call_ids=pending_call_ids,
+                requester=requester,
+                tainted=tainted,
+            ),
         )
         return session_id
 
@@ -117,9 +197,10 @@ class SessionStore:
             The session's current record.
 
         Raises:
-            KeyError: If ``session_id`` is unknown. Callers at the HTTP
-                boundary (``app.py``) map this to a 404 (R8.5).
+            KeyError: If ``session_id`` is unknown, expired, or consumed.
+                Callers at the HTTP boundary (``app.py``) map this to a 404 (R8.5).
         """
+        self._purge_expired()
         return self._records[session_id]
 
     def claim(self, session_id: str) -> SessionRecord:
@@ -141,12 +222,12 @@ class SessionStore:
                 ``in_flight``, or ``consumed`` -- all three raise the same
                 exception with no distinguishing detail (R1.2, R2.1).
         """
+        self._purge_expired()
         record = self._records.get(session_id)
         if record is None or record.state != "pending":
             raise UnknownSessionError
-        claimed = replace(record, state="in_flight")
-        self._records[session_id] = claimed
-        return claimed
+        self._put(session_id, replace(record, state="in_flight"))
+        return self._records[session_id]
 
     def settle_pending(
         self,
@@ -155,6 +236,7 @@ class SessionStore:
         history: list[ModelMessage],
         usage: RunUsage,
         pending_call_ids: frozenset[str],
+        tainted: bool = False,
     ) -> None:
         """Return an ``in_flight`` session to ``pending`` after a re-defer.
 
@@ -171,21 +253,31 @@ class SessionStore:
             history: The message history up to the new stop point.
             usage: The usage accumulated so far.
             pending_call_ids: The new round's pending tool call ids.
+            tainted: The run's sticky taint flag at the new stop point.
         """
-        self._records[session_id] = SessionRecord(
-            history=history, usage=usage, state="pending", pending_call_ids=pending_call_ids
+        previous = self._records.get(session_id)
+        self._put(
+            session_id,
+            SessionRecord(
+                history=history,
+                usage=usage,
+                state="pending",
+                pending_call_ids=pending_call_ids,
+                requester=previous.requester if previous else None,
+                tainted=tainted,
+            ),
         )
 
     def consume(self, session_id: str) -> None:
-        """Permanently terminate a session; no further claim will succeed.
+        """Permanently terminate a session by deleting it; no further claim succeeds.
+
+        Idempotent: consuming an id that already expired or was evicted is a
+        no-op, so a slow resume never turns into a ``KeyError``.
 
         Args:
             session_id: The session to terminate.
-
-        Raises:
-            KeyError: If ``session_id`` is unknown -- see :meth:`settle_pending`.
         """
-        self._records[session_id] = replace(self._records[session_id], state="consumed")
+        self._records.pop(session_id, None)
 
     def release(self, session_id: str) -> None:
         """Return an ``in_flight`` session to ``pending`` without altering its pending set.
@@ -194,10 +286,11 @@ class SessionStore:
         the session must stay resumable exactly as it was before the claim
         (R2.3).
 
+        If the record expired meanwhile this is a no-op.
+
         Args:
             session_id: The session to release.
-
-        Raises:
-            KeyError: If ``session_id`` is unknown -- see :meth:`settle_pending`.
         """
-        self._records[session_id] = replace(self._records[session_id], state="pending")
+        record = self._records.get(session_id)
+        if record is not None:
+            self._put(session_id, replace(record, state="pending"))

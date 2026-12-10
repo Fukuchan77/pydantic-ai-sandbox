@@ -110,13 +110,20 @@ run は `result.output` に `DeferredToolRequests`（`approvals: list[ToolCallPa
 - **v1 併用時の下限（記述のみ）**: pydantic-ai v1 を併用する場合、SSRF/XSS 系アドバイザリの
   修正を含む **`>=1.99.0`** をフロアとする。本 HITL レーンは既知アドバイザリのない v2 ライン
   （`pydantic-ai-slim>=2.9.0`）上に構築するため、この下限は v1 相互運用時の要件（R13.2）。
-- **authn/authz 設計ノート**: 本 MVP は session id の発行（`new_session_id()`）と検証
-  （`claim()` / `UnknownSessionError`）のみを行う。**session id は認可トークンではない** —
-  「誰の要求か」を保証しない単なる不透明識別子であり、本番運用ではこの手前に認証境界
-  （OAuth / mTLS / API Gateway 等）を置き、session id はその認証境界の**内側**でのみ受け付ける
-  こと。レート制限は本 MVP のスコープ外（未知 session は `404`、予算超過は `429` —
-  セッション衛生 / 承認監査証跡 / 消費セマンティクスは 013-agentic-ai-security Task 1–3 で
-  実装済み）。
+- **authn/authz 設計ノート(Spec 013 Req 10、2026-12-10 改訂)**: レーンは認証そのもの
+  (トークン検証・IdP)を持たない。代わりに `create_app(authenticate=...)` で**認証済み主体を返す
+  `Authenticator` の注入を必須**とする(既定なし — 未指定で起動すると自己承認が黙って通るため)。
+  `Authenticator` は `Request` から検証済みの `Principal(subject, roles)` を返すか `401` を送出する
+  (JWT 検証、または署名付きゲートウェイヘッダの検証をここで行う)。レーンが強制するのは次の 2 点:
+  `/resume` は `approver` ロールを持つ主体だけが呼べる(claim 前に `403`)、かつ承認者の `subject` は
+  `/run` の依頼者と異なること(同一なら `403`、セッションは消費されず別の承認者が決定できる)。
+  ロールは IdP が付与したものだけを使い、リクエストボディからは決して読まない。**session id は
+  認可トークンではない**。
+  - **有界ストア**: セッションは最終書き込みから TTL(`HITL_SESSION_TTL_SECONDS`、既定 900 秒)で失効し、
+    最大件数(`HITL_MAX_SESSIONS`、既定 1000)を超えると古い順に追い出す。消費済みは削除する。
+    満杯時の追い出しは正規の承認待ちを巻き込み得るため、`/run` の前段のレート制限
+    (`patterns/rate-limit` 参照)は引き続き必要。
+  - **入力上限**: `prompt` は `HITL_MAX_PROMPT_CHARS`(既定 8192)、`Decision.message` は 1024 文字まで。
 - OWASP（LLM Top 10 / Agentic AI）への詳細マッピングは
   [SECURITY-NOTES.md](../SECURITY-NOTES.md) を参照。
 
@@ -154,12 +161,13 @@ CVE-2026-25580（<1.56.0、信頼できない `message_history` 経由の SSRF�
   デリミタやレコード本文がコンテキストから流れ去っても、taint フラグ自体は消えない。
   `"no record on file"` という固定文字列（顧客入力ではない）を返す miss はラッチしない。
 
-現状 `HitlHarness`（[`harness.py`](src/patterns_hitl/harness.py)）は `HitlDeps()` を
-決め打ちで生成するため、`customer_directory` の実配線（recipient allow-list を実データで
-機能させる経路）は本 X-9 実装のスコープ外として残る — エージェント層（`build_agent` +
-直接 `agent.run`）では両ゲートとも
-[`tests/unit/test_recipient_and_taint_guards.py`](tests/unit/test_recipient_and_taint_guards.py)
-で検証済み。ハーネス層への配線は別タスクとする。
+`HitlHarness` / `create_app` は `deps_factory` を受け取り、run ごとの `HitlDeps`
+（`customer_directory` = recipient allow-list と taint の発生源）を組み立てる（Spec 013 Req 13）。
+**省略時は空の `HitlDeps()` で両ゲートが無効になる**ため、本番配線では必ず渡すこと。
+`tainted` は停止点ごとに `SessionRecord` へ保存し、resume 時に復元する（stop/resume 境界で
+フラグが消えない）。agent 層は
+[`tests/unit/test_recipient_and_taint_guards.py`](tests/unit/test_recipient_and_taint_guards.py)、
+ハーネス層は `tests/unit/test_requester_approver_separation.py` で検証している。
 
 ### SSRF / egress ポリシー（`safe_download`）
 
