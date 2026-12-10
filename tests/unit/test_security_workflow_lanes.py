@@ -148,3 +148,41 @@ def test_missing_lanes_is_pure_and_detects_a_synthetic_gap() -> None:
     missing = missing_lanes(synthetic_actual, synthetic_expected)
 
     assert missing == frozenset({"hitl"})
+
+
+def _write_scopes(permissions: object) -> frozenset[str]:
+    """Return the permission scopes granted ``write`` in a ``permissions:`` block."""
+    if not isinstance(permissions, dict):
+        return frozenset()
+    block = cast("dict[str, Any]", permissions)
+    return frozenset(scope for scope, level in block.items() if level == "write")
+
+
+def test_security_yml_grants_no_write_scope_at_workflow_level() -> None:
+    """Least privilege: a write scope set at the top applies to every job.
+
+    The pip-audit jobs run ``uv sync``, which executes third-party build code;
+    they need only ``contents: read``. A write scope belongs on the one job
+    that uses it (zizmor ``excessive-permissions``).
+    """
+    data = _load_yaml(SECURITY_WORKFLOW)
+    assert _write_scopes(data.get("permissions")) == frozenset(), (
+        "security.yml must not grant a write scope at the workflow level; "
+        "declare it on the job that needs it instead"
+    )
+
+
+def test_security_yml_pull_request_write_is_scoped_to_gitleaks() -> None:
+    """Only the gitleaks job (its action comments on PRs) holds ``pull-requests: write``."""
+    data = _load_yaml(SECURITY_WORKFLOW)
+    jobs = cast("dict[str, Any]", data["jobs"])
+    holders = {
+        name
+        for name, job in jobs.items()
+        if "pull-requests" in _write_scopes(cast("dict[str, Any]", job).get("permissions"))
+    }
+    assert holders == {"gitleaks"}, f"pull-requests: write held by {sorted(holders)}"
+    gitleaks_permissions = cast("dict[str, Any]", jobs["gitleaks"]["permissions"])
+    assert gitleaks_permissions.get("contents") == "read", (
+        "job-level permissions replace the workflow block, so gitleaks must keep contents: read"
+    )
