@@ -43,6 +43,10 @@ updates:
       time: "06:13"  # off-zero minute (avoid the :00 stampede)
       timezone: "Etc/UTC"
     open-pull-requests-limit: 3
+    # Skip releases younger than 24 h (supply-chain cooldown, matches uv `exclude-newer`
+    # in pyproject.toml). Security updates are exempt from `cooldown`.
+    cooldown:
+      default-days: 1
     labels:
       - "dependencies"
       - "python"
@@ -104,6 +108,10 @@ updates:
       time: "06:33"
       timezone: "Etc/UTC"
     open-pull-requests-limit: 3
+    # Skip releases younger than 24 h (supply-chain cooldown, matches uv `exclude-newer`
+    # in pyproject.toml). Security updates are exempt from `cooldown`.
+    cooldown:
+      default-days: 1
     labels:
       - "dependencies"
       - "python"
@@ -132,6 +140,10 @@ updates:
       time: "06:23"
       timezone: "Etc/UTC"
     open-pull-requests-limit: 3
+    # Skip releases younger than 24 h (supply-chain cooldown, matches uv `exclude-newer`
+    # in pyproject.toml). Security updates are exempt from `cooldown`.
+    cooldown:
+      default-days: 1
     labels:
       - "dependencies"
       - "github-actions"
