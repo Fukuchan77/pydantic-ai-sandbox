@@ -31,14 +31,13 @@ from typing import TYPE_CHECKING
 
 from pydantic_ai import DeferredToolRequests, DeferredToolResults, UsageLimitExceeded, UsageLimits
 
-from .agent import HitlDeps
-
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from patterns_contracts import SupportOutput
     from pydantic_ai import Agent, ModelMessage, RunUsage, ToolApproved, ToolCallPart, ToolDenied
 
+    from .agent import HitlDeps
     from .store import SessionStore
 
 __all__ = ["LIMITS", "HitlBudgetExceededError", "HitlHarness", "PendingResult", "TerminalResult"]
@@ -95,8 +94,8 @@ class HitlHarness:
         agent: Agent[HitlDeps, SupportOutput | DeferredToolRequests],
         store: SessionStore,
         *,
+        deps_factory: Callable[[], HitlDeps],
         usage_limits: UsageLimits = LIMITS,
-        deps_factory: Callable[[], HitlDeps] = HitlDeps,
     ) -> None:
         """Bind the harness to an agent and a session store.
 
@@ -110,9 +109,9 @@ class HitlHarness:
                 make the overrun path deterministic.
             deps_factory: Builds a fresh :class:`HitlDeps` per run, so a
                 caller can wire the customer directory (X-9a recipient
-                allow-list, X-9b taint source). Defaults to an empty
-                ``HitlDeps()``, which disables both guards -- production
-                wiring must pass a populated factory.
+                allow-list, X-9b taint source). Required (spec 013
+                Req 13.1): passing ``HitlDeps`` itself (an empty directory)
+                is an explicit, visible choice to leave both guards inert.
         """
         self._agent = agent
         self._store = store

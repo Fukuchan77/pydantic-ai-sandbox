@@ -19,7 +19,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic_ai.models.function import FunctionModel
 
-from patterns_hitl.agent import build_agent
+from patterns_hitl.agent import HitlDeps, build_agent
 from patterns_hitl.app import create_app
 from patterns_hitl.observability import enable_observability
 from tests.support.auth import route_authenticator
@@ -46,7 +46,9 @@ def test_create_app_with_instrumentation_enabled_still_boots(
     """instrument=True must not block startup when observability init fails (R9.1)."""
     monkeypatch.delenv("LOGFIRE_TOKEN", raising=False)
     agent = build_agent(FunctionModel(call_counting_script(final_result_call())))
-    app = create_app(agent=agent, authenticate=route_authenticator, instrument=True)
+    app = create_app(
+        agent=agent, authenticate=route_authenticator, deps_factory=HitlDeps, instrument=True
+    )
 
     with TestClient(app) as client:
         response = client.post("/run", json={"prompt": "Summarize the duplicate charge."})

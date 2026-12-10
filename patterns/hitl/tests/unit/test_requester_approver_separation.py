@@ -46,6 +46,7 @@ def _app(*phases: ToolCallPart, **kwargs: object) -> FastAPI:
     return create_app(
         agent=agent,
         authenticate=header_authenticator,
+        deps_factory=kwargs.pop("deps_factory", HitlDeps),  # pyright: ignore[reportArgumentType]
         store=kwargs.pop("store", SessionStore()),  # pyright: ignore[reportArgumentType]
         instrument=False,
         **kwargs,  # pyright: ignore[reportArgumentType]

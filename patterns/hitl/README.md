@@ -163,7 +163,7 @@ CVE-2026-25580（<1.56.0、信頼できない `message_history` 経由の SSRF�
 
 `HitlHarness` / `create_app` は `deps_factory` を受け取り、run ごとの `HitlDeps`
 （`customer_directory` = recipient allow-list と taint の発生源）を組み立てる（Spec 013 Req 13）。
-**省略時は空の `HitlDeps()` で両ゲートが無効になる**ため、本番配線では必ず渡すこと。
+`deps_factory` は `authenticate` と同じく**必須引数**（既定なし）。`HitlDeps` そのもの（空ディレクトリ）を渡すと両ゲートは無効になるが、それは呼び出し側の明示的な選択として残る。
 `tainted` は停止点ごとに `SessionRecord` へ保存し、resume 時に復元する（stop/resume 境界で
 フラグが消えない）。agent 層は
 [`tests/unit/test_recipient_and_taint_guards.py`](tests/unit/test_recipient_and_taint_guards.py)、

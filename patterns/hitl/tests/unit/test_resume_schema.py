@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 from fastapi.testclient import TestClient
 from pydantic_ai.models.function import FunctionModel
 
-from patterns_hitl.agent import build_agent
+from patterns_hitl.agent import HitlDeps, build_agent
 from patterns_hitl.app import create_app
 from patterns_hitl.store import SessionStore
 from tests.support.auth import route_authenticator
@@ -45,7 +45,11 @@ def _build_app(*phases: ToolCallPart) -> FastAPI:
     """Build a hermetic app wired to a call-counting FunctionModel + a fresh store."""
     agent = build_agent(FunctionModel(call_counting_script(*phases)))
     return create_app(
-        agent=agent, authenticate=route_authenticator, store=SessionStore(), instrument=False
+        agent=agent,
+        authenticate=route_authenticator,
+        deps_factory=HitlDeps,
+        store=SessionStore(),
+        instrument=False,
     )
 
 
@@ -190,7 +194,11 @@ def test_resume_with_an_empty_decisions_map_is_rejected_as_422() -> None:
 
     agent = build_agent(FunctionModel(spying_script))
     app = create_app(
-        agent=agent, authenticate=route_authenticator, store=SessionStore(), instrument=False
+        agent=agent,
+        authenticate=route_authenticator,
+        deps_factory=HitlDeps,
+        store=SessionStore(),
+        instrument=False,
     )
 
     with TestClient(app) as client:
@@ -223,7 +231,11 @@ def test_resume_with_client_supplied_message_history_never_reaches_the_model() -
 
     agent = build_agent(FunctionModel(spying_script))
     app = create_app(
-        agent=agent, authenticate=route_authenticator, store=SessionStore(), instrument=False
+        agent=agent,
+        authenticate=route_authenticator,
+        deps_factory=HitlDeps,
+        store=SessionStore(),
+        instrument=False,
     )
 
     with TestClient(app) as client:

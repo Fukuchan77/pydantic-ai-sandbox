@@ -74,7 +74,6 @@ from patterns_contracts import SupportOutput  # noqa: TC002  # used in a pydanti
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic_ai import ToolApproved, ToolCallPart, ToolDenied, UsageLimits
 
-from .agent import HitlDeps
 from .audit import LogfireAuditEmitter, build_audit_event, emit_audit_event
 from .auth import Principal  # noqa: TC001  # FastAPI resolves route annotations at runtime
 from .harness import LIMITS, HitlBudgetExceededError, HitlHarness, PendingResult
@@ -87,6 +86,7 @@ if TYPE_CHECKING:
 
     from pydantic_ai import Agent, DeferredToolRequests, ModelMessage
 
+    from .agent import HitlDeps
     from .audit import AuditEmitter
     from .auth import Authenticator
 
@@ -317,11 +317,11 @@ def create_app(  # DI seam: every collaborator is injectable
     *,
     agent: Agent[HitlDeps, SupportOutput | DeferredToolRequests],
     authenticate: Authenticator,
+    deps_factory: Callable[[], HitlDeps],
     store: SessionStore | None = None,
     usage_limits: UsageLimits = LIMITS,
     instrument: bool = True,
     audit_emitter: AuditEmitter | None = None,
-    deps_factory: Callable[[], HitlDeps] | None = None,
     settings: HitlSettings | None = None,
 ) -> FastAPI:
     """Build the HITL FastAPI app with the agent (and optionally the store) injected.
@@ -350,8 +350,9 @@ def create_app(  # DI seam: every collaborator is injectable
             when omitted. Tests inject an in-memory emitter to assert on
             emitted events with zero real exporter I/O (R3.5).
         deps_factory: Builds each run's :class:`HitlDeps` (customer directory
-            for the X-9a allow-list / X-9b taint). Omitting it leaves both
-            guards inert -- production must pass one.
+            for the X-9a allow-list / X-9b taint). Required, like
+            ``authenticate``: passing ``HitlDeps`` (an empty directory) is
+            an explicit choice to leave both guards inert.
         settings: Policy knobs (prompt cap, session TTL/capacity); read from
             the environment when omitted.
 
@@ -368,7 +369,7 @@ def create_app(  # DI seam: every collaborator is injectable
         agent,
         resolved_store,
         usage_limits=usage_limits,
-        deps_factory=deps_factory or HitlDeps,
+        deps_factory=deps_factory,
     )
 
     async def _principal(request: Request) -> Principal:

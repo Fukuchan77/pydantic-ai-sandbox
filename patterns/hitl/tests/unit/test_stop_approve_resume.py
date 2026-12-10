@@ -31,7 +31,7 @@ import pytest
 from pydantic_ai import ToolApproved, ToolCallPart, ToolDenied, ToolReturnPart, UsageLimits
 from pydantic_ai.models.function import FunctionModel
 
-from patterns_hitl.agent import build_agent
+from patterns_hitl.agent import HitlDeps, build_agent
 from patterns_hitl.harness import (
     HitlBudgetExceededError,
     HitlHarness,
@@ -52,8 +52,8 @@ def _harness(*phases: ToolCallPart, usage_limits: UsageLimits | None = None) -> 
     agent = build_agent(FunctionModel(call_counting_script(*phases)))
     store = SessionStore()
     if usage_limits is None:
-        return HitlHarness(agent, store)
-    return HitlHarness(agent, store, usage_limits=usage_limits)
+        return HitlHarness(agent, store, deps_factory=HitlDeps)
+    return HitlHarness(agent, store, deps_factory=HitlDeps, usage_limits=usage_limits)
 
 
 async def test_stop_exposes_pending_tool_call() -> None:

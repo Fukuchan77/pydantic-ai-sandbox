@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 from fastapi.testclient import TestClient
 from pydantic_ai.models.function import FunctionModel
 
-from patterns_hitl.agent import build_agent
+from patterns_hitl.agent import HitlDeps, build_agent
 from patterns_hitl.app import create_app
 from patterns_hitl.audit import build_audit_event
 from patterns_hitl.store import SessionStore
@@ -46,6 +46,7 @@ def _build_app(*phases: ToolCallPart, audit_emitter: AuditEmitter) -> FastAPI:
     return create_app(
         agent=agent,
         authenticate=route_authenticator,
+        deps_factory=HitlDeps,
         store=SessionStore(),
         instrument=False,
         audit_emitter=audit_emitter,
