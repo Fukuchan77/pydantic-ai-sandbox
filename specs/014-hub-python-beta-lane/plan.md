@@ -212,6 +212,14 @@ Python 3.15 series] --> RATECHECK[Lane-local check]
 - **Requirements**: 5.1, 5.2, 5.3
 
 
+### DES-3.4 PythonPrereleaseLane
+
+- **Responsibility**: 先行版 CPython（3.15 beta、3.16 alpha）で全 lane の gate を隔離して実行し、結果を日付付きで記録する（Requirement 6、2026-12-11 amendment。design 承認は取り消し、再承認後に tasks を実装する）。
+- **Public interface**: `scripts/verify-python-prerelease.sh --python <series>`、`.github/workflows/python-prerelease-lane.yml`（`continue-on-error`、`workflow_dispatch` と lane ファイルを変える PR だけ）、`docs/python-prerelease/`。
+- **Owns**: lane ごとの使い捨て環境、lane ごとの結果表、uv が用意できない版の扱い。
+- **Does NOT own**: 先行版の採否、lane の `requires-python` と `.python-version`（R3 の阻害要因表が決める）、スケジュール実行（`test_ci_usage_policy.py` が security 専用に保つ）。
+- **Requirements**: 6.1, 6.2, 6.3, 6.4
+
 ## Data Model
 
 ```mermaid

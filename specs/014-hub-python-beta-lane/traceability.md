@@ -26,6 +26,10 @@ The implementation commit for Tasks 2–5 is `8692e91`; Task 1 shipped earlier a
 | REQ-019 | DES-2.1, DES-3.3 | T-2.2, T-5.1 | compatibility tests plus first beta-trial record | `8692e91` |
 | REQ-020 | DES-3.1, DES-3.3 | T-5.1, T-5.2 | beta-trial record includes versions, hub file, result, recommendation | `8692e91` |
 | REQ-021 | DES-3.3 | T-5.1 | ledger states BeeAI/LlamaIndex remain frozen and root owns future trials | `8692e91` |
+| REQ-022 | DES-3.4 | T-6.1 | `scripts/verify-python-prerelease.sh` (3.15.0b4 run: `docs/python-prerelease/2026-12-11-python-315.md`) | pending (this PR) |
+| REQ-023 | DES-3.4 | T-6.1 | `.github/workflows/python-prerelease-lane.yml`; `test_ci_usage_policy.py` | pending (this PR) |
+| REQ-024 | DES-3.4 | T-6.2 | `docs/python-prerelease/2026-12-11-python-315.md` | pending (this PR) |
+| REQ-025 | DES-3.1, DES-3.4 | T-6.2 | same record and the R3 CPython 3.15 blocker table | pending (this PR) |
 
 ## Requirement ID legend
 
@@ -38,6 +42,8 @@ The implementation commit for Tasks 2–5 is `8692e91`; Task 1 shipped earlier a
 | REQ-005 | 1.5 | REQ-012 | 3.2 | REQ-019 | 5.1 |
 | REQ-006 | 2.1 | REQ-013 | 3.3 | REQ-020 | 5.2 |
 | REQ-007 | 2.2 | REQ-014 | 3.4 | REQ-021 | 5.3 |
+| REQ-022 | 6.1 | REQ-023 | 6.2 | REQ-024 | 6.3 |
+| REQ-025 | 6.4 | | | | |
 
 ## Gaps
 
