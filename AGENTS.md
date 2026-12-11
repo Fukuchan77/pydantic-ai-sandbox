@@ -45,13 +45,15 @@ a parallel step bolted only onto CI (or only onto a pre-commit hook).
 
 ## Why `patterns/` is split into 8 independent lanes instead of one workspace
 
-This is not an organizational preference — it is a hard version constraint.
-`beeai-framework` declares `requires-python >=3.11,<3.14`, while the rest of the
-stack targets `>=3.13`/`>=3.14`. A single `uv` workspace requires one resolution
-that satisfies every member simultaneously, and the intersection of those ranges
-with the beeai floor is empty: no single interpreter version can satisfy both.
-That makes one shared workspace structurally impossible, not merely
-inconvenient (`specs/005-cross-platform/research.md` R-3).
+This is not an organizational preference — it is a hard constraint. Every lane
+but one floors at Python 3.14 (the former 3.13 floor/`<3.14` cap of beeai,
+llamaindex, rag, deep-research and contracts was lifted 2026-12-11: beeai-framework
+0.1.39 declares `>=3.11,<4.0` and every gate is green on 3.14), but `rate-limit`
+requires `>=3.15` and carries uncapped fastapi/starlette on purpose. A single `uv`
+workspace requires one resolution that satisfies every member simultaneously, and
+`>=3.14` ∩ `>=3.15` forces the whole workspace onto 3.15 — where the beeai lane
+cannot install yet (litellm → `fastuuid` has no cp315 wheel and its maturin build
+fails) and the lanes' conflicting dependency pins would also have to be reconciled.
 
 Each lane (`contracts`, `frameworks/{beeai,llamaindex,pydantic-ai}`, `rag`, `sse`,
 `deep-research`, `hitl`, and the Python 3.15 `rate-limit` verification lane) is therefore its own independent `uv` project with its

@@ -1,12 +1,10 @@
 # patterns/deep-research — Deep Research multi-agent application lane (Spec 009 Req 1.1/1.2).
 #
 # Independent uv project, the third *application* layer after the RAG and SSE
-# lanes. Python is pinned to 3.13, matching the RAG application lane: the
-# orchestration runtime (pydantic-ai-slim + pydantic + the OTel SDK/exporter)
-# fully supports 3.13, and pinning the floor keeps the lane off the pydantic-ai /
-# pydantic V2-beta toolchain's still-churning 3.14 pre-release support. (The SSE
-# and pydantic-ai lanes sit on 3.14 because they were spiked there; this app lane
-# follows the RAG app-lane precedent instead.)
+# lanes. Python floor is 3.14 like every other lane. It was 3.13 to keep
+# the lane off the pydantic-ai / pydantic V2-beta toolchain's then-churning 3.14
+# pre-release support; pydantic-ai-slim, pydantic and the OTel stack now support
+# 3.14 and 3.15 (full gate green on both, 2026-12-11).
 #
 # Unlike the SSE lane, pydantic-ai is a *runtime* dependency here: this lane owns
 # the lead / researcher / report agent orchestration. The lane src is otherwise
@@ -23,7 +21,7 @@ name = "patterns-deep-research"
 version = "0.1.0"
 description = "Cross-framework agent patterns — Deep Research multi-agent application lane (lead orchestrator → bounded parallel researchers → citation → report)."
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 dependencies = [
     # Shared contract package (path dep, Req 1.2). The Deep Research models and the
     # `ProgressEvent` discriminated union live here as the single source of truth,
@@ -77,7 +75,7 @@ exclude-newer = "1 day"
 patterns-contracts = { path = "../contracts", editable = true }
 
 [tool.ruff]
-target-version = "py313"
+target-version = "py314"
 line-length = 100
 # ruff >=0.16 formats fenced ```python blocks in Markdown by default. README.md
 # carries the hand-aligned normative contract copy that patterns/contracts'
@@ -107,7 +105,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pyright]
-pythonVersion = "3.13"
+pythonVersion = "3.14"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"

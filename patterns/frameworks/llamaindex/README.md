@@ -10,7 +10,7 @@ evaluator-optimizer / autonomous-agent）を提供する。各パターン契約
 ## セットアップ / 実行
 
 ```bash
-uv sync --all-groups          # Python 3.13 / 独立 venv（ルートとは別解決）
+uv sync --all-groups          # Python 3.14 / 独立 venv（ルートとは別解決）
 uv run pytest                 # 全6パターンのオフラインユニット（ネットワーク不要）
 uv run ruff check . && uv run ruff format --check . && uv run pyright
 RUN_INTEGRATION_PATTERNS=1 OLLAMA_MODEL_NAME=<model> uv run pytest tests/integration  # 6パターン live（要ローカル Ollama）

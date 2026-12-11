@@ -98,7 +98,7 @@ jobs:
           persist-credentials: false
 
       # uv reads each lane's .python-version and provisions the matching
-      # interpreter (3.14 for pydantic-ai, 3.13 for beeai/llamaindex) —
+      # interpreter (3.14 for every lane here; rate-limit has its own job on 3.15) —
       # no mise needed in this workflow (plan AD-5).
       - name: Install uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
@@ -141,7 +141,7 @@ jobs:
 
   # The shared patterns/contracts package (Spec 006-2a Req 1.1) is the single
   # source of truth the lanes import via `tool.uv.sources`. It is its own uv
-  # project on Python 3.13 (the lane floor, NFR-5), so it gets a dedicated job
+  # project on Python 3.14 (the lane floor, NFR-5), so it gets a dedicated job
   # mirroring the lane gates rather than a matrix entry. The pytest step runs
   # tests/unit/test_contract_drift.py — the single-point drift guard asserting
   # README 正本 == package (Req 2.1/2.2). Req 12.1.
@@ -158,7 +158,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # uv reads patterns/contracts/.python-version (3.13) and provisions the
+      # uv reads patterns/contracts/.python-version (3.14) and provisions the
       # matching interpreter — no mise needed (plan AD-5).
       - name: Install uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
@@ -211,8 +211,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # uv reads patterns/rag/.python-version (3.13, capped to dodge 3.14 wheel
-      # gaps in the Docling/LlamaIndex trees) and provisions the matching
+      # uv reads patterns/rag/.python-version (3.14; the former 3.13 cap was lifted
+      # 2026-12-11) and provisions the matching
       # interpreter — no mise needed (plan AD-5).
       - name: Install uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
@@ -323,8 +323,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # uv reads patterns/deep-research/.python-version (3.13, matching the rag app
-      # lane; pydantic-ai-slim supports it) and provisions the matching interpreter.
+      # uv reads patterns/deep-research/.python-version (3.14, matching the other app
+      # lanes) and provisions the matching interpreter.
       - name: Install uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:

@@ -63,7 +63,7 @@ async def run_rag(query: str, *, llm, retriever, top_k: int = 4) -> RagAnswer: .
 ### 型安全
 
 - 契約 `RetrievedChunk`/`Citation`/`RagAnswer` は `patterns_contracts` の単一実体。レーンは
-  パス依存で import し再定義しない（NFR-3）。pyright **strict**（Python 3.13）で全レーンを検査。
+  パス依存で import し再定義しない（NFR-3）。pyright **strict**（Python 3.14）で全レーンを検査。
 - 構造化出力は LlamaIndex `llm.astructured_predict(RagAnswer, ...)` で `RagAnswer` 契約へ着地。
   非 function-calling フェイクは text-completion program の JSON パーサ経路、実 Ollama は
   tool-call 経路 — 同一契約に収束する。

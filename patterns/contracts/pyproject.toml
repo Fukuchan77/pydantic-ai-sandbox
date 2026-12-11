@@ -8,17 +8,16 @@
 # drift test). Each lane imports it via a `tool.uv.sources` path dependency —
 # lanes never import across lane boundaries (NFR-3).
 #
-# requires-python is pinned to >=3.13 (the floor across all three lanes:
-# beeai/llamaindex run 3.13, pydantic-ai runs 3.14) so the contract package
-# installs unchanged into every lane interpreter (NFR-5). pyright targets 3.13
-# accordingly — 3.14-only syntax is rejected here.
+# requires-python is pinned to >=3.14, the floor of every lane except
+# rate-limit (3.15), so the contract package installs unchanged into every lane
+# interpreter (NFR-5). pyright targets 3.14 accordingly.
 
 [project]
 name = "patterns-contracts"
 version = "0.1.0"
 description = "Dependency-zero shared contracts for the cross-framework agent patterns (six patterns: routing, orchestrator-workers, prompt-chaining, parallelization, evaluator-optimizer, autonomous-agent)."
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 dependencies = [
     # The ONLY runtime dependency (Principle III / NFR-5): contracts are pure
     # Pydantic models plus typing primitives.
@@ -43,10 +42,10 @@ build-backend = "hatchling.build"
 packages = ["src/patterns_contracts"]
 
 # Ruff/pyright mirror the lane rulesets (patterns/frameworks/*/pyproject.toml)
-# with only the target version (3.13, the package floor) and first-party
+# with only the target version (3.14, the package floor) and first-party
 # package adjusted.
 [tool.ruff]
-target-version = "py313"
+target-version = "py314"
 line-length = 100
 # ruff >=0.16 formats fenced ```python blocks in Markdown by default. README.md
 # carries the hand-aligned normative contract copy that patterns/contracts'
@@ -76,7 +75,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pyright]
-pythonVersion = "3.13"
+pythonVersion = "3.14"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"
