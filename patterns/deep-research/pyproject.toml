@@ -66,6 +66,9 @@ build-backend = "hatchling.build"
 packages = ["src/patterns_deep_research"]
 
 [tool.uv]
+# Supply-chain cooldown, same as the root project (24 h); declared per lane because
+# patterns/* are independent uv projects (see patterns/contracts).
+exclude-newer = "1 day"
 # Path dependency to the shared contracts package. Editable so contract edits land
 # without a re-sync; `../contracts` resolves from patterns/deep-research/ to
 # patterns/contracts/ — one segment, this lane sits at depth 1 under patterns/,

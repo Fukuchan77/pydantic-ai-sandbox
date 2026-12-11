@@ -135,3 +135,8 @@ relative_files = true
 fail_under = 98
 show_missing = true
 skip_covered = false
+
+[tool.uv]
+# Supply-chain cooldown, same as the root project (24 h); declared per lane because
+# patterns/* are independent uv projects (see patterns/contracts).
+exclude-newer = "1 day"

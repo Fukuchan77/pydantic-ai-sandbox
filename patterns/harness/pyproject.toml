@@ -104,3 +104,8 @@ layers = [
     "domain",
 ]
 exhaustive = true
+
+[tool.uv]
+# Supply-chain cooldown, same as the root project (24 h); declared per lane because
+# patterns/* are independent uv projects (see patterns/contracts).
+exclude-newer = "1 day"

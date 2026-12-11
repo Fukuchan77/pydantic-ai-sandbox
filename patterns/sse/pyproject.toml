@@ -70,6 +70,9 @@ build-backend = "hatchling.build"
 packages = ["src/patterns_sse"]
 
 [tool.uv]
+# Supply-chain cooldown, same as the root project (24 h); declared per lane because
+# patterns/* are independent uv projects (see patterns/contracts).
+exclude-newer = "1 day"
 # Path dependency to the shared contracts package. Editable so contract edits
 # (Task 2 adds `patterns_contracts.sse`) land without a re-sync; `../contracts`
 # resolves from patterns/sse/ to patterns/contracts/ — one segment shallower
