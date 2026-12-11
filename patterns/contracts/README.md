@@ -35,9 +35,8 @@
   最小メタに限定する（ADR-3）。`Judge[SubjectT]` Protocol は `model_fields` を持たないため
   `Tool` 同様ドリフト parser はスキップする（横断整合は pyright strict の責務）。
 - **依存ゼロ**: runtime 依存は `pydantic>=2` のみ（Principle III / NFR-5）。
-- **クロスバージョン install**: `requires-python >=3.13`（全レーンの下限。
-  beeai/llamaindex/rag=3.13、pydantic-ai/sse=3.14）でピンし、`.python-version`=3.13
-  で固定する。pyright も 3.13 ターゲットのため 3.14 専用構文は拒否される。
+- **クロスバージョン install**: `requires-python >=3.14`（rate-limit=3.15 以外の全レーンの下限）でピンし、
+  `.python-version`=3.14 で固定する。pyright も 3.14 ターゲット。
 
 ## import 面
 
@@ -73,7 +72,7 @@ from patterns_contracts import (
 ## セットアップ / 実行
 
 ```bash
-uv sync --all-groups          # Python 3.13 / 独立 venv
+uv sync --all-groups          # Python 3.14 / 独立 venv
 uv run pytest                 # 契約ドリフトテスト（ネットワーク不要、Task 2 以降）
 uv run ruff check . && uv run ruff format --check . && uv run pyright
 ```

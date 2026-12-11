@@ -112,7 +112,7 @@ def _parse_action(text: str) -> tuple[str, str] | None:
     """
     try:
         parsed = json.loads(text)
-    except (json.JSONDecodeError, ValueError):
+    except json.JSONDecodeError, ValueError:
         return None
     obj = _as_mapping(parsed)
     if obj is None or "tool" not in obj:

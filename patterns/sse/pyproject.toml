@@ -3,8 +3,8 @@
 # Independent uv project (plan §File Structure Plan), the second *application*
 # layer after the RAG lane. Python is pinned to 3.14 (ADR-1 / research.md I-7):
 # the SSE closure is pure-Python (Task 0 spike measured 11 runtime pkg, zero ML
-# wheels), so the 3.13 cap the Docling/LlamaIndex lanes carry does not apply
-# here — this lane matches the pydantic-ai lane's 3.14 interpreter instead.
+# wheels), so it never needed the former 3.13 cap of the Docling/LlamaIndex
+# lanes (since removed) — it matches the pydantic-ai lane's 3.14 interpreter.
 #
 # The lane src is deliberately **framework-agnostic** (Req 1.3 / NFR-3): it owns
 # FastAPI + sse-starlette delivery and the EventSource DI seam, never a sibling

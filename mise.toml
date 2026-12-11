@@ -119,8 +119,8 @@ run = "bash scripts/pre-push-ollama.sh"
 #
 # The Deep Research lane (Spec 009 Req 1.1) lives at `patterns/deep-research/` —
 # also depth 1 under patterns/, a sibling of frameworks/ / rag/ / sse/, NOT under
-# the `patterns/frameworks/*/` glob. It is an independent uv project on Python 3.13
-# (matching the rag app lane; pydantic-ai-slim supports it), so it likewise carries
+# the `patterns/frameworks/*/` glob. It is an independent uv project on Python 3.14
+# (every lane except rate-limit shares the 3.14 floor), so it likewise carries
 # an explicit `(cd patterns/deep-research && …)` line after the sse line in each task.
 #
 # The HITL harness lane (Spec 012 Req 1.1) lives at `patterns/hitl/` — also depth 1

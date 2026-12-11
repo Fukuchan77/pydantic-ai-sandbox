@@ -1,7 +1,8 @@
 # patterns/frameworks/llamaindex — LlamaIndex Workflows lane (Spec 005 Req 1.1/1.2).
 #
-# Independent uv project (plan AD-1). Python is capped at 3.13 to dodge 3.14
-# wheel gaps across LlamaIndex's transitive dependency tree (plan AD-5).
+# Independent uv project (plan AD-1). Python floor is 3.14. The former 3.13
+# cap (plan AD-5) dodged 3.14 wheel gaps in LlamaIndex's transitive tree; those
+# gaps are closed (full gate green on 3.14 and 3.15, 2026-12-11).
 #
 # Security floors (patterns/SECURITY-NOTES.md):
 #   * llama-index-readers-web is NOT a dependency (CVE-2025-1752 recursion DoS
@@ -15,7 +16,7 @@ name = "patterns-llamaindex"
 version = "0.1.0"
 description = "Cross-framework agent patterns — LlamaIndex Workflows implementations (routing, orchestrator-workers)."
 readme = "README.md"
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.14"
 dependencies = [
     # Shared contract package — the single source of truth for the six
     # patterns' I/O models, Literal vocabularies, and tool abstraction
@@ -63,12 +64,12 @@ packages = ["src/patterns_llamaindex"]
 # Path dependency to the shared contracts package (plan §lane wiring). Editable
 # so contract edits land without a re-sync; `../../contracts` resolves from
 # patterns/frameworks/llamaindex/ to patterns/contracts/. The contracts package
-# floors at >=3.13, so it installs cleanly under this lane's 3.13 interpreter.
+# floors at >=3.14, matching this lane's 3.14 interpreter.
 [tool.uv.sources]
 patterns-contracts = { path = "../../contracts", editable = true }
 
 [tool.ruff]
-target-version = "py313"
+target-version = "py314"
 line-length = 100
 
 [tool.ruff.lint]
@@ -92,7 +93,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pyright]
-pythonVersion = "3.13"
+pythonVersion = "3.14"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"

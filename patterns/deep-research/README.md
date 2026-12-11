@@ -140,7 +140,7 @@ Anthropic「Effective context engineering for AI agents」の **compaction** と
 
 - 契約 `ResearchBrief` / `SubQuestion` / `ResearchPlan` / `SearchQuery` / `SearchResult` / `Finding` /
   `ResearchReport` と判別共用体 `ProgressEvent` は `patterns_contracts` の単一実体。`Citation` は RAG レーン
-  所有の契約をパス依存で再利用する。レーンはいずれも再定義しない（NFR-3）。pyright **strict**（Python 3.13）。
+  所有の契約をパス依存で再利用する。レーンはいずれも再定義しない（NFR-3）。pyright **strict**（Python 3.14）。
 - `SearchProvider` は `@runtime_checkable` な DI seam。検索プロバイダは構造適合で注入し、レーン src は
   プロバイダ・兄弟レーンに非結合。全 entry は `async def run_*(..., *, model: Model, ...caps...,
   instrumentation=None)` 形で、`instrument_model(model, instrumentation) if instrumentation else model` を適用。

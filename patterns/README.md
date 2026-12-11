@@ -35,7 +35,7 @@ LlamaIndex の役割分担（チャンク化 / インデックス化 / 検索 / 
 
 | 応用パターン | 構成 | レーン | 状態 |
 |---|---|---|---|
-| **RAG（検索拡張生成）** | Docling チャンク化 → in-memory `VectorStoreIndex` → 決定論検索 → 引用付き生成 → 引用検証 | `patterns/rag/`（`frameworks/` 外の独立 uv レーン, Python 3.13） | ✅ [rag/](rag/README.md) |
+| **RAG（検索拡張生成）** | Docling チャンク化 → in-memory `VectorStoreIndex` → 決定論検索 → 引用付き生成 → 引用検証 | `patterns/rag/`（`frameworks/` 外の独立 uv レーン, Python 3.14） | ✅ [rag/](rag/README.md) |
 
 > RAG は単一フレームワーク（LlamaIndex）内の**役割分担**を主題とするため、
 > 3フレームワーク横断比較の対象ではなく、`frameworks/` 兄弟ではない独立レーン
@@ -74,7 +74,7 @@ search→read→reflect の反復ループを回して引用付き `Finding` を
 
 | 応用パターン | 構成 | レーン | 状態 |
 |---|---|---|---|
-| **Deep Research（マルチエージェント調査）** | lead（brief/plan）→ `max_researchers` で cap した並列 researcher（`asyncio.gather`）→ 有界 search→read→reflect ループ＋`SearchProvider` seam → 引用 grounding（dangling/empty loud-fail）→ report 合成 | `patterns/deep-research/`（`frameworks/` 外の独立 uv レーン, Python 3.13） | ✅ [deep-research/](deep-research/README.md) |
+| **Deep Research（マルチエージェント調査）** | lead（brief/plan）→ `max_researchers` で cap した並列 researcher（`asyncio.gather`）→ 有界 search→read→reflect ループ＋`SearchProvider` seam → 引用 grounding（dangling/empty loud-fail）→ report 合成 | `patterns/deep-research/`（`frameworks/` 外の独立 uv レーン, Python 3.14） | ✅ [deep-research/](deep-research/README.md) |
 
 > Deep Research は orchestrator-workers（動的計画＋並列実行）・parallelization（fan-out）・
 > autonomous-agent（有界ループ＋ガードレール）・RAG（`Citation`／引用検証）・SSE（進捗イベント）の
@@ -152,15 +152,16 @@ RAG・SSE・Deep Research が個別の応用レイヤであるのに対し、**�
 ## レーン構成
 
 各レーンは**独立 uv プロジェクト**（独自 lockfile / Python / ゲート）。
-理由: beeai-framework の `<3.14` 上限とルートの `>=3.14` が uv workspace の
-単一解決では両立しない（specs/005-cross-platform/research.md R-3）。
+理由: `rate-limit` レーンが `>=3.15` で、他レーンの `>=3.14` と単一解決にすると全体が 3.15 に
+寄るが、beeai レーンは 3.15 で入らない（litellm → `fastuuid` に cp315 wheel が無い）。
+以前の beeai `<3.14` 上限は 2026-12-11 に解除済み（specs/005-cross-platform/research.md R-3 は当時の記録）。
 
 - [frameworks/pydantic-ai/](frameworks/pydantic-ai/README.md) — Python 3.14
-- [frameworks/beeai/](frameworks/beeai/README.md) — Python 3.13（上限制約）
-- [frameworks/llamaindex/](frameworks/llamaindex/README.md) — Python 3.13
+- [frameworks/beeai/](frameworks/beeai/README.md) — Python 3.14（3.15 は fastuuid の wheel 待ち）
+- [frameworks/llamaindex/](frameworks/llamaindex/README.md) — Python 3.14
 
 契約は依存ゼロの専用パッケージ [contracts/](contracts/README.md)
-（shared-contracts、`requires-python >=3.13`）に集約され、各レーンは
+（shared-contracts、`requires-python >=3.14`）に集約され、各レーンは
 `tool.uv.sources` のパス依存で import する（レーン内に複製を持たない）。
 正本（各パターン README）とパッケージ実体の一致は、単一のドリフトテスト
 `patterns/contracts/tests/unit/test_contract_drift.py` が検知する。
@@ -168,7 +169,7 @@ RAG・SSE・Deep Research が個別の応用レイヤであるのに対し、**�
 ## 実行
 
 ```bash
-mise run patterns:setup            # 3レーン同期（uv が 3.13/3.14 を自動解決）
+mise run patterns:setup            # 3レーン同期（uv が各レーンの 3.14/3.15 を自動解決）
 mise run patterns:check            # lint + format + typecheck + test（オフライン）
 mise run patterns:audit            # レーン毎 pip-audit
 mise run patterns:test:integration # 要ローカル Ollama（RUN_INTEGRATION_PATTERNS=1）
