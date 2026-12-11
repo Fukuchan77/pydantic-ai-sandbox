@@ -43,6 +43,14 @@ what passes.
 If you add a new check, wire it into the `mise` task that gates `check`, not as
 a parallel step bolted only onto CI (or only onto a pre-commit hook).
 
+## Why prerelease CPython is verified here, not in the learning repos
+
+This repository is the verification class (hub `docs/dependency-policy.md` §9.8): newer
+interpreters (3.15 beta, 3.16 alpha once uv offers it) are tried with
+`scripts/verify-python-prerelease.sh` and the informational `python-prerelease-lane.yml`, and the
+dated results live in `docs/python-prerelease/`. The lane has no cron on purpose:
+`test_ci_usage_policy.py` keeps scheduled workflows for security scans only.
+
 ## Why `patterns/` is split into 8 independent lanes instead of one workspace
 
 This is not an organizational preference — it is a hard constraint. Every lane

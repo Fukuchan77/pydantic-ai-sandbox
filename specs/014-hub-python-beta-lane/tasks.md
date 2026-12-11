@@ -135,3 +135,23 @@ _Traces:_ REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-008, REQ-011, REQ-012
 
 - intake を canonical status table、CPython 3.15 blocker table、monthly refresh checklist、beta-trial ledger に正規化した。
 - hub `3646b47` の Python 3.14 実測は required `api:check` が失敗したため、§8.1 は未充足、H3 は正しく `proposed` のまま保持した。
+
+---
+
+## 6. Python 先行版レーン（Requirement 6、2026-12-11）
+
+_Boundary:_ `scripts/verify-python-prerelease.sh`, `.github/workflows/python-prerelease-lane.yml`, `docs/python-prerelease/`
+_Depends:_ 5.2
+_Requirements:_ 6.1, 6.2, 6.3, 6.4
+_Traces:_ REQ-022, REQ-023, REQ-024, REQ-025
+
+- [x] 6.1 検証スクリプトと情報用ワークフローを追加する
+  _Boundary:_ `scripts/verify-python-prerelease.sh`, `.github/workflows/python-prerelease-lane.yml`
+  _Depends:_ none
+  _Requirements:_ 6.1, 6.2
+  _Traces:_ REQ-022, REQ-023
+- [x] 6.2 CPython 3.15.0b4 で全 lane を実行し、3.16 alpha が uv で用意できない事実とあわせて日付付き記録を残す
+  _Boundary:_ `docs/python-prerelease/`
+  _Depends:_ 6.1
+  _Requirements:_ 6.3, 6.4
+  _Traces:_ REQ-024, REQ-025

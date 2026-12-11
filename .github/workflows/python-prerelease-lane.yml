@@ -1,0 +1,45 @@
+# Python prerelease lane: informational only, it never blocks a merge (spec 014 Requirement 6).
+# This repository is the verification lane for CPython newer than the hub's (3.15 beta, 3.16 alpha
+# once uv can install it); the learning repos and the hub keep stable interpreters.
+#
+# Run it by hand (workflow_dispatch) or by touching the lane files in a PR. It is deliberately not
+# scheduled: tests/unit/test_ci_usage_policy.py keeps the daily/weekly crons for security scans only.
+name: python-prerelease-lane
+
+on:
+  pull_request:
+    paths:
+      - scripts/verify-python-prerelease.sh
+      - .github/workflows/python-prerelease-lane.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-python:
+    name: verify-python-${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # A red lane is a finding to record in docs/python-prerelease/, not a failed merge gate.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.15", "3.16"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+
+      # Every lane gets its own throw-away environment, so the lane's own .python-version is never used.
+      - name: Run every lane on CPython ${{ matrix.python }}
+        run: bash scripts/verify-python-prerelease.sh --python "${{ matrix.python }}" | tee "$GITHUB_STEP_SUMMARY"

@@ -92,6 +92,22 @@ SHALL be tried in the root or a `patterns/` lane before the hub adopts them.
 5.3 [U] BeeAI Framework と LlamaIndex のレーン（`patterns/frameworks/{beeai,llamaindex}`）は比較用として凍結したままにし、
 本 Requirement で拡張しない（README の方針）。
 
+### Requirement 6: Python 先行版（3.15 beta・3.16 alpha）の検証レーン
+
+2026-12-11 の決定（ハブ `docs/dependency-policy.md` §9.8）。Node 27 alpha と同じ構成にする: 先行版の検証は検証区分の本リポジトリに集約し、
+本番区分（ハブ・`secure-dev-roadmap`）と学習区分は stable の Python のままにする。
+
+6.1 [U] The sandbox SHALL provide `scripts/verify-python-prerelease.sh --python 3.15|3.16`: 各 lane（ルートと `patterns/` の全 lane）を、
+lane ごとの使い捨て環境で `uv sync --all-groups --locked`・ruff・pyright・pytest の順に実行し、lane ごとの 1 行の Markdown 表を出す。
+lane の `.python-version` は書き換えない。インタプリタを uv が用意できない場合（例: 3.16 alpha）は、その旨を出して正常終了する。
+6.2 [U] `.github/workflows/python-prerelease-lane.yml` SHALL run the script for each prerelease series with `continue-on-error: true`
+（合否を決めない）。トリガーは `workflow_dispatch` と、スクリプトとワークフローを変える PR だけにする（スケジュールは
+`test_ci_usage_policy.py` が security 専用に保つ）。
+6.3 [E] WHEN the lane is run（手動、または新しい CPython の beta / rc / alpha の公開後）, the sandbox SHALL record the result, including failures and
+"uv が用意できない" の事実, as a dated file in `docs/python-prerelease/`（CPython の版、lane ごとの結果、失敗の原因と阻害要因の所在）。
+6.4 [U] 先行版を採用するかどうかは、ハブと各リポジトリが決める。本リポジトリは証拠を記録するところまでとし、R3 の 3.15 阻害要因表と矛盾する場合は
+表を更新する。
+
 ## Out of Scope
 
 - ハブのリポジトリへの直接の変更（ハブ側はハブ spec `009` が扱う）
