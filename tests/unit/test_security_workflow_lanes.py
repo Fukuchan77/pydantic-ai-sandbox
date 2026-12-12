@@ -28,6 +28,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SECURITY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "security.yml"
+CODEQL_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "codeql.yml"
 DEPENDABOT_CONFIG = REPO_ROOT / ".github" / "dependabot.yml"
 PATTERNS_DIR = REPO_ROOT / "patterns"
 
@@ -186,3 +187,23 @@ def test_security_yml_pull_request_write_is_scoped_to_gitleaks() -> None:
     assert gitleaks_permissions.get("contents") == "read", (
         "job-level permissions replace the workflow block, so gitleaks must keep contents: read"
     )
+
+
+def test_codeql_yml_scopes_security_events_write_to_each_analyze_job() -> None:
+    """``security-events: write`` lives on the analyze jobs, not at workflow level.
+
+    A workflow-level write scope silently extends to any job added later
+    (zizmor ``excessive-permissions``). Job-level blocks replace the workflow
+    block, so each job must also restate ``contents: read`` and ``actions: read``.
+    """
+    data = _load_yaml(CODEQL_WORKFLOW)
+    assert _write_scopes(data.get("permissions")) == frozenset(), (
+        "codeql.yml must not grant a write scope at the workflow level"
+    )
+    jobs = cast("dict[str, Any]", data["jobs"])
+    assert jobs, "codeql.yml defines no jobs"
+    for name, job in jobs.items():
+        perms = cast("dict[str, Any]", cast("dict[str, Any]", job).get("permissions") or {})
+        assert perms.get("security-events") == "write", f"{name}: missing security-events: write"
+        assert perms.get("contents") == "read", f"{name}: missing contents: read"
+        assert perms.get("actions") == "read", f"{name}: missing actions: read"
