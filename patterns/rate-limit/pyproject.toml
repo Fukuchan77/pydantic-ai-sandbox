@@ -94,6 +94,9 @@ venv = ".venv"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+# pytest-asyncio 1.5 warns (DeprecationWarning -> error below) unless the fixture
+# loop scope is explicit; "function" is the current behaviour, so no test changes.
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
 # Plan §4 step 3: deprecation warnings are hard errors with NO ignore entries.
