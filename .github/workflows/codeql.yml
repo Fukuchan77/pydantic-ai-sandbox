@@ -36,16 +36,20 @@ concurrency:
   group: codeql-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Workflow level stays read-only; each analyze job restates what it needs
+# (job-level permissions replace this block, they do not merge with it).
 permissions:
   contents: read
-  security-events: write  # required to upload the SARIF results
-  actions: read           # lets codeql-action read workflow run details
 
 jobs:
   analyze:
     name: CodeQL analyze (python)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write  # required to upload the SARIF results
+      actions: read           # lets codeql-action read workflow run details
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -71,6 +75,10 @@ jobs:
     name: CodeQL analyze (actions)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write  # required to upload the SARIF results
+      actions: read           # lets codeql-action read workflow run details
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
