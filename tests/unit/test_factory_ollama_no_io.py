@@ -1,6 +1,6 @@
-"""Unit test for the no-I/O guarantee of ``_build_ollama`` (Task 4.2).
+"""Unit test for the no-I/O guarantee of ``_build_ollama``.
 
-Locks Req 2.6 (plan.md §2.2 境界規則): ``get_model("ollama")`` MUST NOT
+Locks: ``get_model("ollama")`` MUST NOT
 perform any HTTP work during construction. Real connection attempts are
 deferred to the first ``agent.run(...)`` call so a misconfigured Ollama
 host (or no Ollama at all in CI) cannot break process startup.
@@ -88,7 +88,7 @@ def test_get_model_ollama_does_not_touch_network(
     # profile that sets ``supports_json_schema_output: True``, which the
     # JSON-schema (NativeOutput) path in ``build_chat_agent`` keys off.
     # ``OpenAIChatModel`` (the previous implementation) ships a profile
-    # whose default has the flag off, so the integration lane (T11.1)
+    # whose default has the flag off, so the integration lane
     # would silently fall back to tool-mode structured output and fail
     # for ``granite4.1:8b``. ``OllamaModel`` *is* a subclass of
     # ``OpenAIChatModel``, so an ``isinstance`` check rather than ``type

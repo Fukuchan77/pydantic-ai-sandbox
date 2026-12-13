@@ -1,11 +1,11 @@
-"""In-memory session store for the HITL stop/approve/resume harness (Task 5.2).
+"""In-memory session store for the HITL stop/approve/resume harness.
 
 Holds the state a stop/resume boundary needs to survive an HTTP round-trip:
 the accumulated ``message_history`` and ``usage`` for a session, keyed by a
-server-generated id, plus (spec 013 R1/R2) the consumption state machine
+server-generated id, plus the consumption state machine
 that makes a session claimable exactly once per pending round and
 permanently unresumable once terminated. Persistence remains out of scope for
-this MVP lane (plan.md SessionStore); memory is bounded by a TTL and a
+this MVP lane; memory is bounded by a TTL and a
 max-entries cap (security review 2026-12-10, finding "SessionStore unbounded").
 """
 
@@ -37,15 +37,15 @@ SessionState = Literal["pending", "in_flight", "consumed"]
 
 
 def new_session_id() -> str:
-    """Generate a fresh session id (spec 013 R1.1).
+    """Generate a fresh session id.
 
     The single point of id generation, backed by ``uuid.uuid4()`` (CPython's
     ``os.urandom``-seeded CSPRNG) -- centralized so it is the one place
-    audited for randomness, rather than inlined at each call site (research.md AD-1).
+    audited for randomness, rather than inlined at each call site.
 
     Returns:
         A random UUID4 string, unrelated to any other id this process has
-        generated (R1.3).
+        generated.
     """
     return str(uuid4())
 
@@ -54,7 +54,7 @@ class UnknownSessionError(Exception):
     """A session id could not be claimed: unknown, in_flight, or consumed.
 
     Deliberately carries no detail distinguishing which of those three
-    cases occurred (existence secrecy, spec 013 R1.2) -- the HTTP boundary
+    cases occurred (existence secrecy) -- the HTTP boundary
     maps this to a single fixed 404 body regardless of cause.
     """
 
@@ -77,18 +77,18 @@ class SessionRecord:
             fed back into the next ``agent.run(message_history=...)`` call.
         usage: The usage accumulated so far, fed back via
             ``agent.run(usage=...)`` so budgets are enforced across the
-            stop/resume boundary rather than per-request (plan.md AD-4).
+            stop/resume boundary rather than per-request.
         state: Where this session sits in the consumption state machine
-            (spec 013 R2, research.md AD-2): ``pending`` -- awaiting a
+: ``pending`` -- awaiting a
             claim; ``in_flight`` -- claimed, a resume is running against it;
             ``consumed`` -- terminated, never claimable again.
         pending_call_ids: The ``tool_call_id`` set a caller's decisions must
-            be a subset of to resume this session (R2.3). Replaced wholesale
+            be a subset of to resume this session. Replaced wholesale
             on each re-defer by :meth:`SessionStore.settle_pending`, so a
-            stale id from a prior round is never valid (R2.2).
+            stale id from a prior round is never valid.
         requester: The authenticated subject that started the run via
             ``/run``. ``/resume`` refuses an approver equal to this subject
-            (requester/approver separation, spec 013 R10). ``None`` means
+ (requester/approver separation). ``None`` means
             "unknown" and is treated as unapprovable by the HTTP boundary
             (fail closed).
         tainted: The sticky X-9b taint flag at the stop point, restored into
@@ -107,13 +107,13 @@ class SessionRecord:
 
 
 class SessionStore:
-    """In-memory, process-local session state (plan.md SessionStore, R8.4).
+    """In-memory, process-local session state.
 
     Bounded: every record expires ``ttl_seconds`` after its last write, and
     when ``max_sessions`` is reached the least-recently-written record that
-    is not ``in_flight`` is evicted to admit a new one (spec 013 R11). Consumed sessions are deleted,
+    is not ``in_flight`` is evicted to admit a new one. Consumed sessions are deleted,
     not retained -- a deleted id is indistinguishable from an unknown one, so
-    existence secrecy (R1.2) is unchanged. Under a flood, eviction can drop
+    existence secrecy is unchanged. Under a flood, eviction can drop
     a legitimate pending session; rate-limit ``/run`` upstream
     (``patterns/rate-limit``). Not durable and not shared across processes. A Durable Execution backend (Temporal /
     DBOS / Prefect, per the README's Durable Execution note) is the natural
@@ -199,7 +199,7 @@ class SessionStore:
             tainted: The run's sticky taint flag at this stop point.
 
         Returns:
-            A freshly generated session id (R1.1, R1.3).
+            A freshly generated session id.
 
         Raises:
             SessionCapacityError: If the store is full of ``in_flight`` records.
@@ -229,7 +229,7 @@ class SessionStore:
 
         Raises:
             KeyError: If ``session_id`` is unknown, expired, or consumed.
-                Callers at the HTTP boundary (``app.py``) map this to a 404 (R8.5).
+                Callers at the HTTP boundary (``app.py``) map this to a 404.
         """
         self._purge_expired()
         return self._records[session_id]
@@ -238,9 +238,9 @@ class SessionStore:
         """Claim a ``pending`` session, synchronously moving it to ``in_flight``.
 
         The transition happens before returning, with no ``await`` in
-        between -- the caller (the HTTP boundary, Task 2) does not need any
+        between -- the caller (the HTTP boundary) does not need any
         additional locking to make a second concurrent claim on the same
-        session lose (research.md AD-2, plan.md H-1).
+        session lose.
 
         Args:
             session_id: The id to claim.
@@ -251,7 +251,7 @@ class SessionStore:
         Raises:
             UnknownSessionError: If ``session_id`` is unknown, already
                 ``in_flight``, or ``consumed`` -- all three raise the same
-                exception with no distinguishing detail (R1.2, R2.1).
+                exception with no distinguishing detail.
         """
         self._purge_expired()
         record = self._records.get(session_id)
@@ -274,7 +274,7 @@ class SessionStore:
 
         Replaces the stored history, usage, and ``pending_call_ids``
         wholesale -- the previous round's tool call ids are no longer part
-        of the pending set once this returns (R2.2).
+        of the pending set once this returns.
 
         ``requester`` is passed in explicitly (the harness read it from the
         record it resumed) rather than read back from the store: if the
@@ -324,8 +324,7 @@ class SessionStore:
         """Return an ``in_flight`` session to ``pending`` without altering its pending set.
 
         Used on the 409 (pending-set-violation) path: no tool has run, so
-        the session must stay resumable exactly as it was before the claim
-        (R2.3).
+        the session must stay resumable exactly as it was before the claim.
 
         If the record expired meanwhile this is a no-op.
 

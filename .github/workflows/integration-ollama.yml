@@ -1,4 +1,3 @@
-# Spec Req 3.5, 6.2, 10.3 / Plan §4.3 R-7 / tasks.md T12.3 — trigger surface
 # since narrowed to manual-only (CI optimization: Actions usage-limit control).
 #
 # This is the ONLY lane that exercises tests/integration/test_ollama_chat_e2e.py
@@ -7,7 +6,7 @@
 #
 # Trigger surface: `workflow_dispatch` ONLY. Live 8B inference is slow and was
 # consuming the GitHub Actions usage budget, so the earlier push/cron/PR-paths
-# surface (Plan R-7) is retired. Per-PR and post-merge quality stays
+# surface is retired. Per-PR and post-merge quality stays
 # deterministic and fast via ci.yml (unit suite + `agent.override(TestModel())`).
 # Operational rule: dispatch this lane manually from the Actions tab before/
 # after merging changes to the provider surface (src/pydantic_ai_sandbox/llm,
@@ -132,7 +131,7 @@ jobs:
 
       # ----------------------------------------------------------------------
       # The actual contract under test: tests/integration/test_ollama_chat_e2e.py
-      # is gated by RUN_INTEGRATION_OLLAMA=1 (Spec Req 10.3 / T11.1). The mise
+      # is gated by RUN_INTEGRATION_OLLAMA=1. The mise
       # task `test:integration` already sets that env var; we set the
       # provider-side env vars at workflow level (see top of file).
       # ----------------------------------------------------------------------

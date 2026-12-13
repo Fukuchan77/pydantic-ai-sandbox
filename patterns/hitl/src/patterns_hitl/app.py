@@ -1,61 +1,60 @@
-"""FastAPI app-factory for the HITL stop/approve/resume harness (Task 6.2).
+"""FastAPI app-factory for the HITL stop/approve/resume harness.
 
-``create_app`` is the DI seam (plan.md HitlApp, mirroring the sse lane's
+``create_app`` is the DI seam
 ``create_app(*, event_source, tracer_provider=None)``): callers inject an
 already-built ``Agent`` and, optionally, a ``SessionStore`` -- the harness
 is assembled internally from that pair, so unit tests drive the full
-``/run`` -> ``/resume`` round trip with zero real provider I/O (R8.6,
-R10.4) and the gated live-Ollama lane (Task 8) reuses the exact same
+``/run`` -> ``/resume`` round trip with zero real provider I/O
+and the gated live-Ollama lane reuses the exact same
 factory with a real model.
 
 Two endpoints:
 
 * ``POST /run`` starts a fresh agent run from a prompt and returns either
   a completed ``SupportOutput`` or a ``pending_approval`` payload naming
-  the session and the tool calls awaiting a decision (R8.1, R8.2).
+  the session and the tool calls awaiting a decision.
 * ``POST /resume`` maps each caller ``Decision`` to pydantic-ai's own
   ``ToolApproved``/``ToolDenied`` and resumes the named session, returning
   the same two-shape response -- a further approval-gated tool call
   re-defers rather than looping in-process, since the approver lives
-  outside this process (R8.3, R6.1). An unknown ``session_id`` is a
-  ``404`` (R8.5); it is never conflated with a validation error.
+  outside this process. An unknown ``session_id`` is a
+  ``404``; it is never conflated with a validation error.
 
 Observability is opt-in per app instance via ``instrument`` -- the
 lifespan calls :func:`patterns_hitl.observability.enable_observability`
 fail-soft when set, so a broken Logfire/OTel install never blocks startup
-(R9.1); unit tests other than ``test_observability.py`` pass
+; unit tests other than ``test_observability.py`` pass
 ``instrument=False`` to skip the bootstrap entirely.
 
-Spec 013 (R1.2, R2) extends both handlers with the consumption state
-machine's HTTP mapping (research.md AD-2):
+Both handlers map the consumption state machine to HTTP:
 
 * An unknown, in-flight, or already-consumed ``session_id`` is a fixed,
   content-free ``404`` -- it never echoes the id or distinguishes *why*
-  the claim failed (existence secrecy, R1.2).
+  the claim failed (existence secrecy).
 * A ``/resume`` decision naming a ``tool_call_id`` the session did not
   actually defer is a ``409``, checked synchronously between ``claim()``
   and the ``await`` into the harness so no tool executes and the whole
-  decision set is rejected together, not just the offending key (R2.3).
+  decision set is rejected together, not just the offending key.
 * A budget overrun (``HitlBudgetExceededError``, raised by both
   ``harness.start()`` and ``harness.resume()``) is a ``429`` on either
   route; ``/run`` never persisted a session to begin with, and
   ``/resume``'s session is already consumed by the harness before this
-  is raised (R2.4).
+  is raised.
 
-Spec 013 R3 adds one :func:`patterns_hitl.audit.build_audit_event` call
+The handlers make one :func:`patterns_hitl.audit.build_audit_event` call
 per decision on ``/resume``, before the ``await`` into the harness --
 emission runs through :func:`patterns_hitl.audit.emit_audit_event`'s
 fail-soft boundary, so a broken ``audit_emitter`` (the default
 ``LogfireAuditEmitter`` or a caller-supplied one) never blocks or fails
-the resume it is only observing (R3.4).
+the resume it is only observing.
 
-Spec 013 R10 (requester/approver separation, security review 2026-12-10):
+Requester/approver separation (security review 2026-12-10):
 ``create_app`` requires an injected :data:`~patterns_hitl.auth.Authenticator`.
 ``/run`` records the authenticated requester on the session; ``/resume``
 demands a principal with the approver role who is *not* that requester
 (``403`` otherwise -- the session is released, not consumed, so the real
-approver can still decide). Spec 013 R12 bounds ``prompt`` and a denial
-``message``, and R11's bounded ``SessionStore`` is sized from
+approver can still decide). ``prompt`` and a denial ``message`` are
+bounded, and the bounded ``SessionStore`` is sized from
 :class:`~patterns_hitl.settings.HitlSettings`.
 """
 
@@ -92,7 +91,7 @@ if TYPE_CHECKING:
 
 __all__ = ["create_app"]
 
-# Fixed, content-free bodies (spec 013 R1.2): none of these echo a session
+# Fixed, content-free bodies: none of these echo a session
 # id, a tool_call_id, or *why* a claim/check failed.
 _UNKNOWN_SESSION_DETAIL = "session not found"
 _PENDING_SET_VIOLATION_DETAIL = "decision does not match a pending tool call for this session"
@@ -107,7 +106,7 @@ MAX_DECISION_MESSAGE_CHARS = 1024
 class RunRequest(BaseModel):
     """Request body for ``POST /run``.
 
-    ``extra="forbid"`` (spec 013 R4.1, R4.3): no ``message_history``,
+    ``extra="forbid"``: no ``message_history``,
     ``usage``, or ``model`` field is defined here, and any unknown field
     on the wire is a ``422`` rather than a silently-dropped extra key.
     """
@@ -158,7 +157,7 @@ class Decision(BaseModel):
                 or ``approved=False`` carries ``override_args`` -- either
                 combination signals a caller mistake rather than a valid
                 decision, so it is rejected as a ``422`` rather than
-                silently ignored (plan.md Error Handling & Edge Cases).
+                silently ignored.
         """
         if self.approved and self.message is not None:
             msg = "message is only valid when approved is False"
@@ -172,14 +171,14 @@ class Decision(BaseModel):
 class ResumeRequest(BaseModel):
     """Request body for ``POST /resume``.
 
-    ``extra="forbid"`` (spec 013 R4.1, R4.3): no ``message_history``,
+    ``extra="forbid"``: no ``message_history``,
     ``usage``, or ``model`` field is defined here -- the resumed run's
     history and accumulated usage come exclusively from the server-side
-    ``SessionStore`` (R4.2), never from the request body -- and any
+    ``SessionStore``, never from the request body -- and any
     unknown field on the wire is a ``422`` rather than a silently-dropped
     extra key.
 
-    ``decisions`` requires at least one entry (spec 013 R2.3): a request
+    ``decisions`` requires at least one entry: a request
     that resolves nothing has no valid outcome -- pydantic-ai itself
     raises ``UserError`` when a deferred run is resumed with no results
     for its pending calls -- so this is rejected at the schema boundary
@@ -217,7 +216,7 @@ def _to_deferred_result(decision: Decision) -> ToolApproved | ToolDenied:
 async def _handle_run(
     harness: HitlHarness, body: RunRequest, principal: Principal, *, max_prompt_chars: int
 ) -> CompletedResponse | PendingResponse:
-    """Start a fresh agent run from ``body.prompt`` (R8.1, R8.2, spec 013 R2.4, R10, R12)."""
+    """Start a fresh agent run from ``body.prompt``."""
     if len(body.prompt) > max_prompt_chars:
         raise HTTPException(status_code=422, detail=_PROMPT_TOO_LONG_DETAIL)
     try:
@@ -237,8 +236,7 @@ def _tool_names_by_call_id(history: list[ModelMessage], call_ids: Iterable[str])
     The last ``ModelResponse`` before a stop point carries the
     ``ToolCallPart``(s) a decision resolves; the store persists that full
     history but not a separate tool-name index, so this rebuilds the
-    mapping on demand rather than widening ``SessionRecord``'s contract
-    (spec 013 R3.1).
+    mapping on demand rather than widening ``SessionRecord``'s contract.
     """
     wanted = set(call_ids)
     names: dict[str, str] = {}
@@ -256,18 +254,17 @@ async def _handle_resume(
     body: ResumeRequest,
     principal: Principal,
 ) -> CompletedResponse | PendingResponse:
-    """Resume ``body.session_id`` with the caller's decisions (R8.3, R8.5, spec 013 R1.2/R2/R3).
+    """Resume ``body.session_id`` with the caller's decisions.
 
     The pending-set check (``409``) runs synchronously between ``claim()``
     and the ``await`` into the harness, so a concurrent claim on the same
-    session can never observe a half-applied decision set (research.md
-    AD-2, spec 013 R2.3). One audit event is emitted per decision -- at
+    session can never observe a half-applied decision set (One audit event is emitted per decision -- at
     the point the decisions are about to be applied -- before that
     ``await``, so the audit trail records what was decided independently
     of whether the resumed run then completes, re-defers, or overruns its
-    budget (spec 013 R3.1).
+    budget.
 
-    Authorization (spec 013 R10) runs first: a non-approver is refused before
+    Authorization runs first: a non-approver is refused before
     the claim, so it can neither burn a session nor probe its existence, and
     a requester resuming their own run is refused after the claim but
     *released*, so the legitimate approver can still decide. A record with no
@@ -332,23 +329,23 @@ def create_app(  # DI seam: every collaborator is injectable
             ``FunctionModel``/``TestModel``-backed agent for zero-I/O
             coverage of the full ``/run`` -> ``/resume`` round trip.
         authenticate: Resolves a request to a verified
-            :class:`~patterns_hitl.auth.Principal` or raises ``401``
-            (spec 013 R10). Required: there is no unauthenticated default.
+            :class:`~patterns_hitl.auth.Principal` or raises ``401``.
+Required: there is no unauthenticated default.
         store: Where stopped runs' history and usage are carried across
             the stop/resume boundary; a fresh :class:`SessionStore` sized
             from ``settings`` is created when omitted.
         usage_limits: The budget enforced on every run this app drives;
             overridable so tests can inject a tight budget to make the
-            ``429`` overrun path (spec 013 R2.4) deterministic.
+            ``429`` overrun path deterministic.
         instrument: When ``True``, the lifespan calls
             :func:`patterns_hitl.observability.enable_observability`
-            fail-soft on startup (R9.1). Tests other than
+            fail-soft on startup. Tests other than
             ``test_observability.py`` pass ``False`` to skip it.
         audit_emitter: Where ``/resume`` sends one approval-decision audit
-            event per decision (spec 013 R3); a fresh
+            event per decision; a fresh
             :class:`~patterns_hitl.audit.LogfireAuditEmitter` is created
             when omitted. Tests inject an in-memory emitter to assert on
-            emitted events with zero real exporter I/O (R3.5).
+            emitted events with zero real exporter I/O.
         deps_factory: Builds each run's :class:`HitlDeps` (customer directory
             for the X-9a allow-list / X-9b taint). Required, like
             ``authenticate``: passing ``HitlDeps`` (an empty directory) is

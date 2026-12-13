@@ -1,4 +1,4 @@
-"""Orchestrator-workers unit tests (Spec 005 Req 3 / 4.3)."""
+"""Orchestrator-workers unit tests."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ async def test_orchestrator_runs_all_workers_in_plan_order() -> None:
 
 
 async def test_orchestrator_caps_workers_and_flags_truncation() -> None:
-    # Req 3.2: the planner emitted 4 subtasks but only max_workers run;
+    # The planner emitted 4 subtasks but only max_workers run;
     # the full plan is preserved and the cap is discernible via `truncated`.
     model = scripted_model(plan_payload=_plan("a", "b", "c", "d"), text="out")
     result = await run_orchestrator("big task", model=model, max_workers=2)

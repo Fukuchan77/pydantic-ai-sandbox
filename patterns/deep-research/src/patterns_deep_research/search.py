@@ -1,8 +1,8 @@
-"""Search provider DI seam for the Deep Research lane (Spec 009 Req 4.2).
+"""Search provider DI seam for the Deep Research lane.
 
 The lane src never reaches the web directly: a sub-researcher issues a
 ``SearchQuery`` to an injected ``SearchProvider``, the only door to the outside
-world. This keeps the orchestration framework- and provider-agnostic (NFR-3) and
+world. This keeps the orchestration framework- and provider-agnostic and
 the whole unit suite hermetic — tests inject a deterministic in-memory fake
 (``tests/support/fake_search.py``), never a network client.
 
@@ -32,7 +32,7 @@ class SearchProvider(Protocol):
 
     Any object with a matching ``search`` coroutine satisfies it — the offline
     fake, a live web client, or a retriever over a local corpus. ``top_k`` bounds
-    the result volume per call (an unbounded-consumption guard, Req 7).
+    the result volume per call (an unbounded-consumption guard).
     """
 
     async def search(self, query: SearchQuery, *, top_k: int) -> list[SearchResult]:

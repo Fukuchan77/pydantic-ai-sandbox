@@ -2,20 +2,20 @@
 
 beeai-framework ships no official mock (upstream issue #750); its own test
 suite subclasses ``ChatModel`` directly (e.g. ``ReverseWordsDummyModel``),
-so these fakes follow the same approach (research.md R-4). They implement
+so these fakes follow the same approach. They implement
 the abstract surface of beeai-framework 0.1.39 — ``_create``,
 ``_create_stream``, ``_create_structure``, ``model_id``, ``provider_id``.
 Because that surface is internal, the lane pins beeai-framework EXACT
-(``==``) and the smoke test guards drift (plan §8 R-1).
+(``==``) and the smoke test guards drift.
 
 This module carries two generations of fakes, mirroring the pydantic-ai
-lane's ``model_fakes.py`` (Spec 006-2a Req 7.1/7.2):
+lane's ``model_fakes.py`` (-2a):
 
-* ``ScriptedChatModel`` (Spec 005 Req 4.1) — schema-dispatched single-shot
+* ``ScriptedChatModel`` — schema-dispatched single-shot
   responses for routing / orchestrator-workers. ``_create_structure`` keys
   off the requested schema's fields: a ``route`` field gets ``route_payload``,
   a ``subtasks`` field gets ``plan_payload``; plain chat gets ``text``.
-* the Spec 006-2a turn-sequenced family — three deterministic models plus an
+* the turn-sequenced family — three deterministic models plus an
   in-memory tool stub that drive the new patterns' multi-call loops with no
   network I/O. Unlike the pydantic-ai lane (which counts ``ToolReturnPart``
   entries in history), beeai exposes no such history at the model boundary, so
@@ -203,7 +203,7 @@ class TurnSequencedChatModel(_BaseScriptedChatModel):
 
     Each ``create`` call advances an internal cursor and returns the next turn,
     so the same script replays identically across a manual loop or a Workflow
-    (Spec 006-2a Req 7.2). A :class:`ToolTurn` emits an ``AssistantMessage``
+ (-2a). A :class:`ToolTurn` emits an ``AssistantMessage``
     carrying a ``MessageToolCallContent``; a :class:`FinalTurn` emits plain text.
 
     Raises:
@@ -242,7 +242,7 @@ class VotingChatModel(_BaseScriptedChatModel):
     supply a split vote (e.g. ``["a", "a", "b"]`` → 2:1). Outputs are served in
     call order, so the i-th branch to reach the model receives
     ``branch_outputs[i]``; mapping that call order back onto branch indices is
-    the consumer's responsibility (Task 6.2, Spec 006-2a Req 4.3 offline seam).
+    the consumer's responsibility (-2a offline seam).
 
     Raises:
         AssertionError: When called more times than outputs were scripted.
@@ -275,9 +275,8 @@ class VerdictSequencedChatModel(_BaseScriptedChatModel):
     ``create``) with an evaluator (structured verdict via ``create_structure``).
     A fixed payload can only reproduce ``all-revise → max_iterations``; the two
     cursors replay a ``revise → … → pass`` transition so the ``passed`` stop
-    path and feedback reflection are both reachable offline (Spec 006-2a
-    Req 5.3/5.4). Dispatch is by method, not output schema shape, so it is
-    robust to the evaluator schema settling in Task 7.
+    path and feedback reflection are both reachable offline. Dispatch is by method, not output schema shape, so it is
+    robust to the evaluator schema settling in.
 
     Raises:
         AssertionError: When more verdicts are requested than scripted.

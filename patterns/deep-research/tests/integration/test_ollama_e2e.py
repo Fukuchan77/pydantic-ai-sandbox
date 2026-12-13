@@ -1,4 +1,4 @@
-"""Gated Ollama integration test for the Deep Research lane (Spec 009 Req 8.3, 9).
+"""Gated Ollama integration test for the Deep Research lane.
 
 Skipped unless ``RUN_INTEGRATION_PATTERNS=1``. The single end-to-end test drives
 the full ``run_deep_research`` pipeline against a *real* Ollama model, with the
@@ -86,4 +86,4 @@ async def test_deep_research_against_live_ollama() -> None:
     assert report.findings, "the live run must produce at least one finding"
     assert report.citations, "the report must be grounded in at least one citation"
     # Instrumentation produced gen_ai.* spans across the pipeline (attributes not asserted).
-    assert exporter.get_finished_spans(), "instrumented run must produce >=1 span (Req 9)"
+    assert exporter.get_finished_spans(), "instrumented run must produce >=1 span"

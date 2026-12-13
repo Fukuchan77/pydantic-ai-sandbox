@@ -1,4 +1,4 @@
-"""Scripted ``CustomLLM`` fake for the RAG lane's offline unit suite (Req 6.3).
+"""Scripted ``CustomLLM`` fake for the RAG lane's offline unit suite.
 
 ``run_rag`` asks its LLM for a structured ``RagAnswer`` via
 ``LLM.astructured_predict``; for a non-function-calling model that flows through the

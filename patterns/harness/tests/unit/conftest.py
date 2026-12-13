@@ -1,4 +1,4 @@
-"""Hermetic-guard fixture for the harness unit suite (NFR-2).
+"""Hermetic-guard fixture for the harness unit suite.
 
 Every unit test runs deterministically without network access. The autouse
 ``block_network`` fixture turns any accidental internet socket connect or DNS

@@ -1,13 +1,13 @@
 """Pydantic schemas for the ``/chat`` request/response wire contract.
 
-plan.md §2.6 fixes the shape:
+the design:
 
 * ``ChatRequest.message`` carries the user's natural-language prompt and
   is constrained to at least one character so the FastAPI 422 path
-  (Req 3.6) catches empty bodies without reaching the agent.
+ catches empty bodies without reaching the agent.
 * ``ChatResponse.answer`` carries the free-form textual answer, and
   ``ChatResponse.sources`` carries the structured "at least one
-  structured field" required by Req 3.2. Defaulting ``sources`` to an
+  structured field" required. Defaulting ``sources`` to an
   empty list lets a model legitimately return no citations without
   needing to thread a ``None`` through ``output_type`` validation, which
   Pydantic AI V2's structured-output coercion treats as a hard schema
@@ -41,7 +41,7 @@ class ChatRequest(BaseModel):
     Attributes:
         message: User-supplied natural-language prompt. Constrained to
             ``min_length=1`` so the FastAPI request validator returns
-            422 (Req 3.6) for empty strings before the agent runs, and
+            422 for empty strings before the agent runs, and
             to ``max_length=_MESSAGE_MAX_LENGTH`` (8192 chars) so
             unbounded bodies cannot amplify into provider-side token
             burn or memory pressure — abuse fails fast at the FastAPI
@@ -61,7 +61,7 @@ class ChatResponse(BaseModel):
 
     Attributes:
         answer: Free-form textual answer produced by the agent.
-        sources: Structured citation list (Req 3.2 "at least one
+        sources: Structured citation list ("at least one
             structured field beyond a free-text answer"). Defaults to an
             empty list so a no-citation reply remains schema-valid; the
             ``search_kb`` tool stub is responsible for populating

@@ -1,35 +1,35 @@
-"""``POST /chat`` route (plan.md §2.7 / §3.1 / Req 3.1-3.6).
+"""``POST /chat`` route.
 
 Wires the FastAPI request layer to :class:`build_chat_agent`'s output:
 
 1. The request body is validated against :class:`ChatRequest` by FastAPI's
    default Pydantic v2 integration. Bodies that miss ``message``, supply
    the wrong type, or violate ``min_length=1`` raise the framework's
-   built-in 422 path (Req 3.6) without ever reaching the handler.
+   built-in 422 path without ever reaching the handler.
 2. Inside the handler, ``await agent.run(req.message, usage_limits=...)``
    invokes the Pydantic AI V2 agent in async mode, under a request timeout
    and the ``chat_usage_*`` caps from :class:`Settings` (OWASP Agentic AI
    "unbounded consumption" — a runaway tool loop or a hung provider call
    previously had no request/token cap and no timeout at all).
    ``result.output`` is the validated :class:`ChatResponse` (V1's
-   ``result.data`` is intentionally unsupported — research.md R-1 records
+   ``result.data`` is intentionally unsupported — the original research records
    the migration).
 3. Output validation is delegated to Pydantic AI: when the model emits a
    structurally invalid payload, the framework raises
    :class:`pydantic_ai.exceptions.UnexpectedModelBehavior` after exhausting
    its retry budget. The handler does *not* catch that exception, so it
-   propagates to FastAPI's default 500 handler (Req 3.4) — the spec text
+   propagates to FastAPI's default 500 handler — the spec text
    explicitly cedes exception handling to the framework default there. A
    timeout (504) and a usage-limit overrun (429) *are* caught, since those
    are resource guardrails this route owns, not a model-output-shape
-   concern research.md R-1 ceded.
+   concern the original research ceded.
 4. ``result.output.sources`` is re-grounded against what ``search_kb``
    actually returned this run before the response is built — the model is
    free to invent citation ids in a structured-output field just as easily
    as in prose, and nothing upstream of this handler checks that (see
    :func:`_grounded_sources`).
 
-Boundary rules from plan.md §2.7:
+Boundary rules from its module contract:
 
 * the handler has no model-specific knowledge — provider selection lives
   in :mod:`pydantic_ai_sandbox.llm.factory`, agent shape lives in
@@ -135,7 +135,7 @@ async def post_chat(
         returned (see :func:`_grounded_sources`). If the model produces a
         payload that fails ``ChatResponse`` validation, Pydantic AI raises
         :class:`UnexpectedModelBehavior` which propagates to FastAPI's
-        default 500 handler (Req 3.4).
+        default 500 handler.
 
     Raises:
         HTTPException: 504 if the run exceeds ``chat_request_timeout``; 429

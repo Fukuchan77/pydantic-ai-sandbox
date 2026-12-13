@@ -1,4 +1,4 @@
-"""OTel tracing bootstrap for the LlamaIndex lane (Spec 005 Req 6.1).
+"""OTel tracing bootstrap for the LlamaIndex lane.
 
 Two pieces:
 

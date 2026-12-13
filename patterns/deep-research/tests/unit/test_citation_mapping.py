@@ -1,4 +1,4 @@
-"""Citation grounding tests for the Deep Research lane (Spec 009 Req 5, 6).
+"""Citation grounding tests for the Deep Research lane.
 
 Every citation a finding carries must point at a source the researcher actually
 retrieved (the RAG citation-soundness discipline applied to research). A finding

@@ -2,8 +2,7 @@
 
 Two layers of hermetic guard, kept for defense in depth:
 
-* ``pydantic_ai.models.ALLOW_MODEL_REQUESTS = False`` (Spec 012-agentic-ai-design
-  Req 10.1) stops the pydantic-ai model-calling path specifically.
+* ``pydantic_ai.models.ALLOW_MODEL_REQUESTS = False`` stops the pydantic-ai model-calling path specifically.
 * the autouse ``block_network`` fixture below stops *any* internet socket
   connect or DNS lookup -- an un-faked HTTP client, an OTLP export, or any
   other library reaching the network directly, not only a pydantic-ai model

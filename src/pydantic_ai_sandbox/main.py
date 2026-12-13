@@ -1,18 +1,18 @@
-"""FastAPI app factory (plan.md §2.9 / Req 1.3, 3.1, 4.5, 5.1).
+"""FastAPI app factory.
 
 Single public entry point :func:`create_app` composes the production
 shape of the application:
 
 1. Reads :class:`Settings` once via :func:`get_settings` (the cached
    singleton) inside the lifespan startup phase so env validation
-   happens before any request is served (Req 1.4 / 4.5).
+   happens before any request is served.
 2. Calls :func:`configure_observability` to wire Logfire +
-   OpenTelemetry instrumentation (Req 5.1). The call is fail-soft —
+   OpenTelemetry instrumentation. The call is fail-soft —
    Logfire transport errors are swallowed inside
    :mod:`pydantic_ai_sandbox.logging_setup` so observability problems
    never abort startup.
 3. **Eagerly constructs the FallbackModel chain** when
-   ``settings.llm_provider == "fallback"`` (Req 4.5 構成段). The return
+   ``settings.llm_provider == "fallback"`` ( 構成段). The return
    value is intentionally discarded — the dry-run validates
    *constructability* only; the per-request agent gets its model from
    :func:`pydantic_ai_sandbox.llm.get_model` via the cached
@@ -30,7 +30,7 @@ importable target. It is built once at import time; tests that need a
 fresh app per scenario call :func:`create_app` directly (after
 :func:`get_settings.cache_clear`) to side-step the singleton.
 
-Boundary contract from plan.md §2.9: this module *composes* — it
+Boundary contract from its module contract: this module *composes* — it
 contains no request-handling logic, no provider selection, and no
 schema definitions. Each lifespan responsibility delegates to a single
 component (config / logging_setup / llm.fallback / api.routes).
@@ -62,14 +62,14 @@ async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
     The startup phase performs three actions in fixed order:
 
     1. ``settings = get_settings()`` — fails fast with
-       ``pydantic.ValidationError`` if env is malformed (Req 1.4 / 4.5
+       ``pydantic.ValidationError`` if env is malformed (
        構文段).
     2. ``configure_observability(app, settings)`` — fail-soft Logfire
-       init + OTel instrumentation (Req 5.1, 5.2, 5.5).
+       init + OTel instrumentation.
     3. ``_build_fallback(settings)`` when
        ``settings.llm_provider == "fallback"`` — eager dry-run that
        raises ``RuntimeError`` for an all-stub ``FALLBACK_ORDER``
-       (Req 4.5 構成段). The constructed ``FallbackModel`` is discarded
+       ( 構成段). The constructed ``FallbackModel`` is discarded
        because per-request agents resolve their model independently
        through :func:`pydantic_ai_sandbox.api.deps.get_chat_agent`.
 
@@ -82,7 +82,7 @@ async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
     if settings.llm_provider == "fallback":
         # Discard the return value: the per-request agent owns its own
         # model resolution via Depends(get_chat_agent). This call exists
-        # solely so misconfigurations surface at boot (Req 4.5 構成段).
+        # solely so misconfigurations surface at boot ( 構成段).
         _build_fallback(settings)
     yield
 
@@ -101,7 +101,7 @@ def create_app() -> FastAPI:
 
     The function is deliberately small: every responsibility of any
     weight lives in a dedicated module (config / logging_setup /
-    llm.fallback / api.routes) so plan.md §2.9's "compose only" rule
+    llm.fallback / api.routes) so the design's "compose only" rule
     holds. Adding a new route is a one-line ``include_router`` change;
     adding a new boot-time check is a one-line addition inside
     :func:`_lifespan`.

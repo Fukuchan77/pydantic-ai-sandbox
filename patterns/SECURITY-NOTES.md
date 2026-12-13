@@ -1,13 +1,13 @@
-# SECURITY-NOTES — patterns/ レーン（Spec 005 Req 7.1）
+# SECURITY-NOTES — patterns/ レーン
 
-検証日: 2026-06-11（Web 一次情報。詳細は specs/005-cross-platform/research.md）
+検証日: 2026-06-11（Web 一次情報）
 
 ## CVE 根拠と依存フロア
 
 | CVE | 対象 | 状態 | 本リポジトリの対応 |
 |---|---|---|---|
-| CVE-2026-25580 | pydantic-ai < 1.56.0 — URL ダウンロードの SSRF（クラウドメタデータ窃取） | 修正済 v1.56.0（GHSA-2jrp-274c-jhv3） | pydantic-ai は v2 系（root/frameworks `>=2.3.0`、HITL `>=2.9.0`）を採用 — いずれも v1.56.0 修正の**後継**であり影響なし。**HITL レーン**は加えて `/resume` スキーマで `message_history` のクライアント供給を遮断し（R4、Spec 013）、本 CVE の攻撃経路（信頼できない履歴の注入）を設計面でも閉じる |
-| CVE-2026-46678 | pydantic-ai 1.56.0–1.98.x — IPv4-mapped IPv6 等でブロックリスト迂回（前項の不完全修正） | 修正済 v1.99.0（GHSA-cqp8-fcvh-x7r3） | 同上（v2 系はいずれも影響なし）。**1.x を併用する場合は `>=1.99.0` 必須**。**HITL レーン**は URL 取得ツールを持たないため本 CVE の攻撃面は未発火だが、将来ツール追加時は `safe_download`（IPv6 遷移形式の埋め込み IPv4 検査込み）経由を必須化し `allow-local` 等のバイパスを禁止する方針を README に明記（R5.1–5.3、Spec 013） |
+| CVE-2026-25580 | pydantic-ai < 1.56.0 — URL ダウンロードの SSRF（クラウドメタデータ窃取） | 修正済 v1.56.0（GHSA-2jrp-274c-jhv3） | pydantic-ai は v2 系（root/frameworks `>=2.3.0`、HITL `>=2.9.0`）を採用 — いずれも v1.56.0 修正の**後継**であり影響なし。**HITL レーン**は加えて `/resume` スキーマで `message_history` のクライアント供給を遮断し（R4）、本 CVE の攻撃経路（信頼できない履歴の注入）を設計面でも閉じる |
+| CVE-2026-46678 | pydantic-ai 1.56.0–1.98.x — IPv4-mapped IPv6 等でブロックリスト迂回（前項の不完全修正） | 修正済 v1.99.0（GHSA-cqp8-fcvh-x7r3） | 同上（v2 系はいずれも影響なし）。**1.x を併用する場合は `>=1.99.0` 必須**。**HITL レーン**は URL 取得ツールを持たないため本 CVE の攻撃面は未発火だが、将来ツール追加時は `safe_download`（IPv6 遷移形式の埋め込み IPv4 検査込み）経由を必須化し `allow-local` 等のバイパスを禁止する方針を README に明記 |
 | CVE-2026-61437 | pydantic-ai Web UI < 1.51.0 — パストラバーサル → Stored XSS | 修正済 v1.51.0 | 本リポジトリはいずれのレーンも pydantic-ai の Web UI 機能（`ui` extra 等）を採用していないため非依存。採用する場合は `>=1.51.0` フロアを必須ゲートとする |
 | CVE-2025-1793 | llama-index-core <=0.12.21 のベクトルストア統合 8 種 — SQL インジェクション | 修正済 v0.12.28 | RAG レーンは **in-memory `SimpleVectorStore` 既定のみ**を能動的に明示構築し、脆弱な外部ベクタ DB 統合 8 種を**混入させない**（`indexing.py` で `isinstance` 固定・上流既定変化を回帰検知）。外部ベクタストア採用時は `>=0.12.28` フロアを必須ゲートとする |
 | CVE-2025-1752 | llama-index-readers-web <=0.3.5 — KnowledgeBaseWebReader の無制限再帰 DoS | 修正済 0.3.6 | **非依存**。採用時は `llama-index-readers-web>=0.3.6` フロア + max_depth 制御を必須とする |
@@ -49,7 +49,7 @@ sse 39 passed/1 skipped、deep-research 68 passed/1 skipped、hitl 73 passed/2 s
 （残る検出は既存の抑止対象である json-repair GHSA-xf7x-x43h-rpqh と
 nltk PYSEC-2026-3740/GHSA-8mgp-746c-j5xp の2件のみ、いずれも変更なし）。
 
-## fix 未提供アドバイザリの運用（Runbook, Spec 013 R8.1/8.2）
+## fix 未提供アドバイザリの運用（Runbook）
 
 nltk / **PYSEC-2026-597**（`nltk/data.py` の `_UNSAFE_NO_PROTOCOL_RE` がパーセントエンコード
 されたパストラバーサルを検査しない不完全修正。2026-07 に登録、`fixed_in` 空のため daily
@@ -67,7 +67,7 @@ pip-audit cron が連続 red 化した）が実際に起きた運用上の教訓
 4. **(d) 修正着地で即撤去**: upstream が修正版を公開した時点で、依存を該当バージョンへ
    バンプし `--ignore-vuln` エントリを**即座に削除**する。
 
-**禁止事項（R8.2）**: 期限コメント・追跡 issue 参照を伴わない抑止エントリは**禁止**する。
+**禁止事項**: 期限コメント・追跡 issue 参照を伴わない抑止エントリは**禁止**する。
 `--ignore-vuln` は常に「いつまで」「どこで追跡するか」が併記された一時措置でなければならず、
 恒久的な silent suppression として残してはならない。
 
@@ -75,7 +75,7 @@ pip-audit cron が連続 red 化した）が実際に起きた運用上の教訓
 依存）に PYSEC-2026-597 が登録され daily cron が連続 red 化した。本件は upstream 修正
 （nltk 3.10.0）が既に存在したため上記手順 (c) の抑止は不要と判断し、
 `uv lock --upgrade-package nltk` で 3.9.4 → 3.10.0 へ更新して解消した
-（詳細: [agentic-ai-design-v2-review.md](../specs/document-review/agentic-ai-design-v2-review.md) §C-2/C-3）。
+（詳細: agentic-ai-design-v2-review.md §C-2/C-3）。
 抑止が実際に必要になった場合の具体的な適用面は `mise.toml` の `patterns:audit` タスクにおける
 レーン別 `pip-audit` 呼出行である。
 
@@ -193,7 +193,7 @@ Step (d) **removal condition**: once nltk publishes a fix release, bump it
 with `uv lock --upgrade-package nltk` and remove the `--ignore-vuln` in all
 three places immediately. **Review by 2026-11-05**.
 
-**Tracking issue: not yet filed**. R8.2 requires suppression entries to
+**Tracking issue: not yet filed**. requires suppression entries to
 reference a tracking issue, and this entry does not yet meet that
 requirement — for now, this dated entry is its own tracking record. File a
 GitHub issue before the review deadline and backfill its number into the
@@ -247,9 +247,9 @@ Agentic AI 系の兄弟 repo 間で、`--ignore-vuln` をどこまで許容す�
 1. **最厳格 — 抑止を一切使わない**（`beeai-agentic-ai-sandbox/SECURITY-NOTES.md`）:
    fix 未提供の advisory であっても `--ignore-vuln` は使わず、バージョン上限ピンや
    到達不能性の記録のみで対応する。
-2. **期限付き抑止（本 repo が採る段）**: 上記 Runbook（Spec 013 R8.1/8.2）の通り、
+2. **期限付き抑止（本 repo が採る段）**: 上記 Runbookの通り、
    `--ignore-vuln` の使用自体は許容するが、**見直し期限**と**追跡 issue への参照**を欠く
-   抑止エントリは禁止する（R8.2）。期限が来れば手順 (a)-(d) の再評価が強制される。
+   抑止エントリは禁止する。期限が来れば手順 (a)-(d) の再評価が強制される。
    nltk PYSEC-2026-3740（本節上部、2026-11-14 に解除済み）・json-repair
    GHSA-xf7x-x43h-rpqh（issue #30）はいずれもこの段の実例。
 3. **理由付き抑止**（`fastapi-pydantic-ai-agent`）: `--ignore-vuln` 追加時に到達不能性などの
@@ -280,7 +280,7 @@ Runbook の運用実態から読み取れるのみで、階梯上の位置づけ
 構図であり、ロック更新を無検証で受け入れてはならない実例である。
 
 **措置**: ルートの `litellm` extra と dev グループの双方へ `openai<3.0.0` を宣言した
-（`pyproject.toml` の ADR-2）。これにより litellm は最新 1.97.0（脆弱性なし）に留まり、
+（`pyproject.toml` の）。これにより litellm は最新 1.97.0（脆弱性なし）に留まり、
 pydantic-ai-slim は openai 2.x を許容する **2.31.x 系**に据え置かれる。dev グループにも
 重複して宣言するのは、extra を含まない dev のみの解決が再び 1.83.0 へ後退しうるためである。
 
@@ -296,13 +296,13 @@ pip-audit green・テスト green を実測確認済み）。
 
 | リスク | 本パターン集での緩和策 |
 |---|---|
-| 過剰なエージェンシー / Insecure Tool Use | routing: 経路語彙を `Literal` で固定し、語彙外は ValidationError（silent fallback 禁止、Req 2.3）。orchestrator-workers: `max_workers` 上限でプランナ出力の暴走を遮断し、切り捨てを `truncated` で可視化（Req 3.2） |
+| 過剰なエージェンシー / Insecure Tool Use | routing: 経路語彙を `Literal` で固定し、語彙外は ValidationError（silent fallback 禁止）。orchestrator-workers: `max_workers` 上限でプランナ出力の暴走を遮断し、切り捨てを `truncated` で可視化 |
 | Unbounded Consumption | ワーカー数上限 + Workflow タイムアウト（llamaindex レーン）。結合テストは出力長に依存しない契約レベルアサーション |
 | プロンプトインジェクション（LLM01） | 本イテテーションは外部データ取り込みなし。RAG イテレーションで Docling 取り込み層に入力検証を実装予定。OWASP 公式の通り RAG/fine-tuning は緩和を完結しない（"research shows that they do not fully mitigate prompt injection vulnerabilities"）前提で多層防御を設計する |
 | サプライチェーン | レーン毎 lockfile + pip-audit + dependabot。beeai-framework は内部 API 依存（テストフェイク）のため**厳密ピン**。litellm / ibm-watsonx-ai のルート watchlist 運用を踏襲 |
-| 機微情報漏洩 | gitleaks pre-commit はリポジトリ全域（patterns/ 除外なし、Req 7.4）。モデル ID ハードコード禁止ガードも同様 |
+| 機微情報漏洩 | gitleaks pre-commit はリポジトリ全域（patterns/ 除外なし）。モデル ID ハードコード禁止ガードも同様 |
 
-### autonomous-agent ガードレール → OWASP Agentic AI マッピング（Spec 006 Req 10.1）
+### autonomous-agent ガードレール → OWASP Agentic AI マッピング
 
 autonomous-agent は唯一の「Agent」型パターンで OWASP Agentic AI Top 10 の主戦場。
 契約 `AgentRunResult.stop_reason`（`Literal["completed", "max_iterations",
@@ -313,20 +313,20 @@ autonomous-agent は唯一の「Agent」型パターンで OWASP Agentic AI Top 
 
 | ガードレール | OWASP Agentic AI リスク項目 | 緩和メカニズムと契約面 |
 |---|---|---|
-| ツール許可リスト（`allowed_tools`、最小権限） | 過剰エージェンシー / Insecure Tool Use | 許可外ツールは**実行せず**、拒否 observation を記録して**ループ停止**・`stop_reason="disallowed_tool"`（ハード停止、`denied` とは判別可能）。試行は `steps` に記録（Req 6.4） |
-| 危険操作のヒューマン承認フック（`approval_hook`） | Human-in-the-loop bypass / 過剰エージェンシー | `dangerous=True` ツールは呼出前に承認要求、否認で**ループ停止**・`stop_reason="denied"`・`final_output=None`（Req 6.5） |
-| ループ毎予算消費記録（`budget`） | Unbounded Consumption（無制限消費） | `_budget_spent(response)` をレーン毎1点に閉じ込めトークンを決定論集計、`total_budget_spent > budget` で**ループ停止**・`stop_reason="budget_exceeded"`（Req 6.6） |
-| 最大反復数（`max_iterations`） | Unbounded Consumption（無制限消費） | 反復上限到達で**ループ停止**・`stop_reason="max_iterations"`。暴走ループ／無限エージェンシーの上界を契約で固定（Req 6.3） |
+| ツール許可リスト（`allowed_tools`、最小権限） | 過剰エージェンシー / Insecure Tool Use | 許可外ツールは**実行せず**、拒否 observation を記録して**ループ停止**・`stop_reason="disallowed_tool"`（ハード停止、`denied` とは判別可能）。試行は `steps` に記録 |
+| 危険操作のヒューマン承認フック（`approval_hook`） | Human-in-the-loop bypass / 過剰エージェンシー | `dangerous=True` ツールは呼出前に承認要求、否認で**ループ停止**・`stop_reason="denied"`・`final_output=None` |
+| ループ毎予算消費記録（`budget`） | Unbounded Consumption（無制限消費） | `_budget_spent(response)` をレーン毎1点に閉じ込めトークンを決定論集計、`total_budget_spent > budget` で**ループ停止**・`stop_reason="budget_exceeded"` |
+| 最大反復数（`max_iterations`） | Unbounded Consumption（無制限消費） | 反復上限到達で**ループ停止**・`stop_reason="max_iterations"`。暴走ループ／無限エージェンシーの上界を契約で固定 |
 
-多層防御（Req 10.3）: 実行 / 拒否（refused）/ 否認（denied）の全試行を
+多層防御: 実行 / 拒否（refused）/ 否認（denied）の全試行を
 `AgentRunResult.steps` に記録し、監査証跡が silent empty にならないことを契約で
 保証する（Repudiation / Untraceability の緩和）。予算は非負整数トークン
-（`int`）で会計し、コスト換算は将来イテレーションに委ねる（spec Req 6 注記）。
+（`int`）で会計し、コスト換算は将来イテレーションに委ねる（spec 注記）。
 fan-out は無く逐次ツールループのため、本パターンの無制限消費対策はワーカー数
 上限ではなく `max_iterations` ＋ `budget` の二重上界で構成する（routing /
 orchestrator-workers の `max_workers` とはレーン横断で対称）。
 
-### RAG 応用レイヤ → OWASP LLM Top 10 マッピング（Spec 007 Req 9.1）
+### RAG 応用レイヤ → OWASP LLM Top 10 マッピング
 
 RAG（`patterns/rag/`）は検索済みコンテキストを LLM 生成へ供給する応用レイヤで、
 ワークフローパターンとは別系統のリスク面を持つ。RAG 固有リスクを OWASP LLM
@@ -334,18 +334,18 @@ Top 10（2025）へマッピングし、契約レベルの緩和策と対応づ�
 
 | RAG 固有リスク | OWASP LLM Top 10（2025） | 本レーンでの緩和策と契約面 |
 |---|---|---|
-| **インデックス汚染**（信頼できない文書がコーパスに混入し、汚染チャンクが検索される） | LLM08 Vector and Embedding Weaknesses ／ **過度の依存**（汚染された検索結果の無批判な信頼） | 取り込みは固定資産（`sample.docling.json`、ADR-3）に限定し変換器を CI 経路外へ。`chunk_id` 序数導出 + golden スナップショット（`golden_chunks.json`）で**チャンク境界の改変を回帰検知**。本番取り込み層の入力検証は後続イテレーションで多層防御として実装 |
-| **引用なりすまし**（dangling citation: 検索されていない `chunk_id` を指す捏造引用） | **過度の依存**（Misinformation / Overreliance） | `validate_citations` が各 `Citation.chunk_id` の検索済み集合メンバシップを検証し、未検索 id は `DanglingCitationError` で **loud-fail**（R4.3/R9.3）。引用ゼロは `EmptyCitationError`。引用は飾りでなく**接地を契約で強制** |
+| **インデックス汚染**（信頼できない文書がコーパスに混入し、汚染チャンクが検索される） | LLM08 Vector and Embedding Weaknesses ／ **過度の依存**（汚染された検索結果の無批判な信頼） | 取り込みは固定資産（`sample.docling.json`）に限定し変換器を CI 経路外へ。`chunk_id` 序数導出 + golden スナップショット（`golden_chunks.json`）で**チャンク境界の改変を回帰検知**。本番取り込み層の入力検証は後続イテレーションで多層防御として実装 |
+| **引用なりすまし**（dangling citation: 検索されていない `chunk_id` を指す捏造引用） | **過度の依存**（Misinformation / Overreliance） | `validate_citations` が各 `Citation.chunk_id` の検索済み集合メンバシップを検証し、未検索 id は `DanglingCitationError` で **loud-fail**。引用ゼロは `EmptyCitationError`。引用は飾りでなく**接地を契約で強制** |
 | **PII を含むチャンクの露出**（個人情報を含むチャンクが検索・引用され回答へ漏出） | LLM02 **データ漏洩**（Sensitive Information Disclosure） | in-memory `SimpleVectorStore` 既定で外部ベクタ DB へ PII を流出させない（CVE-2025-1793 回避）。コーパスの PII 除去は取り込み層の責務として後続イテレーションで実装。gitleaks がリポジトリ全域（RAG 固定資産を含む）を走査し、秘匿情報のコミットを遮断 |
 
-**pre-commit 不変条件（Req 9.4）**: `gitleaks` と `forbid-hardcoded-model-ids`
+**pre-commit 不変条件**: `gitleaks` と `forbid-hardcoded-model-ids`
 の2フックは **`exclude: ^patterns/` を持たず、RAG レーンを含む patterns/ 全域を
 走査する**（`.pre-commit-config.yaml`）。レーン品質ゲート（ruff/format/typecheck）
 の3フックは `mise run patterns:check` と patterns-ci.yml へ委譲するため
 `exclude: ^patterns/` を持つが、**秘匿情報スキャンとモデル ID ハードコード禁止は
 リポジトリ全域の不変条件**として RAG レーンも例外なく対象に含む。
 
-### SSE 配信応用レイヤ → OWASP マッピング（Spec 008 Req 8.1）
+### SSE 配信応用レイヤ → OWASP マッピング
 
 SSE 配信（`patterns/sse/`）は長命なストリーミング接続でエージェント実行の進行
 イベントを `text/event-stream` 配信する応用レイヤで、ワークフローパターンとは別
@@ -355,12 +355,12 @@ SSE 配信（`patterns/sse/`）は長命なストリーミング接続でエー�
 
 | SSE 固有リスク | OWASP（2025） | 本レーンでの緩和策と契約面 |
 |---|---|---|
-| **イベントへの機微情報混入**（生プロンプト全文・認証情報・スタックトレースが `data:` 行へ漏出し、プロキシ/ブラウザにキャッシュされる） | LLM02 **データ漏洩**（Sensitive Information Disclosure） | イベント契約を最小フィールド設計とし、生プロンプト全文・認証情報を `data` に**載せない方針を README に明記**（R8.3）。`ErrorEvent.message` は `"<ExcType>: <str(exc)>"` の1行要約のみで traceback 非掲載。サニタイズは producer 責務とし field 制約にはしない（過剰な型制約で運用者に誤った安全感を与えない） |
-| **無制限のストリーム消費**（終端マーカー欠落 / 暴走 producer で接続・ジェネレータが解放されず蓄積） | **Unbounded Consumption**（無制限消費） | 本体ジェネレータに `_MAX_EVENTS=1000` の runaway-backstop と `send_timeout=60s`（stalled client 対策）。`completed` / `error` の終端マーカーで明確終端（R4.4）し、実行中エラーの silent 打ち切りを禁止して必ず `error` で終端（R4.3） |
-| **切断時のリソースリーク**（クライアント早期切断後もサーバ側ジェネレータ・保持リソースが残存し接続あたり蓄積） | **Unbounded Consumption**（接続あたりリソース蓄積） | `await request.is_disconnected()` の協調ポーリング + `except asyncio.CancelledError: <cleanup>; raise` + `finally: aclose` でジェネレータを確実停止・リソース解放（R6.1/6.3）。ネットワーク I/O ゼロの ASGI scope 直接駆動テスト（`asgi_driver` で `http.disconnect` 注入、ADR-4）が cancel 経路の解放を hermetic に立証 |
+| **イベントへの機微情報混入**（生プロンプト全文・認証情報・スタックトレースが `data:` 行へ漏出し、プロキシ/ブラウザにキャッシュされる） | LLM02 **データ漏洩**（Sensitive Information Disclosure） | イベント契約を最小フィールド設計とし、生プロンプト全文・認証情報を `data` に**載せない方針を README に明記**。`ErrorEvent.message` は `"<ExcType>: <str(exc)>"` の1行要約のみで traceback 非掲載。サニタイズは producer 責務とし field 制約にはしない（過剰な型制約で運用者に誤った安全感を与えない） |
+| **無制限のストリーム消費**（終端マーカー欠落 / 暴走 producer で接続・ジェネレータが解放されず蓄積） | **Unbounded Consumption**（無制限消費） | 本体ジェネレータに `_MAX_EVENTS=1000` の runaway-backstop と `send_timeout=60s`（stalled client 対策）。`completed` / `error` の終端マーカーで明確終端し、実行中エラーの silent 打ち切りを禁止して必ず `error` で終端 |
+| **切断時のリソースリーク**（クライアント早期切断後もサーバ側ジェネレータ・保持リソースが残存し接続あたり蓄積） | **Unbounded Consumption**（接続あたりリソース蓄積） | `await request.is_disconnected()` の協調ポーリング + `except asyncio.CancelledError: <cleanup>; raise` + `finally: aclose` でジェネレータを確実停止・リソース解放。ネットワーク I/O ゼロの ASGI scope 直接駆動テスト（`asgi_driver` で `http.disconnect` 注入）が cancel 経路の解放を hermetic に立証 |
 | **認証前提の不在**（無認証の長命接続を誰でも開ける） | 過剰な公開面 / Unbounded Consumption | 本イテレーションは**認証前提**を契約・README に明記し、接続あたりリソース上限（上記2行）は実装済み。本格的な認証・レート制限は spec Out of Scope として後続イテレーションへ繰り越す（境界を誇張しない） |
 
-**pre-commit 不変条件（Req 8.4）**: `gitleaks` と `forbid-hardcoded-model-ids` の
+**pre-commit 不変条件**: `gitleaks` と `forbid-hardcoded-model-ids` の
 2フックは **`exclude: ^patterns/` を持たず、SSE レーンを含む patterns/ 全域を走査
 する**（`.pre-commit-config.yaml` で実測確認: `gitleaks` は `exclude` 宣言なし、
 `forbid-hardcoded-model-ids` は `exclude: ^(tests/.*|src/.*/config\.py)$` のみで
@@ -368,9 +368,9 @@ SSE 配信（`patterns/sse/`）は長命なストリーミング接続でエー�
 対象に含まれる）。レーン品質ゲート（ruff / format / typecheck）の3フックは
 `exclude: ^patterns/` を持ち `mise run patterns:check` と patterns-ci.yml の `sse`
 ジョブへ委譲するが、**秘匿情報スキャンとモデル ID ハードコード禁止はリポジトリ全域の
-不変条件**として SSE レーンも例外なく対象に含む（RAG レーンと同一規律、Req 9.4 の拡張）。
+不変条件**として SSE レーンも例外なく対象に含む（RAG レーンと同一規律、 の拡張）。
 
-### Deep Research 応用レイヤ → OWASP マッピング（Spec 009 Req 13）
+### Deep Research 応用レイヤ → OWASP マッピング
 
 Deep Research（`patterns/deep-research/`）は **Multi-Agent System**（lead＋並列
 sub-researcher＋report writer）でクエリを自律調査する応用レイヤで、(a) 並列ファンアウトと
@@ -392,24 +392,24 @@ sub-researcher＋report writer）でクエリを自律調査する応用レイ�
 合算に相当）をファンアウトに被せれば、~15x トークンのコストを明示予算で打ち切れる。v1 は cap で抑制し、
 予算ガードレールは拡張点として明記する。
 
-**pre-commit 不変条件（Req 13）**: `gitleaks` と `forbid-hardcoded-model-ids` は
+**pre-commit 不変条件**: `gitleaks` と `forbid-hardcoded-model-ids` は
 `exclude: ^patterns/` を持たず、Deep Research レーンを含む patterns/ 全域を走査する
 （RAG / SSE レーンと同一規律）。
 
-### HITL 応用レイヤ → OWASP マッピング（Spec 013 Req 7.1）
+### HITL 応用レイヤ → OWASP マッピング
 
 HITL（`patterns/hitl/`）は停止・承認・再開のガードレールを主目的とする応用レイヤで、
 承認ゲート・使用量制限の通算・セッション正本化・監査証跡の4機構が Agentic AI 特有の
-リスク面へ直接対応する（012 の実装基盤 + Spec 013 のセキュリティ強化）。
+リスク面へ直接対応する（実装基盤 + セキュリティ強化）。
 
 | 機構 | OWASP リスク項目 | 緩和メカニズムと実装面 |
 |---|---|---|
-| 承認ゲート（`Tool(requires_approval=True)` → `ApprovalRequired` → `DeferredToolRequests`） | 過剰なエージェンシー / Insecure Tool Use | 承認対象ツールは呼出前に**停止**し、`ToolApproved`/`ToolDenied` の明示判断なしには実行されない。否認は `denial_message` を伴い実行させない（012 Req 3、`agent.py`） |
-| `UsageLimits` の停止・再開通算（`HitlBudgetExceededError`） | Unbounded Consumption（無制限消費） | request / tool-call / token の3上限をセッション横断で**通算**し、超過は `/run`・`/resume` いずれの経路でも `429` へ写像してセッションを失効（消費不可へ、Spec 013 R2.4） |
-| セッション衛生 + サーバー正本履歴（`claim`/`consume`/`settle_pending`/`release`、`ResumeRequest` の `extra="forbid"`） | 信頼できない入力面（LLM01 の間接経路含む） | session id は CSPRNG（`uuid4`）生成で列挙不能（R1.1）、`message_history`/`usage` はクライアント供給を受理せずサーバー側ストアのみを正本化（R4.1–4.3）。CVE-2026-25580/46678 の攻撃経路（信頼できない履歴 / URL 注入）を設計面で遮断 |
-| マスク済み監査証跡（`AuditEvent`） | アカウンタビリティ / 機微情報漏洩 | 承認判断1件＝イベント1件を記録し、`override_args` は**キー集合のみ**（生値非掲載）。エクスポータ失敗は fail-soft で業務フロー（承認・再開）を止めない（R3.1–3.5） |
-| 依頼者/承認者の分離（`Authenticator` / `Principal`、`/resume` の承認者ロール + requester ≠ approver、Spec 013 Req 10） | 過剰なエージェンシー / Broken Access Control（職務分離: CWE-862/654） | 認証済み主体の注入を必須化し、`/run` の依頼者が自分の承認待ちを自分で承認することを `403` で拒否。拒否してもセッションは消費しない。承認者の `subject` を監査イベントへ記録（2026-12-10 レビュー対応） |
-| 有界セッションストア + 入力長上限（Spec 013 Req 11/12、SSE `query`・HITL `prompt`） | Unbounded Consumption（CWE-770/401） | consumed は削除、TTL 失効、最大件数で古い順に追い出し。`prompt`/`query` は 8192 文字、`Decision.message` は 1024 文字。SSE の `error` イベントは固定文言 + 相関 ID のみ（CWE-209、詳細はサーバーログ） |
+| 承認ゲート（`Tool(requires_approval=True)` → `ApprovalRequired` → `DeferredToolRequests`） | 過剰なエージェンシー / Insecure Tool Use | 承認対象ツールは呼出前に**停止**し、`ToolApproved`/`ToolDenied` の明示判断なしには実行されない。否認は `denial_message` を伴い実行させない（012、`agent.py`） |
+| `UsageLimits` の停止・再開通算（`HitlBudgetExceededError`） | Unbounded Consumption（無制限消費） | request / tool-call / token の3上限をセッション横断で**通算**し、超過は `/run`・`/resume` いずれの経路でも `429` へ写像してセッションを失効（消費不可へ） |
+| セッション衛生 + サーバー正本履歴（`claim`/`consume`/`settle_pending`/`release`、`ResumeRequest` の `extra="forbid"`） | 信頼できない入力面（LLM01 の間接経路含む） | session id は CSPRNG（`uuid4`）生成で列挙不能、`message_history`/`usage` はクライアント供給を受理せずサーバー側ストアのみを正本化。CVE-2026-25580/46678 の攻撃経路（信頼できない履歴 / URL 注入）を設計面で遮断 |
+| マスク済み監査証跡（`AuditEvent`） | アカウンタビリティ / 機微情報漏洩 | 承認判断1件＝イベント1件を記録し、`override_args` は**キー集合のみ**（生値非掲載）。エクスポータ失敗は fail-soft で業務フロー（承認・再開）を止めない |
+| 依頼者/承認者の分離（`Authenticator` / `Principal`、`/resume` の承認者ロール + requester ≠ approver） | 過剰なエージェンシー / Broken Access Control（職務分離: CWE-862/654） | 認証済み主体の注入を必須化し、`/run` の依頼者が自分の承認待ちを自分で承認することを `403` で拒否。拒否してもセッションは消費しない。承認者の `subject` を監査イベントへ記録（2026-12-10 レビュー対応） |
+| 有界セッションストア + 入力長上限 | Unbounded Consumption（CWE-770/401） | consumed は削除、TTL 失効、最大件数で古い順に追い出し。`prompt`/`query` は 8192 文字、`Decision.message` は 1024 文字。SSE の `error` イベントは固定文言 + 相関 ID のみ（CWE-209、詳細はサーバーログ） |
 
 **pre-commit 不変条件**: `gitleaks` と `forbid-hardcoded-model-ids` は
 `exclude: ^patterns/` を持たず、HITL レーンを含む patterns/ 全域を走査する
@@ -425,12 +425,12 @@ Bedrock Agents のマネージドなツール実行・オーケストレーシ�
 `allowed_tools`、`stop_reason` 閉語彙による型レベル記録、3 lane 横断同一化）。GenAI Lens の
 コスト・運用上の上限設計は fan-out 上限・`max_iterations` ＋ `budget` の二重上界・hermetic 評価
 ゲートに対応する（改善提案 P3、詳細は
-[verification.md](../specs/best-practices-review/verification.md) §References）。
+verification.md §References）。
 
 ## 既知の制約（Accepted Risk）
 
 | 項目 | リスク | 受容根拠 / 見直し条件 |
 |---|---|---|
-| pydantic-ai v2 系の追従 | API 破壊変更 | 検証目的の意図的採用（ユーザー決定）。**GA 系フロアを採用済み**（root/frameworks `>=2.3.0`、HITL `>=2.9.0`、Spec 013 時点）。マイナー更新の破壊変更は各レーンの `mise run patterns:check` / `patterns:audit` が loud に検知する |
+| pydantic-ai v2 系の追従 | API 破壊変更 | 検証目的の意図的採用（ユーザー決定）。**GA 系フロアを採用済み**（root/frameworks `>=2.3.0`、HITL `>=2.9.0` 時点）。マイナー更新の破壊変更は各レーンの `mise run patterns:check` / `patterns:audit` が loud に検知する |
 | beeai フェイクの内部 API 依存 | バンプで破損 | 公式モック不在（upstream #750）。厳密ピン + スモークテストのドリフト検知で受容。**公式テスト API 公開時に移行** |
-| BeeAI の手動スパン計装 | LLM 呼び出し粒度のスパン欠落 | 0.1.x に依存可能な公式 OTel API がない。パターン粒度のスパンで Req 6.2 を満たす。**上流の計装 API 安定時に見直し** |
+| BeeAI の手動スパン計装 | LLM 呼び出し粒度のスパン欠落 | 0.1.x に依存可能な公式 OTel API がない。パターン粒度のスパンで を満たす。**上流の計装 API 安定時に見直し** |

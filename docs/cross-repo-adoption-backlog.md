@@ -19,16 +19,16 @@ Agentic AI 系 5 リポジトリを横断で突き合わせた検証の、本 re
 | 評価グレーダ契約 | `patterns/contracts/src/patterns_contracts/eval_graders.py`（93 行） | `Rating` に `"unknown"`（証拠不足を数値化しない）／outcome・behavior 軸分離／`Judge[SubjectT]` Protocol による DI シーム＝**決定論フェイク judge でネットワーク不要のユニットテストが書ける** |
 | ツール設計の実装 | `patterns/frameworks/pydantic-ai/src/patterns_pydantic_ai/tool_design.py`（215 行） | `_DEFAULT_LIMIT=5` / `_MAX_LIMIT=25` / `_DETAIL_NOTE_CHARS=80`、最終ページで `next_offset=None`、`_coerce_format()` の寛容パース。**規約文書だけの repo に対して実物**（X-6） |
 | HITL の履歴封鎖 | `patterns/hitl/src/patterns_hitl/app.py:92,157` | リクエストモデルが `extra="forbid"` で `message_history` フィールドを持たない ＝ クライアントは履歴を注入できず、サーバ側 `record.history` が正（spec 013 R4、CVE-2026-25580 の経路を構造的に封鎖）。consume-once ステートマシン付き |
-| Agentic AI Top 10 対応表 | `patterns/SECURITY-NOTES.md` | **Agentic AI Top 10 (2025-12)** をレイヤ別に。CVE floor 表 ＋ no-fix advisory ランブック（R8.2: 日付付きレビュー期限と追跡参照が無い抑止を禁止） |
+| Agentic AI Top 10 対応表 | `patterns/SECURITY-NOTES.md` | **Agentic AI Top 10 (2025-12)** をレイヤ別に。CVE floor 表 ＋ no-fix advisory ランブック（: 日付付きレビュー期限と追跡参照が無い抑止を禁止） |
 | フレームワーク比較 | `patterns/deep-research/COMPARISON.md` | LangGraph / CrewAI / MS Agent Framework / LlamaIndex / BeeAI / Langflow / Dify ＋ 多エージェントのトークンコスト |
-| CI 戦略の失敗記録 | `specs/ci-strategy-review/retrospective.md` | live-Ollama CI の連続失敗（mise 404 → litellm 600s → anyio → httpx → OOM → job budget）の事後分析と P1-P5 是正 |
+| CI 戦略の失敗記録 | | live-Ollama CI の連続失敗（mise 404 → litellm 600s → anyio → httpx → OOM → job budget）の事後分析と P1-P5 是正 |
 
 ## 2. この repo が取り込む項目
 
 | ID | 内容 | 出所 | 工数 | 受け入れ条件 |
 |---|---|---|---|---|
 | **X-1** | Actions の SHA 固定を全体へ（現状 **5/31**。`jdx/mise-action` のみ固定＝404 事件への対処で、他は全てタグ） | `fastapi-pydantic-ai-agent/tests/unit/test_ci_workflows.py`（224 行、`_FULL_SHA_PIN_RE` で 40 桁検証） | S | 6 ワークフロー全ての `uses:` が SHA。既存の `test_ollama_ci_workflows.py` / `test_watsonx_ci_workflow.py` と同じ流儀で repo ガード化し、「走査ファイル数 > 0」アサートを含めること |
-| **X-4** | エージェント契約ファイルの追跡下配置。`.gitignore:222-228` が `CLAUDE.md` と `.sdd/` を除外しているため、**クローン直後のツリーに契約が存在しない** | 解法の前例は `vaz-agentic-ai-next`（`.sdd/` は ignore のまま憲章だけ `specs/memory/constitution.md` へ移した） | S | **規約のテスト化という既存の設計判断は維持する**。テストが表現できない "なぜ"（Principle III 無ベンダリング / Principle V 単一ゲート / 8 レーン分割の理由）だけを載せた最小の `AGENTS.md` を追跡下に置く |
+| **X-4** | エージェント契約ファイルの追跡下配置。`.gitignore:222-228` が `CLAUDE.md` と `.sdd/` を除外しているため、**クローン直後のツリーに契約が存在しない** | 解法の前例は `vaz-agentic-ai-next`（`.sdd/` は ignore のまま憲章だけ へ移した） | S | **規約のテスト化という既存の設計判断は維持する**。テストが表現できない "なぜ"（Principle III 無ベンダリング / Principle V 単一ゲート / 8 レーン分割の理由）だけを載せた最小の `AGENTS.md` を追跡下に置く |
 | **X-8** | eval の**運用**（契約はあるが回帰比較の仕組みが無い） | `vaz-ai-next/packages/evals/src/pr-gate.ts` — ベースライン差分、over-under-trigger balance、case あたりトークン・所要時間、20 件未満は `reportOnly` | M | ベースラインの運搬手段（Actions cache 等）を決める。実モデル課金を伴うため opt-in ラベル方式を踏襲 |
 | **X-9** | HITL の防御を 2 方向で補強 | `vaz-ai-next` — (a) 承認ゲートと受信者 allow-list の**独立 2 ゲート**（どちらも他方の代替にならない）、(b) sticky taint（外部由来コンテンツ注入後は run 終端まで latch し、デリミタがコンテキストから消えても承認が緩まない） | M | **ゲートを増やす方向ではなく、既存ゲートを迂回不能にする方向**であること（承認ダイアログを増やすと読まずに承認される）。`store.py` の TTL/永続化スコープ外という判断は `vaz-ai-next` の durable engine 設計を参照先に持つ |
 | **X-10** | SSE ライフサイクルの 3 罠を `patterns/sse` レーンに記録・対処 | `fastapi-pydantic-ai-agent`: (1) `Agent.iter()` の anyio cancel scope はタスク跨ぎ不可 → 単一の永続駆動タスク＋`asyncio.Queue`（`fastapi-pydantic-ai-agent/app/api/v1/_stream.py:237-304`）、(2) ハートビートは `asyncio.wait()`（`wait_for()` は進行中イベントをキャンセル、`fastapi-pydantic-ai-agent/app/api/v1/agent.py:159,175`）、(3) `str.splitlines()` は U+2028/2029 を行境界扱いする → 実 SSE 終端子のみで分割（`fastapi-pydantic-ai-agent/app/patterns/sse.py:6,103`） | S | 3 点それぞれに回帰テスト。`patterns/sse` は同じ 5 イベント判別共用体を持つが、この 3 点の記録が無い |
@@ -44,7 +44,7 @@ Agentic AI 系 5 リポジトリを横断で突き合わせた検証の、本 re
   `test_ci_usage_policy.py` / `test_no_hardcoded_model_ids.py` / `test_security_workflow_lanes.py` /
   `test_contract_drift.py` がその成果。追加するのは**テストが伝えられない部分だけ**。
 - **8 レーンの独立性を壊さない**: `beeai-framework` が `<3.14` を要求するため単一 uv workspace で
-  解決できない、という記録（`specs/005-cross-platform/research.md` R-3）が分割の根拠。
+  解決できない、という記録（ R-3）が分割の根拠。
   取り込み時に共通化のためレーンを統合しない。
 - **既存のラベルドリフト**: `.github/workflows/patterns-ci.yml` のフレームワークレーン matrix と contracts ジョブの
   ステップ名がどちらも "coverage floor 85" と書いているが、3 フレームワークレーンの

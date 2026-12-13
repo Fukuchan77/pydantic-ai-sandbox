@@ -1,4 +1,4 @@
-"""Hermetic-guard fixture for the RAG unit suite (Spec 007-2b Req 6.1, X-2).
+"""Hermetic-guard fixture for the RAG unit suite (-2b, X-2).
 
 Every unit test runs network-free: the real ``HybridChunker`` plus the
 deterministic ``HashEmbedding`` / ``ScriptedLLM`` fakes never open a socket.
@@ -35,14 +35,14 @@ def block_network(monkeypatch: pytest.MonkeyPatch) -> None:
     def _make_guard(real: Callable[[socket.socket, _Address], object]) -> Callable[..., object]:
         def _guard(self: socket.socket, address: _Address) -> object:
             if self.family in _INET_FAMILIES:
-                msg = f"hermetic unit lane reached the network: {address!r} (Req 6.1)"
+                msg = f"hermetic unit lane reached the network: {address!r}"
                 raise NetworkReachError(msg)
             return real(self, address)  # genuinely local (AF_UNIX etc.)
 
         return _guard
 
     def _guarded_getaddrinfo(*args: object, **kwargs: object) -> object:
-        msg = f"hermetic unit lane attempted DNS resolution: {args!r} (Req 6.1)"
+        msg = f"hermetic unit lane attempted DNS resolution: {args!r}"
         raise NetworkReachError(msg)
 
     monkeypatch.setattr(socket.socket, "connect", _make_guard(socket.socket.connect))

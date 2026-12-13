@@ -1,11 +1,11 @@
-"""Smoke + hermetic-guard tests for the RAG lane (Spec 007-2b Req 1.1/1.3/1.4, 6.1).
+"""Smoke + hermetic-guard tests for the RAG lane (-2b).
 
 Two concerns live here:
 
-* the lane package imports cleanly and pulls in no sibling lane (NFR-3 / Req 1.3);
+* the lane package imports cleanly and pulls in no sibling lane;
 * a *fake one-pass* through the whole pipeline -- real ``HybridChunker`` + the deterministic
   ``HashEmbedding`` / ``ScriptedLLM`` fakes -- completes with **zero network I/O** under the
-  autouse ``block_network`` guard (``tests/unit/conftest.py``, Req 6.1). ``HF_HUB_OFFLINE=1``
+  autouse ``block_network`` guard (``tests/unit/conftest.py``). ``HF_HUB_OFFLINE=1``
   (set for every unit run via ``pyproject.toml``) keeps the chunker's tokenizer off the Hub;
   the guard proves nothing else slips out either. A load-bearing case proves the guard fires.
 """
@@ -32,7 +32,7 @@ from tests.support.hermetic import NetworkReachError
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-# Sibling lanes the RAG lane must never import (NFR-3 / Req 1.3). Contract
+# Sibling lanes the RAG lane must never import. Contract
 # sharing is allowed and flows only through the `patterns_contracts` path
 # dependency, which is intentionally absent from this set.
 SIBLING_LANES = frozenset({"patterns_pydantic_ai", "patterns_beeai", "patterns_llamaindex"})
@@ -59,7 +59,7 @@ class _WordTokenizer(BaseTokenizer):
     """Deterministic offline tokenizer (one token per whitespace word) for the one-pass.
 
     Hermetic by construction -- no network, no cached assets -- so ``HybridChunker`` can run
-    without the tiktoken/HF download the real tokenizers trigger on a cold cache (research.md
+    without the tiktoken/HF download the real tokenizers trigger on a cold cache
     R-1). The exact budget is irrelevant here: the one-pass asserts hermeticity, not golden
     boundaries (those are pinned in ``test_chunking_golden``).
     """
@@ -89,7 +89,7 @@ def test_block_network_guard_loud_fails_on_internet_connect() -> None:
 
 async def test_fake_one_pass_runs_hermetically() -> None:
     # Full pipeline under the guard: real chunker -> fake embeddings -> real retriever ->
-    # fake LLM, all offline. Reaching the network anywhere raises NetworkReachError (Req 6.1).
+    # fake LLM, all offline. Reaching the network anywhere raises NetworkReachError.
     doc = DoclingDocument.load_from_json(_FIXTURE)
     chunks = chunk_document(doc, source="smoke", tokenizer=_WordTokenizer(), max_tokens=64)
     index = build_index(chunks, embed_model=HashEmbedding())

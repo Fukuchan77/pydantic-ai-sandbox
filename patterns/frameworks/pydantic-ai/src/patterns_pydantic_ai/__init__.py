@@ -1,4 +1,4 @@
-"""PydanticAI lane of the cross-framework pattern collection (Spec 005)."""
+"""PydanticAI lane of the cross-framework pattern collection."""
 
 from patterns_contracts import (
     OrchestratedResult,

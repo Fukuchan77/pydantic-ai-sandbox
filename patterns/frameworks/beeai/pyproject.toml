@@ -1,6 +1,6 @@
-# patterns/frameworks/beeai — BeeAI Framework lane (Spec 005 Req 1.1/1.2).
+# patterns/frameworks/beeai — BeeAI Framework lane.
 #
-# Independent uv project (plan AD-1). Python floor is 3.14 like every other lane.
+# Independent uv project. Python floor is 3.14 like every other lane.
 # The former `<3.14` cap came from older beeai-framework releases; the pinned
 # 0.1.39 declares `>=3.11,<4.0` and passes the full gate on 3.14 (2026-12-11).
 # Python 3.15 is NOT possible yet: litellm -> fastuuid has no cp315 wheel and
@@ -21,8 +21,8 @@ requires-python = ">=3.14"
 dependencies = [
     # Shared contract package — the single source of truth for the six
     # patterns' I/O models, Literal vocabularies, and tool abstraction
-    # (Spec 006-2a Req 1.4). Wired as a path dependency below; the lane no
-    # longer carries a duplicate contracts.py (Req 1.5, NFR-3).
+    # (-2a). Wired as a path dependency below; the lane no
+    # longer carries a duplicate contracts.py.
     "patterns-contracts",
     "beeai-framework==0.1.39",
     "pydantic>=2",
@@ -47,7 +47,7 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/patterns_beeai"]
 
-# Path dependency to the shared contracts package (plan §lane wiring). Editable
+# Path dependency to the shared contracts package. Editable
 # so contract edits land without a re-sync; `../../contracts` resolves from
 # patterns/frameworks/beeai/ to patterns/contracts/. The contracts package
 # floors at >=3.13, so it installs cleanly under this lane's 3.13 interpreter.
@@ -95,7 +95,7 @@ branch = true
 relative_files = true
 
 [tool.coverage.report]
-# Ratcheted 85 -> 98 (Spec 006-2a Req 7.4 / NFR-4): with all six patterns the
+# Ratcheted 85 -> 98 (-2a): with all six patterns the
 # lane lands at ~99% offline; floor lifted to the root app's level to lock in
 # the gain. Raise further as coverage climbs.
 fail_under = 98

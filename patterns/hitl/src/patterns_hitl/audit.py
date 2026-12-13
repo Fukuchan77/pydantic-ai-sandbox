@@ -1,11 +1,11 @@
-"""Structured approval audit trail for the HITL lane (spec 013 R3, research.md AD-3).
+"""Structured approval audit trail for the HITL lane.
 
 One :class:`AuditEvent` per approval decision applied on ``/resume``
 (app.py) -- what was decided, never what the tool's raw arguments were.
 :func:`build_audit_event` is the single point where a caller's
 ``approved``/``override_args``/``denial_message`` collapse into that
-masked shape (R3.2, R3.3); :func:`emit_audit_event` is the single fail-soft
-boundary an injected :class:`AuditEmitter` runs behind (R3.4), so a broken
+masked shape; :func:`emit_audit_event` is the single fail-soft
+boundary an injected :class:`AuditEmitter` runs behind, so a broken
 or unconfigured exporter -- Logfire's default or a caller-supplied one --
 never blocks or fails the resume it is merely observing.
 """
@@ -34,7 +34,7 @@ DecisionKind = Literal["approved", "approved_with_override", "denied"]
 
 
 class AuditEvent(BaseModel):
-    """One approval decision, minus any raw tool-argument values (R3.2, R3.3).
+    """One approval decision, minus any raw tool-argument values.
 
     Attributes:
         session_id: The session the decision was applied under.
@@ -44,9 +44,9 @@ class AuditEvent(BaseModel):
         denial_message: The caller's reason, when ``decision`` is
             ``"denied"``; ``None`` otherwise.
         overridden_keys: The argument key set an ``approved_with_override``
-            decision replaced -- never the values themselves (R3.2, R3.3).
+            decision replaced -- never the values themselves.
         approver: The authenticated subject who applied the decision
-            (spec 013 R10); ``None`` only for events built without an identity.
+; ``None`` only for events built without an identity.
         requester: The subject who started the run, for the audit reader to
             confirm separation of duties.
         timestamp: When this event was built.
@@ -64,7 +64,7 @@ class AuditEvent(BaseModel):
 
 
 class AuditEmitter(Protocol):
-    """Injectable sink for :class:`AuditEvent` (plan.md AuditTrail, mirrors observability.py's seam)."""
+    """Injectable sink for :class:`AuditEvent`."""
 
     def emit(self, event: AuditEvent) -> None:
         """Record one audit event."""
@@ -104,12 +104,12 @@ def build_audit_event(
         tool_name: The tool the decision applies to.
         approved: Whether the caller approved (vs. denied) the tool call.
         override_args: The caller-supplied argument overrides, when
-            ``approved`` is ``True``; only their key set is recorded
-            (R3.2, R3.3). Ignored when ``approved`` is ``False``.
+            ``approved`` is ``True``; only their key set is recorded.
+Ignored when ``approved`` is ``False``.
         denial_message: The caller's reason, when ``approved`` is
             ``False``. Ignored when ``approved`` is ``True``.
-        approver: The authenticated approver subject (spec 013 R10).
-        requester: The run's requester subject (spec 013 R10).
+        approver: The authenticated approver subject.
+        requester: The run's requester subject.
 
     Returns:
         The resulting :class:`AuditEvent`, timestamped now.
@@ -148,7 +148,7 @@ def build_audit_event(
 
 
 def emit_audit_event(emitter: AuditEmitter, event: AuditEvent) -> None:
-    """Emit ``event`` through ``emitter``, swallowing any failure (R3.4).
+    """Emit ``event`` through ``emitter``, swallowing any failure.
 
     Centralizing the fail-soft boundary here -- rather than inside every
     :class:`AuditEmitter` implementation -- means an unconfigured Logfire
@@ -159,7 +159,7 @@ def emit_audit_event(emitter: AuditEmitter, event: AuditEvent) -> None:
         emitter: The sink to record ``event`` through.
         event: The event to record.
     """
-    # Fail-soft boundary (R3.4): an emitter failure must never fail the resume;
+    # Fail-soft boundary: an emitter failure must never fail the resume;
     # there is no lane-owned logger to report it to that would not risk the
     # same failure mode as the emitter it is reporting on.
     with contextlib.suppress(Exception):

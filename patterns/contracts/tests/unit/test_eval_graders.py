@@ -1,4 +1,4 @@
-"""Behavioral shape contract for the shared eval-graders models (Spec 011 Req 1.x/3.x/4.1).
+"""Behavioral shape contract for the shared eval-graders models (.x/3.x/4.1).
 
 Exercises the outcome+behavior multi-axis grader contract at runtime: the
 ``Rating`` vocabulary (``"1"`` to ``"5"`` plus ``"unknown"``), the physical
@@ -6,10 +6,10 @@ outcome/behavior axis separation on ``GradeReport``, the partial-credit
 ``aggregate: float`` aggregation, the loud-fail ``rationale`` validator
 (empty/whitespace construction is rejected), the optional ``judge_id`` provenance
 metadata, and structural conformance to the injected ``Judge[SubjectT]`` Protocol
-seam via an inline deterministic fake (network I/O zero -- Req 4.1).
+seam via an inline deterministic fake (network I/O zero).
 
 These assertions deliberately target the dependency-zero contract surface only;
-lane-side reference verification (R4.2) and the rubric prose (R1.4) live
+lane-side reference verification and the rubric prose live
 elsewhere (the lane ``tests/support/`` fakes and ``patterns/EVAL-GRADERS.md``).
 """
 
@@ -63,7 +63,7 @@ def test_empty_or_whitespace_rationale_is_loud_fail(blank: str) -> None:
 def test_outcome_and_behavior_axes_are_separated_with_partial_credit() -> None:
     # Outcome carries an evidence-deficient "unknown"; behavior mixes numeric
     # ratings -- the report must still build and accept a float partial-credit
-    # aggregate (R1.2 axis separation + R1.3 partial credit).
+    # aggregate (axis separation + partial credit).
     report = GradeReport(
         outcome_scores=[
             AxisScore(criterion="correctness", rating="4", rationale="mostly right"),
@@ -89,7 +89,7 @@ def test_outcome_and_behavior_axes_are_separated_with_partial_credit() -> None:
 def test_aggregate_rejects_non_finite(non_finite: float) -> None:
     # A NaN/inf aggregate is a silent footgun that propagates through any
     # downstream comparison; reject it loudly, consistent with the rationale
-    # silent-empty ban (Req 1.5 ethos).
+    # silent-empty ban (ethos).
     with pytest.raises(ValidationError):
         GradeReport(outcome_scores=[], behavior_scores=[], aggregate=non_finite)
 
@@ -108,7 +108,7 @@ def test_judge_id_is_optional_and_defaults_to_none() -> None:
 
 async def test_judge_protocol_conformance_via_inline_fake() -> None:
     class _FakeJudge:
-        """Inline deterministic Judge[str]; never touches the network (R3.2/4.1)."""
+        """Inline deterministic Judge[str]; never touches the network."""
 
         async def grade(self, subject: str, /) -> GradeReport:
             return GradeReport(

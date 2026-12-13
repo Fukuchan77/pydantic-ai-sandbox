@@ -1,4 +1,4 @@
-"""H-4 (R4.1) unit tests: hash chain verification and FileCheckpointStore."""
+"""H-4 unit tests: hash chain verification and FileCheckpointStore."""
 
 from __future__ import annotations
 

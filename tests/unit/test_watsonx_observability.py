@@ -1,41 +1,41 @@
-"""Observability tests for the watsonx SDK transport (Task 7.7 / Req 8.5, 9.9).
+"""Observability tests for the watsonx SDK transport.
 
-This file is Req 9.9's and Req 8.5's authoritative home per the coverage matrix:
+This file is and authoritative home per the coverage matrix:
 
 * **9.9** (FR-056) — an ``Agent.run`` against the watsonx SDK Model produces
   *non-empty* ``gen_ai.system`` and ``gen_ai.request.model`` span attributes.
-  Task 5.1 proved the ``system`` / ``model_name`` *properties* in isolation;
+  proved the ``system`` / ``model_name`` *properties* in isolation;
   this drives them through a real ``Agent.run`` + ``instrument_pydantic_ai``
   so the end-to-end span surface is pinned, not just the property getters.
 * **8.5** (FR-024) — the watsonx feature scrubs sensitive payloads using the
   *existing* ``extra_patterns=["prompt", "tool_input", "tool_output"]`` config
   **without adding provider-specific patterns**. ``test_logging_setup.py`` pins
-  the superset (Req 5.4); this pins *equality* under a watsonx selection — the
+  the superset; this pins *equality* under a watsonx selection — the
   regression guard that activating watsonx did not widen the scrubbing alphabet
   with a ``watsonx_apikey`` / ``project_id`` stem.
 
 The task description also asks this file to confirm, at the ``Agent.run`` grain,
-two contracts Task 5 first pinned at the model grain (their authoritative homes
-remain Tasks 5.4 / 5.1 in the coverage matrix):
+two contracts first pinned at the model grain (their authoritative homes
+remain / 5.1 in the coverage matrix):
 
-* **error.class on failure** (Req 8.2) — a watsonx request failure surfaces the
+* **error.class on failure** — a watsonx request failure surfaces the
   error class on the span. In pydantic_ai V2 Beta the carrier is the OTel
   ``exception`` event's ``exception.type`` on the ``chat`` span (V2 does not
   stamp a literal ``error.class`` *attribute* — the same V2 reality documented
   in ``test_fallback_failover.py``), and the wrapper class is our
   :class:`ModelAPIError`.
-* **no extended attributes** (Req 8.3 / 8.4) — the watsonx Model contributes
+* **no extended attributes** — the watsonx Model contributes
   *only* ``system`` + ``model_name``; it injects no provider-specific
   (``watsonx.*``) attribute and forwards no per-request model parameters
   (``gen_ai.request.temperature`` / ``max_tokens`` / ``top_p`` — the
   ``del model_settings`` decision in ``request``). The token-usage and
   message-content attributes that pydantic_ai's instrumentation emits by default
-  are generic across *every* provider and are governed by scrubbing (Req 8.5
+  are generic across *every* provider and are governed by scrubbing (
   above), not by anything the watsonx Model adds — so this test asserts only on
   what the watsonx Model itself controls.
 
-Hermetic posture (matches Tasks 7.1/7.3/7.4/7.5/7.6): the source already exists
-(``system`` / ``model_name`` from Task 5.1, ``ModelAPIError`` wrapping from Task
+Hermetic posture (matches.1/7.3/7.4/7.5/7.6): the source already exists
+(``system`` / ``model_name``, ``ModelAPIError`` wrapping from Task
 5.4, the bare ``instrument_pydantic_ai`` + ``_SCRUBBING_EXTRA_PATTERNS`` from the
 001-era ``logging_setup``), so these are characterization tests — RED is the
 absent file (collection error); they pin the contract rather than drive new code.
@@ -161,7 +161,7 @@ def _chat_span(exporter: TestExporter) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Req 9.9 / 8.1 — Agent.run emits non-empty gen_ai.system + gen_ai.request.model
+# — Agent.run emits non-empty gen_ai.system + gen_ai.request.model
 # ---------------------------------------------------------------------------
 
 
@@ -170,7 +170,7 @@ def test_agent_run_emits_non_empty_watsonx_system_and_model_id(
     watsonx_settings_factory: WatsonxSettingsFactory,
     captured_spans: TestExporter,
 ) -> None:
-    """A watsonx ``Agent.run`` stamps the provider + model-id span attributes (Req 9.9).
+    """A watsonx ``Agent.run`` stamps the provider + model-id span attributes.
 
     Drives a real :class:`WatsonxSDKModel` through ``Agent.run_sync`` with
     ``instrument_pydantic_ai`` active and asserts the ``chat`` span carries
@@ -193,7 +193,7 @@ def test_agent_run_emits_non_empty_watsonx_system_and_model_id(
 
     chat_attrs = _chat_span(captured_spans)["attributes"]
 
-    # Provider half of Req 9.9: ``gen_ai.provider.name`` is the >=v1.30 key and
+    # Provider half of: ``gen_ai.provider.name`` is the >=v1.30 key and
     # ``gen_ai.system`` the legacy alias; pydantic_ai V2 populates both from the
     # Model's ``system`` property. Reading either keeps the test tolerant of the
     # eventual deprecation while failing loudly if BOTH vanish (provider
@@ -203,19 +203,19 @@ def test_agent_run_emits_non_empty_watsonx_system_and_model_id(
         f"chat span missing watsonx provider attribute; attrs={chat_attrs}"
     )
 
-    # Model-id half of Req 9.9: ``gen_ai.request.model`` is the OTel key for the
+    # Model-id half of: ``gen_ai.request.model`` is the OTel key for the
     # requested model id, derived from the Model's ``model_name`` property.
     request_model = chat_attrs.get("gen_ai.request.model")
     assert request_model == WATSONX_TEST_MODEL_ID, (
         f"chat span gen_ai.request.model wrong; got {request_model!r}, attrs={chat_attrs}"
     )
-    # Belt-and-braces on the literal Req 9.9 wording ("non-empty").
+    # Belt-and-braces on the literal wording ("non-empty").
     assert provider_attr
     assert request_model
 
 
 # ---------------------------------------------------------------------------
-# Req 8.2 — error class surfaces on the span when a watsonx request fails
+# — error class surfaces on the span when a watsonx request fails
 # ---------------------------------------------------------------------------
 
 
@@ -224,10 +224,10 @@ def test_agent_run_failure_records_error_class_on_chat_span(
     watsonx_settings_factory: WatsonxSettingsFactory,
     captured_spans: TestExporter,
 ) -> None:
-    """A failed watsonx request records the error class on the ``chat`` span (Req 8.2).
+    """A failed watsonx request records the error class on the ``chat`` span.
 
     A transport failure (``httpx.ReadTimeout``) from ``achat`` is wrapped by
-    ``request`` into :class:`ModelAPIError` (Task 5.4) and propagates out of the
+    ``request`` into :class:`ModelAPIError` and propagates out of the
     agent. pydantic_ai V2 records it on the ``chat`` span as an OTel
     ``exception`` event whose ``exception.type`` is the fully-qualified
     :class:`ModelAPIError` — that event *is* the "error class" surface in V2
@@ -263,7 +263,7 @@ def test_agent_run_failure_records_error_class_on_chat_span(
 
 
 # ---------------------------------------------------------------------------
-# Req 8.3 / 8.4 — the watsonx Model adds no provider-specific / model-parameter
+# — the watsonx Model adds no provider-specific / model-parameter
 # attributes (the lean attribute set)
 # ---------------------------------------------------------------------------
 
@@ -273,7 +273,7 @@ def test_watsonx_chat_span_carries_no_extended_attributes(
     watsonx_settings_factory: WatsonxSettingsFactory,
     captured_spans: TestExporter,
 ) -> None:
-    """The watsonx Model injects no extended / provider-specific attributes (Req 8.3/8.4).
+    """The watsonx Model injects no extended / provider-specific attributes.
 
     The watsonx Model contributes only ``system`` + ``model_name``. This pins the
     two facets it actually controls:
@@ -291,7 +291,7 @@ def test_watsonx_chat_span_carries_no_extended_attributes(
 
     Token-usage (``gen_ai.usage.*``) and message-content (``gen_ai.input/output
     .messages``) attributes are pydantic_ai instrumentation defaults shared by
-    every provider and governed by scrubbing (Req 8.5, covered separately), so
+    every provider and governed by scrubbing (covered separately), so
     they are intentionally *not* asserted against here — doing so would test the
     upstream library, not the watsonx Model.
     """
@@ -322,15 +322,15 @@ def test_watsonx_chat_span_carries_no_extended_attributes(
 
 
 # ---------------------------------------------------------------------------
-# Req 8.5 — scrubbing unchanged: no watsonx-specific extra_patterns added
+# — scrubbing unchanged: no watsonx-specific extra_patterns added
 # ---------------------------------------------------------------------------
 
 _CANONICAL_EXTRA_PATTERNS = ("prompt", "tool_input", "tool_output")
-"""The exact scrubbing alphabet extension the 001-era logging owns (Req 5.4)."""
+"""The exact scrubbing alphabet extension the 001-era logging owns."""
 
 
 def test_scrubbing_extra_patterns_constant_unchanged_by_watsonx() -> None:
-    """The scrubbing alphabet extension is exactly the canonical triple (Req 8.5).
+    """The scrubbing alphabet extension is exactly the canonical triple.
 
     Source-of-truth guard: activating the watsonx provider must NOT add a
     provider-specific scrubbing stem (e.g. ``watsonx_apikey`` / ``project_id``).
@@ -364,7 +364,7 @@ def test_configure_under_watsonx_passes_exactly_canonical_patterns(
     watsonx_settings_factory: WatsonxSettingsFactory,
     patched_logfire: dict[str, MagicMock],
 ) -> None:
-    """``configure_observability`` under a watsonx selection scrubs the exact triple (Req 8.5).
+    """``configure_observability`` under a watsonx selection scrubs the exact triple.
 
     Behavioural counterpart to the constant guard: with ``LLM_PROVIDER=watsonx``
     (and valid creds so :class:`Settings` validates), the ``ScrubbingOptions``

@@ -1,5 +1,4 @@
 # Constitution Principle V single-entry quality gate, mirrored to CI.
-# Spec Req 6.5, 7.1-7.4, 7.7, 8.4, 10.4 / Plan §4.3 / tasks.md T12.1.
 #
 # Local and CI run the same mise tasks (lint + format + typecheck + test).
 # Tool versions live in pyproject.toml's dev-deps; mise.toml owns the
@@ -13,7 +12,7 @@
 #    `mise run check`, again via `mise run pre-commit:manual`, and a third time
 #    to produce coverage.xml. It now runs `check:static` (lint / format /
 #    typecheck) plus a single `cov:xml` (pytest + coverage + XML). The manual
-#    stage is replaced by `pre-commit:validate`, which preserves Req 8.4's
+#    stage is replaced by `pre-commit:validate`, which preserves
 #    actual intent — catching a drifted / unparseable hook config — in ~1s;
 #    its pip-audit half is already covered by security.yml on the same PR.
 #
@@ -83,7 +82,7 @@ jobs:
         run: mise run "check:static"
 
       # ----------------------------------------------------------------------
-      # Spec Req 7.5 / 7.7 / 10.4 — the test gate AND the coverage XML in one
+      # the test gate AND the coverage XML in one
       # pytest invocation. `--cov-report=xml` writes ./coverage.xml; pytest
       # reads coverage source / branch settings and the `fail_under` ratchet
       # from pyproject.toml, so a coverage regression reds this step.
@@ -92,7 +91,7 @@ jobs:
         run: mise run "cov:xml"
 
       # ----------------------------------------------------------------------
-      # Spec Req 8.4 — a drifted or unparseable .pre-commit-config.yaml must be
+      # a drifted or unparseable .pre-commit-config.yaml must be
       # caught before merge. Validating the config is the part of the old
       # `pre-commit:manual` step that CI uniquely provides; its pytest half now
       # runs once above, and its pip-audit half runs in security.yml on the

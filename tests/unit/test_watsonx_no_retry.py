@@ -1,15 +1,15 @@
-"""No-retry contract tests for the watsonx SDK transport (Task 7.5 / Req 9.7).
+"""No-retry contract tests for the watsonx SDK transport.
 
-Req 9.7 (FR-051) — "unit tests confirming no retry attempts occur for any error
+(FR-051) — "unit tests confirming no retry attempts occur for any error
 type" — maps **solely** to this file in the coverage matrix, so it is the
 authoritative home for the watsonx provider's no-retry contract. That contract
-is the Ollama-consistent decision (Req 6.1/6.3/6.4): the provider implements
+is the Ollama-consistent decision: the provider implements
 *no* retry loop and delegates all resilience to the fallback chain. It has two
 complementary facets, one per construction phase:
 
 * **Construction pin (the source of no-retry).** ``ModelInference`` is built
-  with ``max_retries=0``, disabling the SDK's own retry loop at its origin
-  (Req 6.1 / ADR-2). Asserted hermetically via a recording spy — the SDK's
+  with ``max_retries=0``, disabling the SDK's own retry loop at its origin.
+Asserted hermetically via a recording spy — the SDK's
   ``APIClient`` authenticates over the network at construction, so every SDK /
   httpx constructor is substituted and no egress occurs.
 * **Behavioural pin (no retry on any failure).** For *every* error type
@@ -17,17 +17,17 @@ complementary facets, one per construction phase:
   subclasses, the underlying httpx transport errors, *and* an unexpected
   non-API error that propagates unwrapped — the failing call is made **exactly
   once**: the first failure surfaces immediately with no second attempt. This is
-  the literal "for any error type" half of Req 9.7. The lazy first-call client
-  build (Req 4.4) is pinned too, since a network failure there must also get no
+  the literal "for any error type" half of. The lazy first-call client
+  build is pinned too, since a network failure there must also get no
   retry.
 
 These are characterization tests: the source already exists (``max_retries=0``
-wiring at Task 5.2; the retry-free ``request`` body at Task 5.4), so they pin
+wiring at; the retry-free ``request`` body at), so they pin
 and guard the contract rather than drive new code — the same posture as Tasks
 7.1/7.3/7.4. The RED was the absent file (a collection error). The
 single-error-type no-retry probe in ``test_watsonx_sdk_construction.py``
-(``test_request_does_not_retry_on_failure``) is Task 5.4's incidental coverage;
-this file generalises it to *every* error type and is Req 9.7's self-contained
+(``test_request_does_not_retry_on_failure``) is incidental coverage;
+this file generalises it to *every* error type and is self-contained
 home.
 """
 
@@ -56,7 +56,7 @@ if TYPE_CHECKING:
 
 
 # ---------------------------------------------------------------------------
-# Construction pin — ``ModelInference(max_retries=0)`` (Req 6.1 / ADR-2)
+# Construction pin — ``ModelInference(max_retries=0)``
 # ---------------------------------------------------------------------------
 
 
@@ -87,7 +87,7 @@ def test_model_inference_built_with_max_retries_zero(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """``_build_client`` constructs ``ModelInference`` with ``max_retries=0`` (Req 6.1).
+    """``_build_client`` constructs ``ModelInference`` with ``max_retries=0``.
 
     This is the *source* of the no-retry contract: passing ``max_retries=0``
     disables the ``ibm-watsonx-ai`` SDK's own internal retry loop, so a failing
@@ -133,9 +133,9 @@ class _FakeSDKSubError(WMLClientError):
 class _CountingFailingClient:
     """Stand-in for ``ModelInference`` whose ``achat`` always raises, counting calls.
 
-    The ``calls`` counter is the load-bearing assertion: the no-retry contract
-    (Req 6.1/6.3/6.4) requires the failing call be made exactly once — there is
-    no provider-level retry loop, so the first failure propagates immediately.
+       The ``calls`` counter is the load-bearing assertion: the no-retry contract
+    requires the failing call be made exactly once — there is
+       no provider-level retry loop, so the first failure propagates immediately.
     """
 
     def __init__(self, exc: BaseException) -> None:
@@ -180,7 +180,7 @@ async def test_request_does_not_retry_recoverable_error(
     SDK base ``WMLClientError`` and any subclass, plus the httpx transport
     errors (timeout / connect / the ``HTTPError`` base) — the failing call is
     invoked exactly once. No retry loop sits between the failure and the wrapper
-    ("any error type", Req 9.7); resilience is the fallback chain's job alone.
+    ("any error type"); resilience is the fallback chain's job alone.
     """
     model = WatsonxSDKModel(watsonx_settings_factory())
     client = _stub_failing_achat(monkeypatch, model, exc)
@@ -218,7 +218,7 @@ async def test_first_call_client_build_failure_is_not_retried(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A failure building the SDK client on the first call gets no retry (Req 4.4).
+    """A failure building the SDK client on the first call gets no retry.
 
     The SDK client is built lazily on the first request and its ``APIClient``
     authenticates over the network, so an unreachable endpoint surfaces from

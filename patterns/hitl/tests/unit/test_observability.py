@@ -1,6 +1,6 @@
-"""Failing tests for fail-soft observability bootstrap (Task 6.1(b)).
+"""Failing tests for fail-soft observability bootstrap (.1(b)).
 
-Locks R9.1 before ``patterns_hitl.observability`` exists (plan.md
+Locks before ``patterns_hitl.observability`` exists
 Observability): this lane's ``pyproject.toml`` deliberately declares bare
 ``logfire`` rather than ``logfire[fastapi]``, so
 ``logfire.instrument_fastapi()`` has no ``opentelemetry-instrumentation-
@@ -43,7 +43,7 @@ def test_enable_observability_returns_false_without_raising_when_unconfigured(
 def test_create_app_with_instrumentation_enabled_still_boots(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """instrument=True must not block startup when observability init fails (R9.1)."""
+    """instrument=True must not block startup when observability init fails."""
     monkeypatch.delenv("LOGFIRE_TOKEN", raising=False)
     agent = build_agent(FunctionModel(call_counting_script(final_result_call())))
     app = create_app(

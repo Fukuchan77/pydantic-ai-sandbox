@@ -377,7 +377,7 @@ def test_harness_pipeline_independent_two_gates_cumulative_and_audit_chain() -> 
     assert r_pin.audit_row.actor_id == "[REDACTED:EMAIL]"
     assert r_pin.audit_row.occurred_at == clock()
 
-    # 2. Independent two gates (R1.4): human_approved=True CANNOT override Cedar forbid!
+    # 2. Independent two gates: human_approved=True CANNOT override Cedar forbid!
     clock.advance(1)
     r_forbid = pipeline.evaluate(
         wire_tool,

@@ -1,9 +1,9 @@
-# patterns/frameworks/pydantic-ai — PydanticAI lane (Spec 005 Req 1.1/1.2).
+# patterns/frameworks/pydantic-ai — PydanticAI lane.
 #
-# Independent uv project (plan AD-1): own lockfile, own interpreter (3.14,
+# Independent uv project: own lockfile, own interpreter (3.14,
 # matching the root app's idioms), own quality gates. Do NOT add this to a
 # uv workspace — the beeai lane's interpreter ceiling makes a shared
-# resolution impossible (research.md R-3).
+# resolution impossible.
 
 [project]
 name = "patterns-pydantic-ai"
@@ -14,17 +14,17 @@ requires-python = ">=3.14"
 dependencies = [
     # Shared contract package — the single source of truth for the six
     # patterns' I/O models, Literal vocabularies, and tool abstraction
-    # (Spec 006-2a Req 1.4). Wired as a path dependency below; the lane no
-    # longer carries a duplicate contracts.py (Req 1.5, NFR-3).
+    # (-2a). Wired as a path dependency below; the lane no
+    # longer carries a duplicate contracts.py.
     "patterns-contracts",
-    # Stable V2 parity with the root app and sibling lanes (Spec 005 NFR-2).
+    # Stable V2 parity with the root app and sibling lanes.
     # pydantic-ai V2 is stable as of 2.2.0, so this lane tracks the stable line
     # directly and no longer needs `prerelease = "allow"` (removed under
     # [tool.uv]). The CVE-2026-25580 / CVE-2026-46678 SSRF fixes landed in
     # v1.99.0; the 2.x line postdates them (patterns/SECURITY-NOTES.md).
     "pydantic-ai-slim[openai]>=2.79.0",
     "pydantic>=2",
-    # Tracing surface for observability.configure_tracing (Spec 005 Req 6.1).
+    # Tracing surface for observability.configure_tracing.
     "opentelemetry-sdk",
     "opentelemetry-exporter-otlp-proto-http",
 ]
@@ -50,7 +50,7 @@ packages = ["src/patterns_pydantic_ai"]
 # Supply-chain cooldown, same as the root project (24 h); declared per lane because
 # patterns/* are independent uv projects (see patterns/contracts).
 exclude-newer = "1 day"
-# Path dependency to the shared contracts package (plan §lane wiring). Editable
+# Path dependency to the shared contracts package. Editable
 # so contract edits land without a re-sync; `../../contracts` resolves from
 # patterns/frameworks/pydantic-ai/ to patterns/contracts/. The contracts package
 # floors at >=3.13, so it installs cleanly under this lane's 3.14 interpreter.
@@ -100,7 +100,7 @@ branch = true
 relative_files = true
 
 [tool.coverage.report]
-# Ratcheted 85 -> 98 (Spec 006-2a Req 7.4 / NFR-4): with all six patterns the
+# Ratcheted 85 -> 98 (-2a): with all six patterns the
 # lane lands at ~99% offline, so the floor rises to the root app's level to
 # lock in the gain. Raise further as coverage climbs.
 fail_under = 98

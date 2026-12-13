@@ -1,4 +1,4 @@
-"""Hermetic-guard fixture for the pydantic-ai unit suite (Spec 005 Req 4.1, X-2).
+"""Hermetic-guard fixture for the pydantic-ai unit suite (X-2).
 
 The lane-wide ``tests/conftest.py`` already sets
 ``pydantic_ai.models.ALLOW_MODEL_REQUESTS = False`` for both ``tests/unit`` and

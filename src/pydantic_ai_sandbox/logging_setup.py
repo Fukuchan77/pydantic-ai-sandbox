@@ -1,16 +1,16 @@
-"""Logfire bootstrap (plan.md §2.8 / Req 5.1, 5.2, 5.4, 5.5).
+"""Logfire bootstrap.
 
 Single public entry point :func:`configure_observability` runs the
 fail-soft Logfire init sequence:
 
-1. Emit an explicit one-line ``WARNING`` when ``LOGFIRE_TOKEN`` is unset
-   (Req 5.2). The standard library logger is the carrier so operators
+1. Emit an explicit one-line ``WARNING`` when ``LOGFIRE_TOKEN`` is unset.
+The standard library logger is the carrier so operators
    routing logs through their own aggregator see the transition without
    needing Logfire to be reachable.
 2. Call :func:`logfire.configure` with
-   ``send_to_logfire='if-token-present'`` (research.md R-2 — the
+   ``send_to_logfire='if-token-present'``
    officially-supported fail-soft API) and a scrubbing argument selected
-   by ``settings.log_sensitive_payloads`` (Req 5.4 / plan.md §2.8 opt-in
+   by ``settings.log_sensitive_payloads``
    branch): the default-deny path passes :class:`logfire.ScrubbingOptions`
    extending the default redaction patterns with ``prompt`` /
    ``tool_input`` / ``tool_output``; the opt-in path passes ``False`` to
@@ -19,11 +19,11 @@ fail-soft Logfire init sequence:
 3. Wire :func:`logfire.instrument_pydantic_ai`,
    :func:`logfire.instrument_fastapi`, and :func:`logfire.instrument_httpx`
    so every Pydantic-AI agent run, FastAPI request, and outbound HTTPX
-   call shares the same trace surface (Req 5.1).
+   call shares the same trace surface.
 
 Any exception escaping the configure / instrument sequence is caught and
 recorded as a single ``WARNING`` log line — the spec is explicit that
-observability failures MUST NOT propagate to API responses (Req 5.5).
+observability failures MUST NOT propagate to API responses.
 The bare ``Exception`` catch is intentional: the failure modes of the
 Logfire transport are not enumerable in advance (network, OTel SDK,
 auth, JSON encoding), and re-raising would defeat the entire
@@ -61,7 +61,7 @@ records by exactly this name.
 """
 
 _SCRUBBING_EXTRA_PATTERNS: tuple[str, ...] = ("prompt", "tool_input", "tool_output")
-"""Regex stems added to Logfire's default scrubbing alphabet (Req 5.4).
+"""Regex stems added to Logfire's default scrubbing alphabet.
 
 Logfire matches each pattern case-insensitively against attribute
 *keys*, so listing the bare nouns covers ``prompt``, ``user_prompt``,
@@ -89,12 +89,12 @@ def configure_observability(app: FastAPI, settings: Settings) -> None:
         actually came up.
 
     Notes:
-        Req 5.2 (token unset → fail-soft + warning): a single
+        (token unset → fail-soft + warning): a single
         ``WARNING`` is emitted before ``logfire.configure`` runs, so
         operators see the message even when the configure path itself
         succeeds quietly.
 
-        Req 5.4 opt-in branch (plan.md §2.8): when
+        opt-in branch: when
         ``settings.log_sensitive_payloads`` is ``True``, ``scrubbing=False``
         is handed to :func:`logfire.configure` (Logfire's documented
         sentinel for "disable redaction entirely") and a second
@@ -103,7 +103,7 @@ def configure_observability(app: FastAPI, settings: Settings) -> None:
         breadcrumb and the other is the audit-trail that the operator
         explicitly opted into raw payload visibility.
 
-        Req 5.5 (transport exceptions must not propagate): the
+        (transport exceptions must not propagate): the
         configure + instrument sequence is wrapped in a single bare
         ``except Exception`` catch. ``BaseException`` (KeyboardInterrupt,
         SystemExit) is NOT caught — those still abort startup as the
@@ -115,7 +115,7 @@ def configure_observability(app: FastAPI, settings: Settings) -> None:
             "LOGFIRE_TOKEN is unset; Logfire transport disabled (fail-soft mode).",
         )
 
-    # Req 5.4: scrubbing is default-on with extra patterns; the opt-in
+    # Scrubbing is default-on with extra patterns; the opt-in
     # branch hands Logfire its documented ``False`` sentinel to disable
     # redaction. The annotation widens the binding so pyright accepts
     # both paths under strict mode without an assignment-type narrowing.
@@ -153,7 +153,7 @@ def configure_observability(app: FastAPI, settings: Settings) -> None:
         logfire.instrument_httpx()
     except Exception:
         # Bare-Exception catch is the explicit fail-soft contract for
-        # Req 5.5: Logfire transport failure modes are not enumerable in
+        # Logfire transport failure modes are not enumerable in
         # advance (network, OTel SDK, auth, JSON encoding) and re-raising
         # would defeat the "observability is best-effort" guarantee. The
         # narrower BaseException remains uncaught, so KeyboardInterrupt /

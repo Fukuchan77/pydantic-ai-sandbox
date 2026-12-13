@@ -1,17 +1,17 @@
-"""Unit tests for ``configure_observability`` (Task 7.1).
+"""Unit tests for ``configure_observability``.
 
-Locks plan.md §2.8 / Req 5.1, 5.2, 5.4:
+Locks the contract:
 
-* **Req 5.2** — calling ``configure_observability`` with ``LOGFIRE_TOKEN``
+* **.2** — calling ``configure_observability`` with ``LOGFIRE_TOKEN``
   unset MUST NOT raise; a single ``WARNING``-level log line MUST be
   emitted via the standard library logger so operators see the fail-soft
   transition.
-* **Req 5.1** — the three ``logfire.instrument_*`` calls
+* **.1** — the three ``logfire.instrument_*`` calls
   (``pydantic_ai`` / ``fastapi`` / ``httpx``) MUST all run on the success
   path. Mocking them at the module-level ``logfire`` binding inside
   ``logging_setup`` lets us assert call counts without standing up a real
   exporter.
-* **Req 5.4** — the ``ScrubbingOptions`` handed to ``logfire.configure``
+* **.4** — the ``ScrubbingOptions`` handed to ``logfire.configure``
   MUST add ``prompt`` / ``tool_input`` / ``tool_output`` to the regex
   alphabet so the default INFO-level transport never carries raw
   user prompts or tool payloads.
@@ -20,7 +20,7 @@ The mock surface is intentionally narrow: only ``logfire.configure`` and
 the three ``instrument_*`` entry points. Anything broader (e.g.
 patching the whole module) would mask drift between our wrapper and
 logfire's real signature, which is exactly the kind of regression Req
-6.4 / Req 6.5 ask the suite to catch.
+6.4 / ask the suite to catch.
 """
 
 from __future__ import annotations
@@ -82,9 +82,9 @@ def test_configure_without_token_does_not_raise_and_emits_warning(
     patched_logfire: dict[str, MagicMock],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Req 5.2 — missing ``LOGFIRE_TOKEN`` is fail-soft + audible.
+    """— missing ``LOGFIRE_TOKEN`` is fail-soft + audible.
 
-    The audibility half of Req 5.2 ("a one-line warning emitted via the
+    The audibility half of ("a one-line warning emitted via the
     configured logger") is asserted on the standard library logger's
     output via ``caplog`` rather than on any logfire-specific channel —
     operators routinely route stdlib logs to their own aggregator, and
@@ -114,10 +114,10 @@ def test_configure_invokes_all_three_instrument_functions(
     settings_factory: SettingsFactory,
     patched_logfire: dict[str, MagicMock],
 ) -> None:
-    """Req 5.1 — pydantic-ai + FastAPI + httpx instrumentation all run.
+    """— pydantic-ai + FastAPI + httpx instrumentation all run.
 
     Calling each ``instrument_*`` exactly once is the strict reading of
-    Req 5.1 ("invoke ... during the FastAPI lifespan startup"). The
+    ("invoke ... during the FastAPI lifespan startup"). The
     ``instrument_fastapi`` mock additionally must receive the ``app``
     instance to wire HTTP-server spans, so we assert on that arg shape
     rather than just call count.
@@ -142,7 +142,7 @@ def test_configure_passes_scrubbing_extra_patterns(
     settings_factory: SettingsFactory,
     patched_logfire: dict[str, MagicMock],
 ) -> None:
-    """Req 5.4 — prompt / tool_input / tool_output added to the scrubbing alphabet.
+    """— prompt / tool_input / tool_output added to the scrubbing alphabet.
 
     The mock captures the keyword args handed to ``logfire.configure``;
     ``ScrubbingOptions.extra_patterns`` is a plain ``list[str]``, which
@@ -171,7 +171,7 @@ def test_configure_disables_scrubbing_when_log_sensitive_payloads_true(
     patched_logfire: dict[str, MagicMock],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Req 5.4 opt-in — ``LOG_SENSITIVE_PAYLOADS=true`` bypasses scrubbing.
+    """opt-in — ``LOG_SENSITIVE_PAYLOADS=true`` bypasses scrubbing.
 
     The flag exists so an operator debugging structured-output failures can
     see raw model payloads without re-deploying. Two contracts are pinned:

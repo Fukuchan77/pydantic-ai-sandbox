@@ -1,13 +1,13 @@
-"""Smoke test for the HITL lane scaffold (Spec 012-agentic-ai-design Req 10.1, X-2).
+"""Smoke test for the HITL lane scaffold (X-2).
 
 Three concerns live here:
 
 * the lane package ``patterns_hitl`` imports cleanly, and the shared HITL
   contract (``patterns_contracts.hitl``) is reachable through the lane's
-  path dependency (Req 1.3 / NFR-3 — the lane never redeclares it);
+  path dependency (the lane never redeclares it);
 * the lane's hermetic guard (``tests/unit/conftest.py``) actually disables
   real model requests by default, so no unit test in this lane can reach a
-  live provider (Req 10.1 / NFR "Performance / hermeticity");
+  live provider (NFR "Performance / hermeticity");
 * the same conftest's autouse ``block_network`` socket guard actually fires
   on a real internet connect attempt, not only on the pydantic-ai model path.
 """

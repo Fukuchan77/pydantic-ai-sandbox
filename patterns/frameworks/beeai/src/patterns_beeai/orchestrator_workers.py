@@ -1,4 +1,4 @@
-"""Orchestrator-workers pattern — BeeAI Framework implementation (Spec 005 Req 3).
+"""Orchestrator-workers pattern — BeeAI Framework implementation.
 
 State-machine flow::
 
@@ -8,7 +8,7 @@ BeeAI Workflows steps run sequentially by design (the state machine has a
 single cursor), so worker parallelism lives *inside* the ``work`` step via
 ``asyncio.gather`` — the same fan-out primitive the PydanticAI lane uses,
 wrapped in BeeAI's step/transition skeleton. Result order follows the
-plan's subtask order because ``gather`` preserves input order (Req 3.3).
+plan's subtask order because ``gather`` preserves input order.
 """
 
 from __future__ import annotations
@@ -119,7 +119,7 @@ async def run_orchestrator(
     Args:
         task: The user task to decompose and solve.
         llm: BeeAI ``ChatModel`` (fake in unit tests, Ollama in integration).
-        max_workers: Hard cap on parallel workers (Req 3.2); planner output
+        max_workers: Hard cap on parallel workers; planner output
             beyond the cap is dropped and flagged via ``truncated``.
 
     Returns:

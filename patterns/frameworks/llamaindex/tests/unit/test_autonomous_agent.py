@@ -1,8 +1,8 @@
-"""Autonomous-agent unit tests — LlamaIndex lane (Spec 006-2a Req 6.1-6.6, 7.2/7.3, 9.1/9.2, 10.3).
+"""Autonomous-agent unit tests — LlamaIndex lane (-2a).
 
 These tests exercise ``run_autonomous_agent`` fully offline. The loop is a manual
 tool loop on the LlamaIndex completion primitive (``llm.acomplete``), so the
-support ``TurnSequencedLLM`` (Task 4.3) replays a scripted ``tool call → final
+support ``TurnSequencedLLM`` replays a scripted ``tool call → final
 answer`` sequence via an internal call cursor — LlamaIndex exposes no tool-return
 history at the model boundary, so the fake advances per ``complete`` rather than
 by counting history entries (the pydantic-ai lane difference, plan line 165).
@@ -15,12 +15,12 @@ tool. Each scripted turn carries a fixed token count surfaced on
 ``CompletionResponse.raw``, so the ``_budget_spent`` seam — and therefore the
 ``budget_exceeded`` guardrail — fires deterministically.
 
-The four contract-level guardrails (Req 10.3 defense-in-depth) each get a
+The four contract-level guardrails (defense-in-depth) each get a
 violation test: allowed-tools refusal (6.4), human-approval denial (6.5), budget
 overrun (6.6), and the ``max_iterations`` cutoff (6.3), plus the happy path.
 
 Observability for the LlamaIndex lane is OpenInference's process-global
-``LlamaIndexInstrumentor`` (Req 9.1): the span test installs it, runs the loop,
+``LlamaIndexInstrumentor``: the span test installs it, runs the loop,
 then detaches it, mirroring ``test_evaluator_optimizer.py``.
 """
 
@@ -137,7 +137,7 @@ class _RawScriptedLLM(CustomLLM):
 
 
 async def test_completes_with_final_answer_after_tool_call() -> None:
-    # Req 6.1/6.2: a tool call followed by a final answer completes the loop,
+    # A tool call followed by a final answer completes the loop,
     # recording the executed step with the tool's observation and per-turn
     # budget, and stopping with stop_reason="completed".
     llm = TurnSequencedLLM(
@@ -163,12 +163,12 @@ async def test_completes_with_final_answer_after_tool_call() -> None:
     assert result.steps[0].tool == "lookup"
     assert result.steps[0].observation == "42"
     assert result.steps[0].budget_spent == 3
-    # Only the recorded tool steps count toward the budget tally (Req 6.6).
+    # Only the recorded tool steps count toward the budget tally.
     assert result.total_budget_spent == 3
 
 
 async def test_forwards_tool_call_args_to_the_tool() -> None:
-    # Req 6.1: the loop forwards the model's tool-call args verbatim to Tool.run
+    # The loop forwards the model's tool-call args verbatim to Tool.run
     # (the JSON action carries args as a plain string, so no normalization is
     # needed) and records the tool-produced observation.
     tool = _RecordingTool(name="edit")
@@ -194,7 +194,7 @@ async def test_forwards_tool_call_args_to_the_tool() -> None:
 
 
 async def test_stops_with_disallowed_tool_outside_allowed_list() -> None:
-    # Req 6.4 (least privilege): a call to a tool absent from allowed_tools is
+    # (least privilege): a call to a tool absent from allowed_tools is
     # refused — never executed — the refused attempt is recorded, and the loop
     # stops with stop_reason="disallowed_tool" (a hard stop, distinct from
     # denied). Only the disallowed turn is scripted: if the loop wrongly
@@ -224,7 +224,7 @@ async def test_stops_with_disallowed_tool_outside_allowed_list() -> None:
 
 
 async def test_stops_with_denied_when_approval_hook_rejects_dangerous_tool() -> None:
-    # Req 6.5: a dangerous tool whose approval_hook returns False is not
+    # A dangerous tool whose approval_hook returns False is not
     # executed; the loop stops with stop_reason="denied" and no final_output.
     llm = TurnSequencedLLM([ToolTurn(tool="deploy", args="prod", tokens=2)])
 
@@ -247,7 +247,7 @@ async def test_stops_with_denied_when_approval_hook_rejects_dangerous_tool() -> 
 
 
 async def test_stops_with_budget_exceeded_when_cumulative_tokens_pass_budget() -> None:
-    # Req 6.6 (unbounded-consumption guard): each turn spends 3 tokens; with a
+    # (unbounded-consumption guard): each turn spends 3 tokens; with a
     # budget of 5 the cumulative spend crosses the cap on the second step, which
     # stops the loop with stop_reason="budget_exceeded".
     llm = TurnSequencedLLM(
@@ -274,7 +274,7 @@ async def test_stops_with_budget_exceeded_when_cumulative_tokens_pass_budget() -
 
 
 async def test_stops_at_max_iterations_when_loop_never_finalizes() -> None:
-    # Req 6.3: a loop that keeps requesting tools without ever producing a final
+    # A loop that keeps requesting tools without ever producing a final
     # answer stops at max_iterations with no final_output.
     llm = TurnSequencedLLM(
         [
@@ -361,7 +361,7 @@ async def test_accepts_exactly_twenty_allowed_tools() -> None:
 
 
 async def test_autonomous_agent_emits_spans_into_injected_exporter() -> None:
-    # Req 9.1/9.2: an instrumented run emits at least one span. The LlamaIndex
+    # An instrumented run emits at least one span. The LlamaIndex
     # lane uses OpenInference's process-global instrumentor, so the test installs
     # it, runs the loop, then detaches it (mirroring test_evaluator_optimizer.py).
     exporter = InMemorySpanExporter()
@@ -384,13 +384,13 @@ async def test_autonomous_agent_emits_spans_into_injected_exporter() -> None:
     assert result.stop_reason == "completed"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented autonomous-agent run must emit at least one span"
-    # Req 9.3: existence of leaf LLM spans only — token aggregation is the
+    # Existence of leaf LLM spans only — token aggregation is the
     # backend's concern (double-counting trap).
     assert any("llm" in span.name.lower() or "complete" in span.name.lower() for span in spans)
 
 
 async def test_budget_seam_tolerates_responses_without_a_usage_record() -> None:
-    # Req 6.6 robustness: the completion-only budget seam reads an opaque provider
+    # robustness: the completion-only budget seam reads an opaque provider
     # payload, so a response whose raw carries no "usage" key (first turn) or omits
     # raw entirely (second turn) must contribute zero rather than raise. The second
     # turn also parses to a JSON object *without* a "tool" key, which the loop must

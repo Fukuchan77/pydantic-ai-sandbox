@@ -1,27 +1,27 @@
-"""Prompt-chaining pattern — BeeAI Framework implementation (Spec 006-2a Req 3).
+"""Prompt-chaining pattern — BeeAI Framework implementation (-2a).
 
 Sequential workflow with a program-verification gate between steps (Anthropic
 "Building Effective Agents", outline -> check -> document). BeeAI Workflows are
-state machines whose steps run sequentially by design (Req 3.2 — BeeAI =
+state machines whose steps run sequentially by design (BeeAI =
 Workflow with Pydantic state); the chain is ``outline -> draft -> finalize``,
 where the draft step's gate either advances to finalize or jumps to
 ``Workflow.END`` early (leaving ``final_output=None``):
 
 1. **outline** ``llm.create`` decomposes ``input_text`` into a short outline.
 2. **draft** ``llm.create`` expands that outline — its input *is* the outline
-   output, so each step's output feeds the next step's input (Req 3.2). The
+   output, so each step's output feeds the next step's input. The
    draft step then runs the program gate.
 3. **gate** is a deterministic program check (not an LLM): the draft must reach
    :data:`GATE_MIN_WORDS` words. A failed gate transitions straight to
    ``Workflow.END`` with ``final_output`` left ``None`` and ``gate.passed=False``
-   so silent continuation is impossible (Req 3.3) — the finalize step never runs.
+   so silent continuation is impossible — the finalize step never runs.
 4. **finalize** ``llm.create`` polishes the gated draft into ``final_output``.
 
 ``steps`` records the pre-gate steps (outline, draft); ``final_output`` carries
 the post-gate answer, mirroring the :class:`~patterns_contracts.ChainResult`
 contract whose ``steps`` are "executed before the gate decision".
 
-Observability is the BeeAI manual-span fallback (plan §9, Req 9.1): callers wrap
+Observability is the BeeAI manual-span fallback: callers wrap
 the run with :func:`patterns_beeai.observability.traced`. This module embeds no
 instrumentation hook, matching the routing / orchestrator-workers lanes.
 """
@@ -44,7 +44,7 @@ __all__ = ["GATE_MIN_WORDS", "run_prompt_chain"]
 GATE_MIN_WORDS = 3
 """Minimum word count the draft must reach to clear the program-verification
 gate. A thinner draft is treated as a degenerate intermediate result and the
-chain stops before spending the finalize call on it (Req 3.3). Kept identical
+chain stops before spending the finalize call on it. Kept identical
 to the other lanes so the cross-framework contract behaves the same."""
 
 _OUTLINE_INSTRUCTIONS = (
@@ -116,7 +116,7 @@ def _build_workflow(llm: ChatModel) -> Workflow[_ChainState, str]:
         draft_text = output.get_text_content()
         state.steps.append(ChainStep(name="draft", output=draft_text))
         state.gate = _gate(draft_text)
-        # The program gate decides progress (Req 3.3): a failed gate ends the
+        # The program gate decides progress: a failed gate ends the
         # chain here with final_output left None, so finalize never runs.
         if not state.gate.passed:
             return Workflow.END
@@ -151,8 +151,7 @@ async def run_prompt_chain(input_text: str, *, llm: ChatModel) -> ChainResult:
     Returns:
         A :class:`~patterns_contracts.ChainResult` whose ``steps`` hold the
         pre-gate outline/draft steps and whose ``final_output`` is the polished
-        answer, or ``None`` when the gate failed and the chain stopped early
-        (Req 3.3).
+        answer, or ``None`` when the gate failed and the chain stopped early.
     """
     run = await _build_workflow(llm).run(_ChainState(input_text=input_text))
     state = run.state

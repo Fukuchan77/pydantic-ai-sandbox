@@ -1,7 +1,7 @@
 """Failing tests for the HITL stop/approve/resume harness (Task 5.1).
 
 Locks the orchestration contract before ``patterns_hitl.harness`` /
-``patterns_hitl.store`` exist (plan.md HitlHarness / SessionStore):
+``patterns_hitl.store`` exist:
 
 * (a) a run that hits an approval-gated tool call stops with a
   ``PendingResult`` exposing ``tool_name`` / ``args`` / ``tool_call_id``.
@@ -21,7 +21,7 @@ Locks the orchestration contract before ``patterns_hitl.harness`` /
 
 FunctionModel scripts are call-order driven
 (``function_model_scripts.call_counting_script``), generalizing the
-two-phase script verified in research.md I-1 to the three-phase re-defer
+two-phase script verified in the original research to the three-phase re-defer
 case without any ``messages``-length introspection.
 """
 

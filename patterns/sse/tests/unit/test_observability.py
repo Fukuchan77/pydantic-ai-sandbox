@@ -1,12 +1,12 @@
-"""Observability wiring for the SSE lane (Spec 008-2c Req 7.1/7.2/7.3).
+"""Observability wiring for the SSE lane (-2c).
 
 Two concerns, both fully offline:
 
 * ``configure_tracing`` resolves exactly one span sink along the priority chain
   shared with the sibling lanes -- an injected exporter (tests) beats
-  ``OTEL_EXPORTER_OTLP_ENDPOINT`` (deployments) beats a no-op provider (R7.1);
+  ``OTEL_EXPORTER_OTLP_ENDPOINT`` (deployments) beats a no-op provider;
 * an instrumented ``create_app`` run emits at least one app span (``sse.stream``)
-  into an injected ``InMemorySpanExporter`` (R7.2). Per R7.3 the assertions stop
+  into an injected ``InMemorySpanExporter``. Per the assertions stop
   at span *existence* -- attribute/token aggregation is the backend's concern.
 
 The OTLP tiers are exercised without a collector: the lazily imported
@@ -76,7 +76,7 @@ def test_injected_exporter_captures_emitted_spans(monkeypatch: pytest.MonkeyPatc
 
 
 def test_injected_exporter_wins_over_otlp_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Priority: an injected exporter beats OTEL_EXPORTER_OTLP_ENDPOINT (R7.1).
+    # Priority: an injected exporter beats OTEL_EXPORTER_OTLP_ENDPOINT.
     monkeypatch.setenv(_OTLP_ENDPOINT_ENV, _OTLP_ENDPOINT_VALUE)
     recorder = _OtlpRecorder()
     monkeypatch.setattr(otlp_trace_exporter, "OTLPSpanExporter", recorder)
@@ -117,7 +117,7 @@ def test_no_exporter_and_no_endpoint_is_noop_provider(monkeypatch: pytest.Monkey
 async def test_create_app_emits_app_span_into_injected_exporter(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # R7.2/7.3: an instrumented run emits at least one app span; existence only.
+    # An instrumented run emits at least one app span; existence only.
     monkeypatch.delenv(_OTLP_ENDPOINT_ENV, raising=False)
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
@@ -127,6 +127,6 @@ async def test_create_app_emits_app_span_into_injected_exporter(
 
     assert resp.status_code == 200
     spans = exporter.get_finished_spans()
-    assert spans, "an instrumented run must emit at least one span (R7.2)"
-    # The per-request app span is `sse.stream`; assert presence, not attributes (R7.3).
+    assert spans, "an instrumented run must emit at least one span"
+    # The per-request app span is `sse.stream`; assert presence, not attributes.
     assert any(span.name == "sse.stream" for span in spans)

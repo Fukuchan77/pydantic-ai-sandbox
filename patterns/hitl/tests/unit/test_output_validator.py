@@ -1,6 +1,6 @@
-"""Failing tests for the HITL agent's approval-policy output validator (Task 4.1).
+"""Failing tests for the HITL agent's approval-policy output validator.
 
-Locks Req 3.5: an ``@output_validator`` that raises ``ModelRetry`` with corrective
+Locks: an ``@output_validator`` that raises ``ModelRetry`` with corrective
 natural-language feedback when ``action_plan`` carries an amount above the configured
 risk threshold while ``requires_human_approval`` is ``False``, so the model self-corrects
 within the run's retry budget -- and that a model which never self-corrects exhausts that

@@ -1,4 +1,4 @@
-"""Routing pattern unit tests (Spec 005 Req 2 / 4.3)."""
+"""Routing pattern unit tests."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ async def test_routing_supports_every_vocabulary_route(route: str) -> None:
 
 
 async def test_routing_rejects_out_of_vocabulary_route() -> None:
-    # Req 2.3: an out-of-vocabulary classification must fail the run, not
+    # An out-of-vocabulary classification must fail the run, not
     # silently fall back. The JSON output parser validates against the
     # RouteDecision Literal and raises.
     llm = ScriptedLLM(

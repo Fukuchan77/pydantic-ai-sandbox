@@ -1,4 +1,4 @@
-"""Independent human-approval gate mirroring ``needsApproval`` semantics (R1.4)."""
+"""Independent human-approval gate mirroring ``needsApproval`` semantics."""
 
 from __future__ import annotations
 

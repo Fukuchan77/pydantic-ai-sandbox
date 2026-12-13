@@ -1,10 +1,10 @@
-"""Deterministic ``token`` increments: the fixed chunk list replays byte-identically (R5.3 / NFR-2).
+"""Deterministic ``token`` increments: the fixed chunk list replays byte-identically.
 
-Task 5 narrows the determinism guarantee to the ``token`` lane specifically: the
+narrows the determinism guarantee to the ``token`` lane specifically: the
 offline ``ScriptedEventSource`` supplies incremental tokens from a *fixed chunk
 list*, so the ordered sequence of ``TokenEvent.text`` increments delivered over
 ``httpx.ASGITransport`` must be byte-for-byte identical across runs -- no model,
-no network, no randomness (NFR-2, zero test flakiness).
+no network, no randomness (zero test flakiness).
 
 This is distinct from ``test_stream_order``'s whole-stream equality: here we
 isolate the token text increments and pin them to the exact configured chunks,
@@ -37,7 +37,7 @@ async def _token_increments(app: FastAPI, query: str) -> list[str]:
 async def test_token_increments_match_the_fixed_chunk_list() -> None:
     # An explicit chunk list pins the delivered increments to exactly what the
     # fake was scripted with -- proving the fake supplies fixed chunks verbatim,
-    # not a join/re-split that could perturb the increment boundaries (R5.3).
+    # not a join/re-split that could perturb the increment boundaries.
     chunks = ("To", "ken", " stream")
     app = create_app(
         event_source=ScriptedEventSource(tokens=chunks, output="Token stream"),
@@ -58,7 +58,7 @@ async def test_token_increments_are_byte_identical_across_runs() -> None:
 async def test_token_increments_are_stable_across_independent_sources() -> None:
     # Determinism must not hinge on reusing one source instance: two freshly
     # constructed apps/fakes with the same script deliver identical increments,
-    # and the fixed script ignores the (differing) query (R5.3 / NFR-2).
+    # and the fixed script ignores the (differing) query.
     first = await _token_increments(create_app(event_source=ScriptedEventSource()), "a")
     second = await _token_increments(create_app(event_source=ScriptedEventSource()), "b")
     assert first == second

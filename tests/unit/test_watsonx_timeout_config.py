@@ -1,10 +1,10 @@
-"""Timeout-configuration unit tests for the watsonx provider (Task 7.3 / Req 9.5).
+"""Timeout-configuration unit tests for the watsonx provider.
 
-Req 9.5 mandates a dedicated unit-test suite for watsonx *timeout configuration*
+mandates a dedicated unit-test suite for watsonx *timeout configuration*
 covering four cases: **default** values (30s connect / 120s read), **custom**
 values (env overrides), **invalid** values (negative / zero / non-numeric), and a
 **simulated-timeout** scenario. This file is that suite — the home the coverage
-matrix maps Req 9.5 to.
+matrix maps to.
 
 Relationship to the sibling boundary files (no duplication of intent):
 
@@ -13,7 +13,7 @@ Relationship to the sibling boundary files (no duplication of intent):
   ``test_watsonx_sdk_construction.py`` (``test_build_client_applies_default_timeouts``
   / ``..._overridden_timeouts``, via SDK-constructor spies) and
   ``test_watsonx_litellm_construction.py`` (``test_litellm_timeouts_wired_via_http_client``
-  / ``..._honour_env_overrides``, via the built OpenAI client). Req 5.4 ("apply to
+  / ``..._honour_env_overrides``, via the built OpenAI client). ("apply to
   both ``sdk`` and ``litellm``") is therefore already covered at the wiring grain.
 * This file owns the **configuration source-of-truth** (the validated
   :class:`Settings` values both transports read) and the **simulated-timeout**
@@ -26,7 +26,7 @@ Covered requirements:
   the defaults.
 * **5.5** — a non-positive / non-numeric value fails fast at construction with a
   :class:`pydantic.ValidationError` naming the offending env var.
-* **5.6 / SC-015** — when a timeout expires during a request, the timeout is
+* **5.6 the requirement** — when a timeout expires during a request, the timeout is
   surfaced **solely** through the (failover-recoverable) ``error.class`` channel:
   the underlying timeout exception is wrapped into
   :class:`pydantic_ai.exceptions.ModelAPIError`, its class name is carried for the
@@ -64,7 +64,7 @@ if TYPE_CHECKING:
 def test_timeout_defaults_are_30s_connect_and_120s_read(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """Unset timeout env yields the 30s connect / 120s read defaults (Req 5.1, SC-014).
+    """Unset timeout env yields the 30s connect / 120s read defaults.
 
     The defaults are the single source of truth both transports read when no
     override is supplied; the construction tests prove those values reach each
@@ -82,7 +82,7 @@ def test_timeout_defaults_are_30s_connect_and_120s_read(
 def test_timeout_env_overrides_replace_the_defaults(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """``WATSONX_TIMEOUT_CONNECT`` / ``_READ`` override the defaults (Req 5.2/5.3).
+    """``WATSONX_TIMEOUT_CONNECT`` / ``_READ`` override the defaults.
 
     String env values (as the process actually supplies them) are parsed to the
     integer seconds the transports apply.
@@ -122,7 +122,7 @@ def test_timeout_rejects_invalid_value_at_construction(
     bad_value: str,
     case: str,
 ) -> None:
-    """A non-positive / non-numeric timeout fails fast at construction (Req 5.5).
+    """A non-positive / non-numeric timeout fails fast at construction.
 
     Negative, zero, non-numeric and non-integer-numeric values are all rejected
     by the field validator. Because the failure happens during
@@ -138,7 +138,7 @@ def test_timeout_rejects_invalid_value_at_construction(
     assert env_var in str(exc_info.value), f"{field_label} / {case}"
 
 
-# --- 5.6 / SC-015: simulated timeout → error.class only, no duration -------- #
+# --- 5.6 the requirement: simulated timeout → error.class only, no duration -------- #
 
 
 class _TimingOutAchatClient:
@@ -161,7 +161,7 @@ async def test_simulated_timeout_surfaces_via_error_class_without_duration(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A request-time timeout surfaces solely via ``error.class`` (Req 5.6 / SC-015).
+    """A request-time timeout surfaces solely via ``error.class``.
 
     Simulates a read timeout expiring during the ``achat`` call. The contract
     (clarified 2026-06-08, revising the original 5.6): the timeout is surfaced

@@ -1,4 +1,4 @@
-"""Requester/approver separation, input bounds, and store bounds (spec 013 R10-R13).
+"""Requester/approver separation, input bounds, and store bounds (-R13).
 
 Covers the 2026-12-10 security-review findings for the HITL lane:
 

@@ -1,4 +1,4 @@
-"""Serial harness defense pipeline proving independent two-gate coexistence (R1.4)."""
+"""Serial harness defense pipeline proving independent two-gate coexistence."""
 
 from __future__ import annotations
 
@@ -141,7 +141,7 @@ class HarnessPipeline:
                 audit_row=audit_row,
             )
 
-        # 3. Gate 2: independent needsApproval gate (R1.4) — does NOT consume cumulative budget
+        # 3. Gate 2: independent needsApproval gate — does NOT consume cumulative budget
         approval_result = self._approval_gate.evaluate(canonical_request, approved=human_approved)
         if approval_result.status == "pending_approval":
             audit_row = self._record_audit(

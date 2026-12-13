@@ -1,4 +1,4 @@
-"""BeeAI Framework lane of the cross-framework pattern collection (Spec 005)."""
+"""BeeAI Framework lane of the cross-framework pattern collection."""
 
 from patterns_contracts import (
     OrchestratedResult,

@@ -1,5 +1,5 @@
 # patterns/rate-limit — slowapi-free rate limiting verification lane
-# (docs/slowapi-replacement-plan.md §4).
+# (docs/slowapi-replacement-plan.md).
 #
 # Independent uv project, depth 1 under patterns/ like sse/ and hitl/. It exists
 # to prove candidate A of the plan — rate limiting built directly on `limits`,
@@ -12,7 +12,7 @@
 #   `fastapi<0.137` / `starlette<1.0` caps is the point of the exercise, so
 #   capping them here would verify nothing. The lockfile records exactly which
 #   versions were verified.
-# * pytest runs with `error::DeprecationWarning` and no ignore entries (plan §4
+# * pytest runs with `error::DeprecationWarning` and no ignore entries
 #   step 3) — the hub's Python 3.13 hold exists because slowapi and starlette
 #   0.52 call the 3.14-deprecated `asyncio.iscoroutinefunction`.
 #
@@ -99,7 +99,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
-# Plan §4 step 3: deprecation warnings are hard errors with NO ignore entries.
+# the design: deprecation warnings are hard errors with NO ignore entries.
 # Do not add an `ignore::` line here to get green — a warning on Python 3.15 is
 # the finding this lane exists to surface.
 filterwarnings = ["error::DeprecationWarning"]

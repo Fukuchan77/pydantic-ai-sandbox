@@ -1,10 +1,10 @@
-"""Reflect-loop digest seam tests for the sub-researcher (Spec 010 Req 1).
+"""Reflect-loop digest seam tests for the sub-researcher.
 
-The sub-researcher re-injects a results digest into every reflect turn. Spec 010
-makes that digest generator an injectable seam (``digest_fn``) so the reflect loop
+The sub-researcher re-injects a results digest into every reflect turn. The digest
+generator is an injectable seam (``digest_fn``) so the reflect loop
 can opt into note-based compaction (``compact_digest``) while the default stays
 byte-compatible with ``_results_digest``. The *compression* turn keeps the full
-``_results_digest`` regardless of the seam, preserving citation grounding (ADR-A).
+``_results_digest`` regardless of the seam, preserving citation grounding.
 
 These tests capture the actual prompt strings the scripted model receives, so the
 byte-compatibility lock does NOT rely on ``digest_fn is _results_digest`` object
@@ -27,7 +27,7 @@ from pydantic_ai.usage import RequestUsage
 from patterns_deep_research.notes import compact_digest, distill_notes
 
 # ``_results_digest`` is imported white-box to build the byte-compatibility lock's
-# expected string from the same source the production default seam uses (Req 1.3);
+# expected string from the same source the production default seam uses;
 # the leading-underscore name is intentional here, not an upstream defect.
 from patterns_deep_research.researcher import (
     _results_digest,  # pyright: ignore[reportPrivateUsage]
@@ -150,7 +150,7 @@ async def test_injected_compact_digest_drives_the_reflect_prompt() -> None:
 
 async def test_compression_turn_keeps_the_full_results_digest() -> None:
     # Even with ``compact_digest`` injected for reflect, the compression turn keeps
-    # the full ``_results_digest`` block (citation grounding, ADR-A). enough=True on
+    # the full ``_results_digest`` block (citation grounding). enough=True on
     # the first turn -> one search -> ``collected`` == _RESULTS at compression.
     capture = _PromptCapture(action={"query": "go", "enough": True}, finding=_FINDING)
     await _run(capture, digest_fn=compact_digest, max_iterations=3)
@@ -159,7 +159,7 @@ async def test_compression_turn_keeps_the_full_results_digest() -> None:
 
 
 async def test_finding_carries_distilled_notes_with_default_digest() -> None:
-    # The handoff (Req 2.2) carries distilled notes, not the raw transcript: after
+    # The handoff carries distilled notes, not the raw transcript: after
     # the loop, ``Finding.notes`` equals ``distill_notes(collected)`` — here the
     # single search of the pre-sorted corpus, so ``collected`` == _RESULTS.
     capture = _PromptCapture(action={"query": "go", "enough": True}, finding=_FINDING)

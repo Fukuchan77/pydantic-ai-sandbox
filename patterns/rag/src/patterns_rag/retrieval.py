@@ -1,12 +1,12 @@
-"""Deterministic top-k retrieval for the RAG lane (Spec 007-2b Req 3.1, 3.3).
+"""Deterministic top-k retrieval for the RAG lane (-2b).
 
 A vector retriever's ordering is only weakly defined when scores tie, which would make
 top-k -- and therefore the citations grounding an answer -- flaky run-to-run. This module
-owns the ADR-5 post-processor: it re-sorts the retriever's results by ``(-score, chunk_id)``
+owns the post-processor: it re-sorts the retriever's results by ``(-score, chunk_id)``
 so higher scores come first and equal scores break by ascending ``chunk_id`` (a lane-unique
 deterministic key), then truncates to ``top_k`` and reconstructs the ``RetrievedChunk``
 contract from each node's ``id_`` / ``metadata`` / content. The same path is used in the
-gated Ollama integration lane, so determinism is identical offline and online (NFR-2).
+gated Ollama integration lane, so determinism is identical offline and online.
 
 This module does not own index construction or embeddings (:mod:`patterns_rag.indexing`)
 or citation validation (:mod:`patterns_rag.citation`).
@@ -58,7 +58,7 @@ def retrieve(retriever: BaseRetriever, query: str, *, top_k: int = 4) -> list[Re
 
     Returns:
         Up to ``top_k`` ``RetrievedChunk`` contracts ordered by ``(-score, chunk_id)``:
-        descending score, ties broken by ascending ``chunk_id`` (ADR-5, Req 3.3).
+        descending score, ties broken by ascending ``chunk_id``.
 
     Note:
         The deterministic tiebreak orders the set the retriever *returned*; it does not affect

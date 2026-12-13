@@ -1,4 +1,4 @@
-"""Routing pattern unit tests (Spec 005 Req 2 / 4.3)."""
+"""Routing pattern unit tests."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ async def test_routing_supports_every_vocabulary_route(route: str) -> None:
 
 
 async def test_routing_rejects_out_of_vocabulary_route() -> None:
-    # Req 2.3: the lane re-validates the structure output with
+    # The lane re-validates the structure output with
     # RouteDecision.model_validate; the workflow runner wraps the
     # ValidationError into FrameworkError, preserving it as __cause__.
     from beeai_framework.errors import FrameworkError

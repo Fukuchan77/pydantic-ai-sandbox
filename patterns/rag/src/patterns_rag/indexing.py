@@ -1,4 +1,4 @@
-"""In-memory vector indexing for the RAG lane (Spec 007-2b Req 3.1, 3.2).
+"""In-memory vector indexing for the RAG lane (-2b).
 
 Maps the deterministic ``ChunkRecord`` list produced by :mod:`patterns_rag.chunking` to
 LlamaIndex ``TextNode`` objects (``id_`` = ``chunk_id`` so a citation can name a node;
@@ -8,11 +8,11 @@ LlamaIndex ``TextNode`` objects (``id_`` = ``chunk_id`` so a citation can name a
 The embedding model is a dependency-injection seam (``embed_model``) exactly like the
 tokenizer and LLM seams elsewhere in the lane: the offline unit suite injects the
 deterministic ``HashEmbedding`` fake (no network, no cached assets), while the gated
-integration lane injects real Ollama embeddings (Req 3.2 / 6.3).
+integration lane injects real Ollama embeddings.
 
 Storage is pinned to an in-memory ``SimpleVectorStore``: the lane owns this default rather
 than inheriting an upstream one, keeping external vector-store integrations (CVE-2025-1793
-SQLi) out of scope (Req 9.1). This module does not own retrieval ordering or answer
+SQLi) out of scope. This module does not own retrieval ordering or answer
 generation -- those are :mod:`patterns_rag.retrieval` and :mod:`patterns_rag.rag`.
 """
 
@@ -45,7 +45,7 @@ def build_index(chunks: Sequence[ChunkRecord], *, embed_model: BaseEmbedding) ->
             ``HashEmbedding``; the gated integration lane injects real Ollama embeddings.
 
     Returns:
-        A ``VectorStoreIndex`` backed by an in-memory ``SimpleVectorStore`` (Req 9.1). Each
+        A ``VectorStoreIndex`` backed by an in-memory ``SimpleVectorStore``. Each
         node's ``id_`` is the chunk's ``chunk_id`` and its ``metadata`` carries ``source`` and
         ``locator`` for citation reconstruction at retrieval time.
     """

@@ -1,13 +1,12 @@
-"""Parallelization pattern contracts (Spec 006-2a Req 1.3, 4.1).
+"""Parallelization pattern contracts (-2a).
 
 This module is the single source of truth for the parallelization pattern's
 branch/result Pydantic models and its closed ``variant`` vocabulary; the
 normative copy also lives in ``patterns/parallelization/README.md`` fenced
-block, asserted equal by the single-point drift test (Task 2.3). A single
+block, asserted equal by the single-point drift test. A single
 contract covers both fan-out variants via the ``variant`` Literal: ``sectioning``
 (independent subtasks) and ``voting`` (same task, majority vote). ``branches``
-is restored in deterministic ``index`` order regardless of completion order
-(Req 4.4).
+is restored in deterministic ``index`` order regardless of completion order.
 """
 
 from __future__ import annotations

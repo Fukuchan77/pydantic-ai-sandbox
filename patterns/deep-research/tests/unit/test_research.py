@@ -1,4 +1,4 @@
-"""End-to-end digest seam propagation tests for ``run_deep_research`` (Spec 010 Req 1.1-1.2).
+"""End-to-end digest seam propagation tests for ``run_deep_research``.
 
 ``run_deep_research`` threads the reflect-loop digest seam down to every
 sub-researcher. These tests run the full pipeline with a prompt-capturing model and
@@ -24,7 +24,7 @@ from patterns_deep_research import run_deep_research
 from patterns_deep_research.notes import compact_digest
 
 # White-box import to build the default-seam expected string from the same source the
-# researcher's reflect loop uses (Req 1.3); the leading-underscore name is intentional.
+# researcher's reflect loop uses; the leading-underscore name is intentional.
 from patterns_deep_research.researcher import (
     _results_digest,  # pyright: ignore[reportPrivateUsage]
     _scope_block,  # pyright: ignore[reportPrivateUsage]
@@ -116,7 +116,7 @@ def _reflect_prompt(digest: str) -> str:
     """Reconstruct the sub-researcher reflect prompt independently of production.
 
     Includes ``_BRIEF``'s scope block: ``run_deep_research`` always forwards
-    ``plan.brief`` to every sub-researcher (Spec 009 orchestrator.py's
+    ``plan.brief`` to every sub-researcher (orchestrator.py's
     documented, now actually-wired, explicit-exclusion seam).
     """
     return f"{_scope_block(_BRIEF)}Subquestion: {_SUBQ}\n\nResults so far:\n{digest}"

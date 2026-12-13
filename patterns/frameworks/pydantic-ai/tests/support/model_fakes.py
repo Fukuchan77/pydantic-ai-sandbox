@@ -8,12 +8,12 @@ This module mirrors the root repo's ``tests/support/model_fakes.py``
 philosophy (fakes are tiny, explicit, and network-free) and carries two
 generations of fakes:
 
-* ``scripted_model`` (Spec 005 Req 4.1) — schema-dispatched single-shot
+* ``scripted_model`` — schema-dispatched single-shot
   responses for routing / orchestrator-workers, recognised by the output
   tool's property names (``route`` → RouteDecision, ``subtasks`` →
   TaskPlan); every PydanticAI output tool is named ``final_result`` so the
   schema, not the name, selects the payload.
-* the Spec 006-2a Req 7.1/7.2 turn-sequenced family — four deterministic
+* the turn-sequenced family — four deterministic
   modes that drive the new patterns' multi-call loops without any network
   I/O, while preserving the schema-dispatch mode above:
 
@@ -159,7 +159,7 @@ def turn_sequenced_model(
 
     The turn index is the number of ``ToolReturnPart`` entries already in
     history, so the same script replays identically whether the loop is
-    driven manually or by an ``Agent`` (Spec 006-2a Req 7.2).
+    driven manually or by an ``Agent`` (-2a).
 
     Args:
         turns: Ordered turns; typically several :class:`ToolTurn` followed by
@@ -200,7 +200,7 @@ def voting_model(
     branches, which would otherwise vote unanimously; this cursor lets a test
     supply a split vote (e.g. ``["a", "a", "b"]`` → 2:1). Calls are served in
     order, so the i-th branch to reach the model receives ``branch_outputs[i]``
-    (Spec 006-2a Req 4.3 offline seam).
+ (-2a offline seam).
 
     Args:
         branch_outputs: One text output per expected model call.
@@ -242,7 +242,7 @@ def verdict_sequenced_model(
     evaluator (structured output exposing a ``verdict`` property). A fixed
     payload can only reproduce ``all-revise → max_iterations``; this cursor
     replays a ``revise → … → pass`` transition so the ``passed`` stop path and
-    feedback reflection are both reachable offline (Spec 006-2a Req 5.3/5.4).
+    feedback reflection are both reachable offline (-2a).
 
     Args:
         verdicts: Ordered payloads for the ``verdict``-shaped output tool
@@ -304,7 +304,7 @@ class StubTool:
 
 
 def _numeric_mean(axes: Sequence[AxisScore]) -> float:
-    """Partial-credit aggregate: mean of numeric ratings ("unknown" skipped, Req 1.3)."""
+    """Partial-credit aggregate: mean of numeric ratings ("unknown" skipped)."""
     numeric = [int(axis.rating) for axis in axes if axis.rating != "unknown"]
     return sum(numeric) / len(numeric) if numeric else 0.0
 

@@ -5,11 +5,10 @@ Drives ``create_app`` with the offline ``ScriptedEventSource`` over httpx's
 asserts the design's delivery contract:
 
 * the wire sequence preserves source order ``step_started -> tool_called* ->
-  token* -> completed`` (R4.1);
+  token* -> completed``;
 * every ``data:`` payload validates back to its concrete contract member via the
-  discriminated union, and re-``model_validate``s cleanly (R4.2 / R5.2);
-* the run is reproducible and the endpoint validates its body before streaming
-  (R3.1 / R5.1).
+  discriminated union, and re-``model_validate``s cleanly;
+* the run is reproducible and the endpoint validates its body before streaming.
 """
 
 from __future__ import annotations
@@ -61,7 +60,7 @@ async def test_stream_preserves_canonical_event_order() -> None:
         "token",
         "completed",
     ]
-    # The terminal marker ends the stream cleanly (R4.4) and nothing follows it.
+    # The terminal marker ends the stream cleanly and nothing follows it.
     assert types[-1] == "completed"
 
 
@@ -79,7 +78,7 @@ async def test_stream_payloads_are_concrete_contract_members() -> None:
         TokenEvent,
         CompletedEvent,
     ]
-    # R4.2: each delivered event re-validates from its own dump (model_validate).
+    # Each delivered event re-validates from its own dump (model_validate).
     for event in events:
         assert type(event).model_validate(event.model_dump()) == event
 
@@ -104,7 +103,7 @@ async def test_stream_is_deterministic_across_runs() -> None:
 
 
 # Missing key, wrong type, empty string, and whitespace-only must all be rejected with 422
-# *before* any streaming begins (R3.1; plan.md "空クエリ等の不正入力 -> 4xx"). The empty and
+# *before* any streaming begins. The empty and
 # whitespace cases pin the boundary the bare `str` type would otherwise let through.
 @pytest.mark.parametrize("payload", [{}, {"query": 1}, {"query": ""}, {"query": "   "}])
 async def test_missing_or_invalid_query_is_rejected_before_streaming(

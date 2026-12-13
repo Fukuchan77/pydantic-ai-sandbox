@@ -1,12 +1,12 @@
-"""Prompt-chaining pattern contracts (Spec 006-2a Req 1.3, 3.1).
+"""Prompt-chaining pattern contracts (-2a).
 
 This module is the single source of truth for the prompt-chaining pattern's
 step/gate/result Pydantic models; the normative copy also lives in
 ``patterns/prompt-chaining/README.md`` fenced block, asserted equal by the
-single-point drift test (Task 2.3). A chain runs typed steps sequentially with
+single-point drift test. A chain runs typed steps sequentially with
 a program-verification gate; a failing gate ends the chain early and is made
 discernible from the result (``final_output=None``, ``gate.passed=False``) so
-no silent continuation is possible (Req 3.3).
+no silent continuation is possible.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ class ChainResult(BaseModel):
 
     ``final_output`` is ``None`` whenever the gate failed (``gate.passed`` is
     ``False``), so an early-terminated chain is always discernible from the
-    result alone (Req 3.3).
+    result alone.
     """
 
     steps: list[ChainStep] = Field(description="Steps executed before the gate decision.")

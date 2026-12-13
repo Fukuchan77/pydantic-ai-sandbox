@@ -1,8 +1,8 @@
-"""Deterministic top-k retrieval tests for the RAG lane (Spec 007-2b Req 3.1, 3.3).
+"""Deterministic top-k retrieval tests for the RAG lane (-2b).
 
-ADR-5: ``retrieve`` re-sorts the retriever's results by ``(-score, chunk_id)`` so equal
+``retrieve`` re-sorts the retriever's results by ``(-score, chunk_id)`` so equal
 scores break by ascending ``chunk_id`` and the top-k order is reproducible run-to-run,
-independent of the upstream retriever's internal ordering (NFR-2 flakiness-zero). These
+independent of the upstream retriever's internal ordering (flakiness-zero). These
 tests pin that order with a stub retriever returning scrambled / tied scores -- no index,
 no embeddings, no network.
 """
@@ -63,7 +63,7 @@ def test_retrieve_orders_by_descending_score() -> None:
 
 
 def test_retrieve_breaks_score_ties_by_ascending_chunk_id() -> None:
-    # ADR-5 core: identical scores fed in scrambled id order must come out by ascending
+    # core: identical scores fed in scrambled id order must come out by ascending
     # chunk_id, never by the retriever's incoming order.
     retriever = _StubRetriever(
         [_node("doc::0002", 0.5), _node("doc::0000", 0.5), _node("doc::0001", 0.5)]
@@ -100,7 +100,7 @@ def test_retrieve_rejects_non_positive_top_k(top_k: int) -> None:
 
 
 def test_retrieve_reconstructs_retrieved_chunk_from_node_metadata() -> None:
-    # node metadata + content + score -> RetrievedChunk contract (Req 3.1).
+    # node metadata + content + score -> RetrievedChunk contract.
     retriever = _StubRetriever(
         [_node("doc::0007", 0.42, source="manual", locator="section=2.1", text="grounding text")]
     )

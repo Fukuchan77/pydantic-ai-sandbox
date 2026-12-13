@@ -1,4 +1,4 @@
-"""In-memory AuditEmitter for hermetic audit-trail tests (spec 013 R3.5).
+"""In-memory AuditEmitter for hermetic audit-trail tests.
 
 Collects every emitted :class:`~patterns_hitl.audit.AuditEvent` in a plain
 list -- zero real exporter I/O, so ``test_audit_trail.py`` can assert on
@@ -29,7 +29,7 @@ class InMemoryAuditEmitter:
 
 
 class RaisingAuditEmitter:
-    """An emitter that always fails -- exercises the fail-soft boundary (R3.4)."""
+    """An emitter that always fails -- exercises the fail-soft boundary."""
 
     def emit(self, event: AuditEvent) -> None:
         """Raise unconditionally; the caller must swallow this."""

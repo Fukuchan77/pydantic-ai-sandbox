@@ -1,4 +1,4 @@
-"""Smoke test (Spec 005 Req 4.2): import + one fake-model turn + typed result.
+"""Smoke test: import + one fake-model turn + typed result.
 
 Also carries the load-bearing proof that the lane's autouse ``block_network``
 socket guard (``tests/unit/conftest.py``, X-2) actually fires.

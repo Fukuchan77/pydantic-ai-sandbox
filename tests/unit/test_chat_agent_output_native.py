@@ -1,6 +1,6 @@
 """Output-mode contract for ``build_chat_agent`` (Ollama JSON-schema fix).
 
-The MVP integration lane (T11.1) discovered that ``granite4.1:8b`` —
+The MVP integration lane discovered that ``granite4.1:8b`` —
 the production Ollama model — fails the V2 default tool-mode structured
 output recipe: it returns Markdown text that does not validate against
 :class:`ChatResponse`. The fix is to switch to native JSON-schema mode
@@ -22,7 +22,7 @@ different surfaces:
    default tool-mode wiring. ``TestModel.profile`` reports
    ``supports_json_schema_output: False``; wrapping with
    :class:`NativeOutput` raises :class:`UserError` at run time. The
-   network-free testing recipe (Req 10.2) depends on this branch
+   network-free testing recipe depends on this branch
    keeping the plain :class:`ChatResponse` shape.
 
 Together, these two tests pin the conditional that
@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 
 # Mirrors the values used elsewhere in the unit suite (test_factory_dispatch /
 # test_factory_ollama_no_io). Stays outside FORBIDDEN_MODEL_ID_LITERALS so the
-# hardcoded-model-ID guard (T2.1) keeps treating this module as clean.
+# hardcoded-model-ID guard keeps treating this module as clean.
 DUMMY_OLLAMA_MODEL = "dummy-ollama-model"
 DUMMY_OLLAMA_URL = "http://localhost:11434"
 
@@ -86,7 +86,7 @@ def test_build_chat_agent_production_path_uses_native_output(
     assert isinstance(output_type, NativeOutput), (
         f"production path must wrap output_type in NativeOutput so the V2 "
         f"OpenAI-compatible request carries response_format=json_schema; "
-        f"got {output_type!r} instead. The integration lane (T11.1) "
+        f"got {output_type!r} instead. The integration lane "
         f"depends on this for the production Ollama model's "
         f"structured-output reliability."
     )
@@ -103,7 +103,7 @@ def test_build_chat_agent_production_path_uses_native_output(
     )
     assert outputs is ChatResponse, (
         f"NativeOutput.outputs must remain ChatResponse — the wire contract "
-        f"is fixed by Req 3.2; got {outputs!r}"
+        f"is fixed; got {outputs!r}"
     )
 
 
@@ -114,7 +114,7 @@ def test_build_chat_agent_test_model_path_uses_plain_chat_response(
 
     ``TestModel.profile`` reports ``supports_json_schema_output: False``.
     Wrapping in :class:`NativeOutput` would raise :class:`UserError` at
-    run time, breaking the network-free testing recipe Req 10.2 mandates
+    run time, breaking the network-free testing recipe mandates
     and every test that relies on the ``app_with_overrides`` fixture.
 
     The factory therefore routes the explicit-injection path (caller

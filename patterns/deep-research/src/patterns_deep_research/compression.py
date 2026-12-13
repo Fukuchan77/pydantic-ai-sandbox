@@ -1,4 +1,4 @@
-"""Citation grounding and compression for the Deep Research lane (Spec 009 Req 5).
+"""Citation grounding and compression for the Deep Research lane.
 
 A finding is only trustworthy if every source it cites is one the researcher
 actually retrieved. This module is the contract-level defence against the two
@@ -38,11 +38,11 @@ class CitationError(Exception):
 
 
 class EmptyCitationError(CitationError):
-    """Raised when a finding cites no source at all (Req 5.2)."""
+    """Raised when a finding cites no source at all."""
 
 
 class DanglingCitationError(CitationError):
-    """Raised when a cited source matches no retrieved result (Req 5.3, spoofing guard)."""
+    """Raised when a cited source matches no retrieved result (spoofing guard)."""
 
 
 def _chunk_id(result: SearchResult) -> str:
@@ -66,10 +66,10 @@ def map_citations(
         that source (ties break by ascending locator — deterministic).
 
     Raises:
-        EmptyCitationError: When ``cited_sources`` is empty (Req 5.2). Checked
+        EmptyCitationError: When ``cited_sources`` is empty. Checked
             first, so a finding that cited nothing fails as empty, not dangling.
         DanglingCitationError: When any cited source is absent from ``retrieved``
-            (Req 5.3); the message names every dangling source and the known set.
+; the message names every dangling source and the known set.
     """
     if not cited_sources:
         raise EmptyCitationError("A finding must cite at least one source, got none.")
@@ -114,7 +114,7 @@ def _negated_locator(locator: str) -> tuple[int, ...]:
 
 
 def dedup_citations(citations: Sequence[Citation]) -> list[Citation]:
-    """Return the deduplicated union of citations in first-seen order (Req 6).
+    """Return the deduplicated union of citations in first-seen order.
 
     Dedup key is ``(source, locator, chunk_id)`` so the same anchor cited by two
     findings appears once in the report's citation list, deterministically.

@@ -48,7 +48,7 @@ fi
 
 echo "pre-push: Ollama デーモンを検出しました (${health_url}) — live 統合テストを実行します。"
 
-# RUN_INTEGRATION_OLLAMA=1 opts the gated module in (Spec Req 10.3 / T11.1);
+# RUN_INTEGRATION_OLLAMA=1 opts the gated module in;
 # the watsonx e2e in the same directory stays gated by its own
 # RUN_INTEGRATION_WATSONX and therefore skips here — metered SaaS is never
 # billed from a git hook.

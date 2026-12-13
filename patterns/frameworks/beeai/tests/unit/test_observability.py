@@ -1,12 +1,12 @@
-"""Observability tests — BeeAI lane (Spec 005 Req 6.2, Spec 006-2a Req 9.2/9.3).
+"""Observability tests — BeeAI lane (-2a).
 
 Every instrumented pattern run must emit at least one span into an injected
 ``InMemorySpanExporter``. The BeeAI lane has no first-party OTel instrumentation
-API, so spans come from the manual-span fallback (Req 9.1): the caller wraps a
+API, so spans come from the manual-span fallback: the caller wraps a
 pattern coroutine in :func:`patterns_beeai.observability.traced`, which opens a
-single ``pattern.<name>`` span. The routing test (Spec 005) and the four
-new-pattern tests (Spec 006-2a Task 9.2) share that assertion shape. Token
-aggregation is the backend's concern (Req 9.3), so the assertions stop at span
+single ``pattern.<name>`` span. The routing test and the four
+new-pattern tests (-2a) share that assertion shape. Token
+aggregation is the backend's concern, so the assertions stop at span
 existence — asserting on token sums here would re-introduce the double-counting
 trap the design explicitly avoids.
 """
@@ -52,8 +52,8 @@ async def test_routing_emits_spans_into_injected_exporter() -> None:
 
 
 async def test_prompt_chaining_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented chain run emits at least one span. The BeeAI lane
-    # uses the manual-span fallback (Req 9.1), so the caller wraps run in traced.
+    # An instrumented chain run emits at least one span. The BeeAI lane
+    # uses the manual-span fallback, so the caller wraps run in traced.
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     # "alpha beta gamma" (3 words) clears the word-count gate so finalize runs.
@@ -68,13 +68,13 @@ async def test_prompt_chaining_emits_spans_into_injected_exporter() -> None:
     assert result.final_output == "alpha beta gamma"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented prompt-chaining run must emit at least one span"
-    # Req 9.3: pattern-level span existence only — token aggregation is backend's.
+    # Pattern-level span existence only — token aggregation is backend's.
     assert any(span.name == "pattern.prompt_chaining" for span in spans)
 
 
 async def test_parallelization_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented fan-out emits at least one span (manual-span
-    # fallback, Req 9.1 — the caller wraps the run in traced).
+    # An instrumented fan-out emits at least one span (manual-span
+    # fallback — the caller wraps the run in traced).
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     llm = VotingChatModel(["x", "x", "y"])
@@ -88,13 +88,13 @@ async def test_parallelization_emits_spans_into_injected_exporter() -> None:
     assert result.aggregate == "x"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented parallelization run must emit at least one span"
-    # Req 9.3: pattern-level span existence only — token aggregation is backend's.
+    # Pattern-level span existence only — token aggregation is backend's.
     assert any(span.name == "pattern.parallelization" for span in spans)
 
 
 async def test_evaluator_optimizer_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented loop emits at least one span (manual-span
-    # fallback, Req 9.1 — the caller wraps the run in traced).
+    # An instrumented loop emits at least one span (manual-span
+    # fallback — the caller wraps the run in traced).
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     llm = VerdictSequencedChatModel(
@@ -111,13 +111,13 @@ async def test_evaluator_optimizer_emits_spans_into_injected_exporter() -> None:
     assert result.stop_reason == "passed"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented evaluator-optimizer run must emit at least one span"
-    # Req 9.3: pattern-level span existence only — token aggregation is backend's.
+    # Pattern-level span existence only — token aggregation is backend's.
     assert any(span.name == "pattern.evaluator_optimizer" for span in spans)
 
 
 async def test_autonomous_agent_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented tool loop emits at least one span (manual-span
-    # fallback, Req 9.1 — the caller wraps the run in traced).
+    # An instrumented tool loop emits at least one span (manual-span
+    # fallback — the caller wraps the run in traced).
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     llm = TurnSequencedChatModel([FinalTurn(text="done", tokens=1)])
@@ -138,7 +138,7 @@ async def test_autonomous_agent_emits_spans_into_injected_exporter() -> None:
     assert result.stop_reason == "completed"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented autonomous-agent run must emit at least one span"
-    # Req 9.3: pattern-level span existence only — token aggregation is backend's.
+    # Pattern-level span existence only — token aggregation is backend's.
     assert any(span.name == "pattern.autonomous_agent" for span in spans)
 
 

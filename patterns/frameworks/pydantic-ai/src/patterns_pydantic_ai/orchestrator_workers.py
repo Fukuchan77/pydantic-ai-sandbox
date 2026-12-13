@@ -1,17 +1,17 @@
-"""Orchestrator-workers pattern — PydanticAI implementation (Spec 005 Req 3).
+"""Orchestrator-workers pattern — PydanticAI implementation.
 
 Three-stage flow (Anthropic "Building Effective Agents"):
 
 1. **Planner** agent (``output_type=TaskPlan``) decomposes the task into
    subtasks dynamically — the LLM, not the code, decides the breakdown.
 2. **Workers** run in parallel via ``asyncio.gather``; the subtask list is
-   capped at ``max_workers`` first (Req 3.2 — an unbounded plan must not
+   capped at ``max_workers`` first (an unbounded plan must not
    translate into unbounded LLM calls; OWASP Agentic AI excessive-agency /
-   unbounded-consumption mitigation, research.md R-7).
+   unbounded-consumption mitigation, the original research).
 3. **Synthesizer** agent merges worker outputs into one summary.
 
 Result ordering follows the plan's subtask order because ``asyncio.gather``
-preserves input order (Req 3.3).
+preserves input order.
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ async def run_orchestrator(
         model: PydanticAI model powering all three stages (DI seam shared
             with :func:`patterns_pydantic_ai.routing.run_routing`).
         max_workers: Hard cap on parallel workers. Planner output beyond
-            the cap is dropped and flagged via ``truncated`` (Req 3.2).
+            the cap is dropped and flagged via ``truncated``.
         instrumentation: Optional ``InstrumentationSettings``; when set
             the model is wrapped via ``instrument_model`` (V2 API). ``None``
             keeps the run uninstrumented.

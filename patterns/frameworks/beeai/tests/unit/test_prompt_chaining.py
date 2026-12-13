@@ -1,17 +1,17 @@
-"""Prompt-chaining unit tests — BeeAI lane (Spec 006-2a Req 3.1/3.2/3.3, 9.2).
+"""Prompt-chaining unit tests — BeeAI lane (-2a).
 
 These tests exercise ``run_prompt_chain`` fully offline. A small recording
 ``ChatModel`` returns one scripted output per call *and* captures the user
 prompt each step received, so the suite can assert two things the bare
 ``ScriptedChatModel`` (constant text, no recording) cannot:
 
-* **Sequential chaining (Req 3.2)** — step *n*'s prompt must contain step
+* **Sequential chaining** — step *n*'s prompt must contain step
   *n-1*'s output, proving each output feeds the next step's input.
-* **No silent continuation (Req 3.3)** — on a failed gate the model is called
+* **No silent continuation** — on a failed gate the model is called
   exactly as many times as there are pre-gate steps; the post-gate finalize
   call never happens, so early termination is observable, not inferred.
 
-Observability for the BeeAI lane is the manual-span fallback (Req 9.1): the
+Observability for the BeeAI lane is the manual-span fallback: the
 span test wraps the run with :func:`patterns_beeai.observability.traced`,
 mirroring ``test_observability.py`` for routing.
 """
@@ -94,7 +94,7 @@ class _RecordingChatModel(ChatModel):
 
 
 async def test_prompt_chain_runs_steps_in_order_and_finalizes_when_gate_passes() -> None:
-    # Req 3.2: outline -> draft -> finalize, each consuming the prior output.
+    # Outline -> draft -> finalize, each consuming the prior output.
     prompts: list[str] = []
     llm = _RecordingChatModel(["one two three", "draft body has enough words", "FINAL"], prompts)
 
@@ -113,7 +113,7 @@ async def test_prompt_chain_runs_steps_in_order_and_finalizes_when_gate_passes()
 
 
 async def test_prompt_chain_stops_early_when_gate_fails() -> None:
-    # Req 3.3: a thin draft fails the program-verification gate; the chain
+    # A thin draft fails the program-verification gate; the chain
     # terminates with final_output=None and never reaches the finalize call.
     prompts: list[str] = []
     llm = _RecordingChatModel(["outline text", "thin"], prompts)
@@ -134,8 +134,8 @@ def test_gate_threshold_is_a_positive_word_count() -> None:
 
 
 async def test_prompt_chain_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented run emits at least one span. The BeeAI lane uses
-    # the manual-span fallback (Req 9.1), so the caller wraps the run in traced.
+    # An instrumented run emits at least one span. The BeeAI lane uses
+    # the manual-span fallback, so the caller wraps the run in traced.
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     # ScriptedChatModel returns the same text for every step; "alpha beta gamma"
@@ -151,6 +151,6 @@ async def test_prompt_chain_emits_spans_into_injected_exporter() -> None:
     assert result.final_output == "alpha beta gamma"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented chain run must emit at least one span"
-    # Req 9.3: assert only that the (manual pattern-level) span exists; token
+    # Assert only that the (manual pattern-level) span exists; token
     # aggregation is the backend's concern (double-counting trap).
     assert any(span.name == "pattern.prompt_chaining" for span in spans)

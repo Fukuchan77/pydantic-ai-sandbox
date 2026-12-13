@@ -1,11 +1,10 @@
-"""Ollama provider builder (plan.md §2.3).
+"""Ollama provider builder.
 
 Wraps Pydantic AI's ``OllamaModel`` over an ``OllamaProvider`` so the
 local Ollama daemon can be addressed through the OpenAI-compatible
-chat-completions surface (research.md R-1). Construction is pure: no
+chat-completions surface. Construction is pure: no
 HTTP call leaves this function — the Ollama HTTP round-trip is deferred
-until ``agent.run(...)`` so a stopped daemon cannot break process start
-(Req 2.6).
+until ``agent.run(...)`` so a stopped daemon cannot break process start.
 
 ``OllamaModel`` (vs the underlying ``OpenAIChatModel`` it subclasses) is
 load-bearing: its profile sets ``supports_json_schema_output: True``,
@@ -15,7 +14,7 @@ which the agent factory keys off to wrap the output type in
 grammar-constrained decoder, so the JSON-schema mode produces
 schema-valid output at generation time — without it, weaker local
 Granite-class models under-perform at the V2 default tool-mode
-structured output and the integration lane (T11.1) flakes.
+structured output and the integration lane flakes.
 
 The model-ID literal is **not** spelled here; it lives in
 ``OLLAMA_MODEL_NAME`` and reaches us through :class:`Settings`. Hardcoded
@@ -36,7 +35,7 @@ if TYPE_CHECKING:
 
     from pydantic_ai_sandbox.config import Settings
 
-# Spec-mandated underscore-prefixed name (plan.md §2.3); exported via
+# Spec-mandated underscore-prefixed name; exported via
 # ``__all__`` so pyright treats it as the module's public surface and
 # does not flag the cross-module import in ``llm.factory`` as unused.
 __all__ = ["_build_ollama"]
@@ -48,7 +47,7 @@ def _build_ollama(settings: Settings) -> Model:
     Args:
         settings: Frozen runtime settings; ``ollama_model_name`` is
             non-optional at this point because Settings' validator
-            already rejected the missing-name case (Req 1.2).
+            already rejected the missing-name case.
 
     Returns:
         A ``pydantic_ai.models.Model`` instance ready to be passed to

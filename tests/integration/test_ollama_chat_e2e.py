@@ -1,19 +1,19 @@
-"""End-to-end ``POST /chat`` test against a real Ollama daemon (Task 11.1).
+"""End-to-end ``POST /chat`` test against a real Ollama daemon.
 
-Covers Req 3.5, 6.2, 10.3 — the only test in the MVP that proves the V2
+Covers — the only test in the MVP that proves the V2
 Beta ``Agent`` + structured ``output_type`` coercion path round-trips
 through a real LLM backend. Every other test in the suite uses
-``TestModel`` / ``FunctionModel`` overrides (Req 10.2 network-free
+``TestModel`` / ``FunctionModel`` overrides (network-free
 discipline), so this file is the load-bearing E2E proof point.
 
 Gating contract:
 
 * ``RUN_INTEGRATION_OLLAMA=1`` MUST be set, otherwise the entire module
-  is skipped via ``pytestmark`` (plan.md AD-5). The default ``mise run
+  is skipped via ``pytestmark``. The default ``mise run
   test`` lane never reaches this code.
 * When the gate is on, ``OLLAMA_BASE_URL`` reachability is checked
   eagerly. **Unreachable Ollama is reported as a test FAILURE, not a
-  skip** — the spec text in tasks.md T11.1 is explicit ("skip ではなく
+  skip** — the spec text in the original task list is explicit ("skip ではなく
   fail; CI lane の前提なので"). A skip here would let a broken CI lane
   appear green.
 
@@ -35,11 +35,11 @@ What is exercised:
    typical failure surface here; that is the integration lane's job to
    surface.
 
-Why a single test, not a parametrized matrix: tasks.md T11.1 lists one
+Why a single test, not a parametrized matrix: the original task list lists one
 sub-task with one scenario (200 + ChatResponse + non-empty sources).
 Adding lower-confidence scenarios (e.g., long prompts, tool retries)
 belongs in a follow-up lane and is out of scope for the MVP per
-spec.md "Out of Scope".
+the scope.
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_INTEGRATION_OLLAMA") != "1",
     reason=(
         "RUN_INTEGRATION_OLLAMA=1 required to opt into the real-Ollama lane "
-        "(plan.md AD-5). Default lane stays network-free per Req 10.2."
+        ". Default lane stays network-free."
     ),
 )
 
@@ -68,7 +68,7 @@ def _require_ollama_reachable(base_url: str) -> None:
     """Hard-precondition check: fail (not skip) when Ollama is unreachable.
 
     The ``RUN_INTEGRATION_OLLAMA=1`` gate already promised an operator-
-    committed integration run (tasks.md T11.1: "skip ではなく fail; CI
+    committed integration run (the original task list: "skip ではなく fail; CI
     lane の前提"). Reporting a skip here would silently mask a broken
     CI lane — every reachable-but-unhealthy state must surface as a
     failure in the lane's summary.
@@ -144,7 +144,7 @@ def test_post_chat_against_real_ollama_returns_structured_chat_response() -> Non
     _require_ollama_reachable(str(settings.ollama_base_url))
 
     app = create_app()
-    # ``with TestClient(app)`` triggers the lifespan startup (Req 1.4 / 4.5
+    # ``with TestClient(app)`` triggers the lifespan startup (
     # / 5.1 chain). Bypassing it would leave observability uninitialised
     # and miss any provider-construction issues that the dry-run catches.
     with TestClient(app) as client:
@@ -165,7 +165,7 @@ def test_post_chat_against_real_ollama_returns_structured_chat_response() -> Non
     )
 
     # ``ChatResponse.model_validate`` is the V2 Beta ``output_type``
-    # contract under test (Req 6.2). Asserting on raw JSON keys would
+    # contract under test. Asserting on raw JSON keys would
     # let a future refactor that drops ``response_model=ChatResponse``
     # silently widen the wire contract — this round-trip pins both the
     # route's serialisation surface and the agent's output coercion.
@@ -177,14 +177,14 @@ def test_post_chat_against_real_ollama_returns_structured_chat_response() -> Non
         "raw response and inspect the output_type retry budget."
     )
 
-    # Req 6.2 + tasks.md T11.1: sources must be non-empty AND every entry
+    # + the original task list: sources must be non-empty AND every entry
     # must be a string (search_kb returns list[str]). A non-string entry
     # would indicate either schema drift in the stub or a bug in V2's
     # tool-result coercion path.
     assert isinstance(parsed.sources, list)
     assert parsed.sources, (
         "expected ``sources`` to contain at least one entry from the "
-        "search_kb stub (Req 6.2). The model did not invoke the tool — "
+        "search_kb stub. The model did not invoke the tool — "
         "this is the typical failure mode for under-instructed models. "
         "Review the agent instructions in agents/chat_agent.py and the "
         "Ollama logs for the tool-call decision."

@@ -1,4 +1,4 @@
-# Cross-Framework Agent Patterns（Spec 005-cross-platform）
+# Cross-Framework Agent Patterns
 
 PydanticAI・BeeAI Framework・LlamaIndex Workflows を横断した
 エージェント実装ベストプラクティス・パターン集。同一の**パターン契約**
@@ -31,7 +31,7 @@ PydanticAI・BeeAI Framework・LlamaIndex Workflows を横断した
 上記6パターンは Anthropic「Building Effective Agents」の**ワークフロー分類**
 であるのに対し、**RAG はワークフローパターンではない**。検索→生成→引用検証を
 LlamaIndex の役割分担（チャンク化 / インデックス化 / 検索 / 生成）で組む
-**応用レイヤ**であり、ワークフロー6表とは別軸として索引する（Spec 007 R10.2）。
+**応用レイヤ**であり、ワークフロー6表とは別軸として索引する。
 
 | 応用パターン | 構成 | レーン | 状態 |
 |---|---|---|---|
@@ -39,7 +39,7 @@ LlamaIndex の役割分担（チャンク化 / インデックス化 / 検索 / 
 
 > RAG は単一フレームワーク（LlamaIndex）内の**役割分担**を主題とするため、
 > 3フレームワーク横断比較の対象ではなく、`frameworks/` 兄弟ではない独立レーン
-> `patterns/rag/` に配置する（specs/007-2b-cross-platform/research.md ADR-1）。
+> `patterns/rag/` に配置する。
 > 契約（`RetrievedChunk` / `Citation` / `RagAnswer`）は他パターンと同じ
 > [contracts/](contracts/README.md) に集約し、同一ドリフトテストで正本一致を検知する。
 
@@ -49,7 +49,7 @@ RAG と同じく、**SSE 配信もワークフローパターンではない**�
 進行イベント（ステップ開始 / ツール呼び出し / トークン / 完了 / エラー）を
 FastAPI + sse-starlette `EventSourceResponse` で **Server-Sent Events として
 ストリーム配信**する**配信インフラの応用レイヤ**であり、ワークフロー6表とは
-別軸として索引する（Spec 008 R9.2）。
+別軸として索引する。
 
 | 応用パターン | 構成 | レーン | 状態 |
 |---|---|---|---|
@@ -58,11 +58,10 @@ FastAPI + sse-starlette `EventSourceResponse` で **Server-Sent Events として
 > SSE は**配信インフラ**（クライアント↔サーバのストリーミング転送）の応用で
 > あり、エージェントの思考様式を定める Anthropic ワークフロー6パターンとは
 > 直交する。配信対象エージェントは DI seam（関数注入）で受け取り、レーン src は
-> フレームワーク非結合に保つ（NFR-3、specs/008-2c-cross-platform/research.md
-> ADR-2）。イベント契約（`StepStartedEvent` / `ToolCalledEvent` / `TokenEvent` /
+> フレームワーク非結合に保つ。イベント契約（`StepStartedEvent` / `ToolCalledEvent` / `TokenEvent` /
 > `CompletedEvent` / `ErrorEvent` と判別共用体 `SseEvent`）は他パターンと同じ
 > [contracts/](contracts/README.md) に集約し、同一ドリフトテストで正本
-> （[sse/README.md](sse/README.md)）== パッケージ実体の一致を検知する（R2.2）。
+> （[sse/README.md](sse/README.md)）== パッケージ実体の一致を検知する。
 
 ## 応用レイヤー（Deep Research / Multi-Agent オーケストレーション）
 
@@ -70,7 +69,7 @@ RAG・SSE と同じく、**Deep Research もワークフローパターンでは
 クエリを分解（brief→plan）し、**有界並列の sub-researcher** がそれぞれ独立コンテキストで
 search→read→reflect の反復ループを回して引用付き `Finding` を返し、report writer が
 `ResearchReport` に統合する、**Agentic AI（Multi-Agent System）の応用レイヤ**であり、
-ワークフロー6表とは別軸として索引する（Spec 009）。
+ワークフロー6表とは別軸として索引する。
 
 | 応用パターン | 構成 | レーン | 状態 |
 |---|---|---|---|
@@ -92,7 +91,7 @@ RAG・SSE・Deep Research と同じく、**HITL（Human-in-the-Loop）もワー�
 pydantic-ai v2 公式の **deferred-tools** 機構（`ApprovalRequired` → `DeferredToolRequests` →
 `ToolApproved` / `ToolDenied`）で、リスクの高いアクションを人間の承認前で**停止**し、承認判断を
 受けて**再開**する**承認フロー応用レイヤ**であり、ワークフロー6表とは別軸として索引する
-（Spec 012）。
+。
 
 | 応用パターン | 構成 | レーン | 状態 |
 |---|---|---|---|
@@ -104,7 +103,7 @@ pydantic-ai v2 公式の **deferred-tools** 機構（`ApprovalRequired` → `Def
 > Durable Execution（公式統合先: Temporal / DBOS / Prefect — Restate は Restate 側 SDK）と
 > セキュリティ（v1 併用時 `>=1.99.0` フロア、信頼できない `message_history` / URL の SSRF
 > リスク、`safe_download` 経路）の設計ノートは正本 [hitl/README.md](hitl/README.md) を参照
-> （実装は [013-agentic-ai-security](../specs/013-agentic-ai-security/) のスコープ）。
+> （実装は 013-agentic-ai-security のスコープ）。
 
 ## 検証レーン（ハブの依存据え置きを外すための先行検証）
 
@@ -123,7 +122,7 @@ RAG・SSE・Deep Research が個別の応用レイヤであるのに対し、**�
 振る舞い）を**分離**して多軸採点する共有契約 `GradeReport` を `patterns_contracts`
 の単一実体として定義し、evaluator-optimizer / deep-research / autonomous-agent の
 3 パターンが同一契約を参照する。ランタイム収束ゲートと eval グレーダの定義
-ドリフトを 1 点で防ぐ（Spec 011）。
+ドリフトを 1 点で防ぐ。
 
 | 横断契約 | 構成 | レーン横断 | 状態 |
 |---|---|---|---|
@@ -133,10 +132,10 @@ RAG・SSE・Deep Research が個別の応用レイヤであるのに対し、**�
 > README とは別に横断 README [EVAL-GRADERS.md](EVAL-GRADERS.md) が正本を所有し、
 > 同一ドリフトテスト（`patterns/contracts/tests/unit/test_contract_drift.py` の
 > `_README_PATHS` に `eval-graders` を登録）で正本＝パッケージ実体の一致を検知する
-> （ADR-1）。独立 judge による self-eval バイアス回避は実装規律（物理分離・別モデル
-> 注入）で担保し、契約は採点結果のデータ形状＋`judge_id` 最小メタに留める（ADR-3）。
+>。独立 judge による self-eval バイアス回避は実装規律（物理分離・別モデル
+> 注入）で担保し、契約は採点結果のデータ形状＋`judge_id` 最小メタに留める。
 > `GradeReport` はオフライン/CI の多軸採点レイヤであり、各パターンのランタイム収束
-> ゲート（`OptimizationResult` 等）を置換しない（後方互換 / ADR-4）。
+> ゲート（`OptimizationResult` 等）を置換しない（後方互換）。
 
 ## フレームワーク比較（本イテレーションで実測した差異）
 
@@ -154,7 +153,7 @@ RAG・SSE・Deep Research が個別の応用レイヤであるのに対し、**�
 各レーンは**独立 uv プロジェクト**（独自 lockfile / Python / ゲート）。
 理由: `rate-limit` レーンが `>=3.15` で、他レーンの `>=3.14` と単一解決にすると全体が 3.15 に
 寄るが、beeai レーンは 3.15 で入らない（litellm → `fastuuid` に cp315 wheel が無い）。
-以前の beeai `<3.14` 上限は 2026-12-11 に解除済み（specs/005-cross-platform/research.md R-3 は当時の記録）。
+以前の beeai `<3.14` 上限は 2026-12-11 に解除済み（当時の記録は履歴として残す）。
 
 - [frameworks/pydantic-ai/](frameworks/pydantic-ai/README.md) — Python 3.14
 - [frameworks/beeai/](frameworks/beeai/README.md) — Python 3.14（3.15 は fastuuid の wheel 待ち）

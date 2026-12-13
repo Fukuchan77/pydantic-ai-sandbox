@@ -1,9 +1,9 @@
 """Docling + LlamaIndex RAG application lane of the cross-framework patterns.
 
 This package implements a retrieval-augmented generation pipeline that returns
-answers with citations anchored to real chunks (Spec 007-2b). The public surface is
+answers with citations anchored to real chunks (-2b). The public surface is
 flattened here so callers import the entry, contracts, and loud-fail exceptions from one
-place (Req 4.1):
+place:
 
 * ``run_rag`` -- the only public orchestration entry;
 * the shared contract types ``RagAnswer`` / ``Citation`` / ``RetrievedChunk``, re-exported

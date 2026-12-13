@@ -1,4 +1,4 @@
-"""Route subpackage namespace (plan.md §4.1).
+"""Route subpackage namespace.
 
 Empty by design — each route file under this package owns a single
 ``APIRouter`` instance and is registered explicitly by

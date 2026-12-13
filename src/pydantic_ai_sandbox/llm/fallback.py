@@ -1,14 +1,14 @@
-"""``FallbackModel`` builder (plan.md §2.4).
+"""``FallbackModel`` builder.
 
 Parses ``Settings.fallback_order`` and composes a Pydantic AI
 ``FallbackModel`` whose members are constructed by recursively calling
 :func:`pydantic_ai_sandbox.llm.factory.get_model`. The function carries
 two startup-time guards beyond what ``Settings`` already enforces:
 
-1. **All-stub guard (Req 4.5 構成段)**: when every member sits in
+1. **All-stub guard ( 構成段)**: when every member sits in
    :data:`pydantic_ai_sandbox.llm.factory._MVP_STUB_PROVIDERS`, raise
    :class:`RuntimeError` so a misconfigured deployment fails at app
-   startup rather than at the first ``/chat`` call. plan.md §2.4 names
+   startup rather than at the first ``/chat`` call.
    this the "all-stub" condition; the lifespan dry-run in T10 calls
    ``_build_fallback`` eagerly to surface it before request traffic.
 2. **Stub member skipping (mixed configurations)**: when at least one
@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING
 
 from pydantic_ai.models.fallback import FallbackModel
 
-# Spec-mandated underscore-prefixed name (plan.md §2.4) re-exported via
+# Spec-mandated underscore-prefixed name re-exported via
 # ``llm.factory.__all__``; the ignore comment matches the convention
 # established by ``llm.factory`` itself.
 from pydantic_ai_sandbox.llm.factory import (
@@ -66,7 +66,7 @@ def _build_fallback(settings: Settings) -> Model:
     Raises:
         RuntimeError: When every member of ``fallback_order`` is in
             :data:`_MVP_STUB_PROVIDERS`. This is the "all-stub"
-            startup-time guard (Req 4.5 構成段) — without it, the chain
+            startup-time guard ( 構成段) — without it, the chain
             would silently surface ``NotImplementedError`` at the first
             ``/chat`` call instead of failing fast at startup.
     """

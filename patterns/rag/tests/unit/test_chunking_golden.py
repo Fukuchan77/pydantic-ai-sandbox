@@ -1,13 +1,13 @@
-"""Golden + invariant tests for deterministic Docling chunking (Req 2.1-2.3, 4.4, 6.2).
+"""Golden + invariant tests for deterministic Docling chunking.
 
 The fixture ``sample.docling.json`` is a *pre-converted* ``DoclingDocument`` so the
-heavyweight PDF/OCR converter never touches the CI path (ADR-3); chunking runs the
+heavyweight PDF/OCR converter never touches the CI path; chunking runs the
 *real* ``HybridChunker`` against it. Token counting is supplied through the same
 dependency-injection seam the embedding/LLM fakes use: a deterministic, fully offline
 word tokenizer (the tiktoken default downloads its BPE table on a cold cache, so it is
-not hermetic for unit CI -- research.md R-1, finalized here in Task 3). The golden
+not hermetic for unit CI -- the original research, finalized here in). The golden
 snapshot in ``golden_chunks.json`` pins chunk boundaries / ``chunk_id`` / ``locator`` so
-a dependency bump that shifts grouping is caught as a reviewable diff (R6.2).
+a dependency bump that shifts grouping is caught as a reviewable diff.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ class WordTokenizer(BaseTokenizer):
     """Deterministic offline tokenizer: one token per whitespace-delimited word.
 
     Hermetic by construction -- no network, no cached assets, identical counts on every
-    machine -- which is exactly what the offline unit lane (R6.1) and a stable golden
+    machine -- which is exactly what the offline unit lane and a stable golden
     snapshot require. ``get_tokenizer`` returns the bound counter because ``HybridChunker``
     hands it to ``semchunk`` when an oversized chunk must be split.
     """
@@ -77,14 +77,14 @@ def test_chunk_document_matches_golden() -> None:
 
 
 def test_chunking_is_deterministic() -> None:
-    # Same input + same token budget -> identical boundaries and ids (R2.2).
+    # Same input + same token budget -> identical boundaries and ids.
     assert _chunk() == _chunk()
 
 
 def test_chunk_ids_are_ordinal_and_unique() -> None:
     records = _chunk()
     assert [r.chunk_id for r in records] == [f"{SOURCE}::{i:04d}" for i in range(len(records))]
-    assert len({r.chunk_id for r in records}) == len(records)  # lane-unique (R2.3)
+    assert len({r.chunk_id for r in records}) == len(records)  # lane-unique
 
 
 def test_source_is_injected_on_every_record() -> None:
@@ -98,7 +98,7 @@ def test_every_record_has_text_and_locator() -> None:
 
 
 def test_repeated_locator_keeps_distinct_chunk_ids() -> None:
-    # The split page-3 passages share locator page=3 but must keep unique ids (R2.3).
+    # The split page-3 passages share locator page=3 but must keep unique ids.
     records = _chunk()
     by_locator: dict[str, list[str]] = {}
     for r in records:
@@ -109,7 +109,7 @@ def test_repeated_locator_keeps_distinct_chunk_ids() -> None:
         assert len(set(ids)) == len(ids)
 
 
-# --- locator derivation priority (ADR-4): page -> section -> char, type-independent ---
+# --- locator derivation priority: page -> section -> char, type-independent ---
 
 
 def test_derive_locator_prefers_page() -> None:
@@ -133,8 +133,8 @@ def test_derive_locator_loud_fails_without_anchor() -> None:
 
 def test_chunk_without_provenance_falls_back_to_section_locator() -> None:
     # A chunk whose doc items carry no provenance drives `_first_prov` to None, so
-    # chunk_document derives the locator from the heading path (ADR-4 section priority)
-    # instead of a page/charspan -- prov-less items are tolerated, not a crash (R4.4).
+    # chunk_document derives the locator from the heading path (section priority)
+    # instead of a page/charspan -- prov-less items are tolerated, not a crash.
     doc = DoclingDocument(name="no-prov")
     doc.add_heading(text="Synthetic Heading")
     doc.add_text(label=DocItemLabel.TEXT, text="alpha beta gamma delta epsilon")

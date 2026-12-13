@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi",
-    # ADR-1 (spec 002-watsonx-provider, re-measured for spec 014 2026-10):
+    # (re-measured for):
     # 1.5.12 could not import foundation_models.ModelInference on Python 3.14
     # (StrEnum/utils.py:1191 TypeError). The root project moved to Python 3.13
     # at the time, then back to Python 3.14 once the floor below imported
@@ -17,7 +17,7 @@ dependencies = [
     "ibm-watsonx-ai>=1.8.0",
     "logfire[fastapi,httpx]",
     # Use pydantic-ai-slim with the logfire extra only — NOT its own `openai`
-    # extra, which raised its floor to openai>=3.0.0 in 2.32.0 (see ADR-2
+    # extra, which raised its floor to openai>=3.0.0 in 2.32.0 (see
     # below for why that extra is bypassed). `logfire` is the
     # instrument_pydantic_ai instrumentation (logging_setup.py); the
     # OpenAI-compatible chat client used by the Ollama provider comes from
@@ -29,8 +29,8 @@ dependencies = [
     # tests/unit/test_ollama_openai_compat.py's docstring for the discovery
     # and why that module mocks via httpx2.MockTransport, not respx.
     "pydantic-ai-slim[logfire]>=2.79.0",
-    # ADR-2 (2026-08-22 dependency refresh; superseded 2026-10-04, spec 014
-    # task 2.2, option (c); lower bound corrected 2026-10-04 after VDD review
+    # (2026-08-22 dependency refresh; superseded 2026-10-04,
+    # option (c); lower bound corrected 2026-10-04 after VDD review
     # caught the gap below): `openai` is declared directly here — bypassing
     # pydantic-ai-slim's own `openai` extra — instead of letting the
     # resolver pick one floor that satisfies both packages. litellm's
@@ -97,7 +97,7 @@ dependencies = [
     # Remove this direct dependency — and let pydantic-ai-slim's own
     # `openai` extra take over again — as soon as litellm ships a release
     # declaring openai>=3.
-    # 2026-12-06 update (ADR-2 follow-up, cross-repo version unification): litellm 1.112.x now
+    # 2026-12-06 update (follow-up, cross-repo version unification): litellm 1.112.x now
     # declares `openai<4.0.0,>=2.20.0` and pydantic-ai-slim 2.79.0's own `openai` extra needs
     # `openai>=3.50.0,<4`, so the 2.x ceiling above no longer protects anything. The direct
     # dependency stays, with the pydantic-ai-slim 2.79.0 floor, so the lock cannot fall behind
@@ -108,14 +108,14 @@ dependencies = [
     "uvicorn",
 ]
 
-# Optional LiteLLM transport for the watsonx provider (WATSONX_TRANSPORT=litellm,
-# Req 2.6 / 11.5). Kept out of the default install to minimize supply-chain
+# Optional LiteLLM transport for the watsonx provider (WATSONX_TRANSPORT=litellm).
+#Kept out of the default install to minimize supply-chain
 # footprint; the builder import-guards on it and SDK-only deployments never
 # need it. Install via `uv sync --extra litellm`. The openai version bound
 # that keeps this extra on a safe litellm release is the root `openai`
-# dependency above (ADR-2), not restated here.
+# dependency above, not restated here.
 # The `>=1.96.2` floor IS restated here (2026-10-04, 2nd-pass VDD review):
-# the root `openai` range alone does not reject litellm 1.83.0 (ADR-2 above
+# the root `openai` range alone does not reject litellm 1.83.0 (above
 # explains why), so this is an independent, structural safeguard against
 # that rollback — not redundant with the openai bound. 1.96.2 is the latest
 # fix point among litellm's 14 known-vulnerability IDs (PYSEC-2026-4066,
@@ -187,7 +187,7 @@ packages = ["src/pydantic_ai_sandbox"]
 target-version = "py314"
 line-length = 100
 # patterns/ lanes are independent uv projects with their own interpreters,
-# dependency sets, and ruff/pyright configs (Spec 005 AD-1/AD-5). Excluding
+# dependency sets, and ruff/pyright configs. Excluding
 # them here keeps `mise run check` scoped to the root app; lane gates run
 # via `mise run patterns:check`. ruff >=0.16 also formats fenced ```python
 # blocks in Markdown by default; docs/ and specs/ carry hand-authored
@@ -270,7 +270,7 @@ relative_files = true
 
 [tool.coverage.report]
 # Coverage ratchet: raise this in lockstep with each provider-implementation task
-# so newly added branches stay covered (plan.md §Performance Goals).
+# so newly added branches stay covered.
 fail_under = 98
 show_missing = true
 skip_covered = false

@@ -1,4 +1,4 @@
-"""LlamaIndex Workflows lane of the cross-framework pattern collection (Spec 005)."""
+"""LlamaIndex Workflows lane of the cross-framework pattern collection."""
 
 from patterns_contracts import (
     OrchestratedResult,

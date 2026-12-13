@@ -1,12 +1,12 @@
-"""Evaluator-optimizer pattern contracts (Spec 006-2a Req 1.3, 5.1).
+"""Evaluator-optimizer pattern contracts (-2a).
 
 This module is the single source of truth for the evaluator-optimizer pattern's
 iteration/result Pydantic models and its closed ``verdict`` / ``stop_reason``
 vocabularies; the normative copy also lives in
 ``patterns/evaluator-optimizer/README.md`` fenced block, asserted equal by the
-single-point drift test (Task 2.3). A generator/evaluator loop repeats until the
+single-point drift test. A generator/evaluator loop repeats until the
 evaluator returns ``pass`` or ``max_iterations`` is reached; ``revise`` feedback
-flows into the next iteration's generator input (Req 5.3).
+flows into the next iteration's generator input.
 """
 
 from __future__ import annotations

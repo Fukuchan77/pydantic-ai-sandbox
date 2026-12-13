@@ -2,14 +2,14 @@
 
 This package is the single source of truth for the six patterns' input/output
 Pydantic models, ``Literal`` vocabularies, and the autonomous-agent tool
-abstraction (Spec 006-2a Req 1.3). Each framework lane imports it via a
+abstraction (-2a). Each framework lane imports it via a
 ``tool.uv.sources`` path dependency rather than duplicating the contracts
-(NFR-3); the normative copy of every model also lives in the matching
+; the normative copy of every model also lives in the matching
 ``patterns/<pattern>/README.md`` fenced block, asserted equal by the
 single-point drift test.
 
 The flat re-export surface (``from patterns_contracts import ...``) is
-established here (Task 1.4): every model and type alias defined in the
+established here: every model and type alias defined in the
 per-pattern submodules is re-exported from the package root so consumers
 depend on a stable, submodule-agnostic import path.
 """

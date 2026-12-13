@@ -1,4 +1,4 @@
-"""H-4 (R4.3) unit tests: two-stage PII masking and fail-closed residual detection."""
+"""H-4 unit tests: two-stage PII masking and fail-closed residual detection."""
 
 from __future__ import annotations
 

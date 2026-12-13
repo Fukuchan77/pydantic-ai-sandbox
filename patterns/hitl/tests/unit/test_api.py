@@ -1,28 +1,26 @@
-"""Failing tests for the HITL FastAPI app-factory (Task 6.1(a)).
+"""Failing tests for the HITL FastAPI app-factory (.1(a)).
 
-Locks the HTTP contract before ``patterns_hitl.app`` exists (plan.md
+Locks the HTTP contract before ``patterns_hitl.app`` exists
 HitlApp):
 
 * ``POST /run`` with a prompt the agent answers directly returns
-  ``{"status": "completed", "output": SupportOutput}`` (R8.1).
+  ``{"status": "completed", "output": SupportOutput}``.
 * ``POST /run`` with a prompt that hits an approval-gated tool call
-  returns ``{"status": "pending_approval", "session_id", "approvals"}``
-  (R8.2).
+  returns ``{"status": "pending_approval", "session_id", "approvals"}``.
 * ``POST /resume`` with an approval decision resumes the stopped run to a
-  terminal ``SupportOutput`` (R8.3).
+  terminal ``SupportOutput``.
 * ``POST /resume`` with a denial decision resumes the stopped run to an
-  alternative terminal ``SupportOutput`` -- the tool never runs (R5.3).
-* ``POST /resume`` against an unknown ``session_id`` returns ``404``
-  (R8.5).
+  alternative terminal ``SupportOutput`` -- the tool never runs.
+* ``POST /resume`` against an unknown ``session_id`` returns ``404``.
 * ``POST /resume`` with a ``Decision`` that violates the
   ``approved``/``message``/``override_args`` mutual exclusivity returns
-  ``422`` (plan.md Error Handling & Edge Cases).
+  ``422``.
 
 Every test injects a ``FunctionModel``-scripted agent (via
-``tests.support.function_model_scripts``, the same scripts Task 5.1
+``tests.support.function_model_scripts``, the same scripts
 verified against the harness directly) and a fresh ``SessionStore()``
 through ``create_app``'s DI seam, with ``instrument=False`` -- the
-observability bootstrap itself is Task 6.1(b)'s concern
+observability bootstrap itself is.1(b)'s concern
 (``test_observability.py``), not this file's.
 """
 
@@ -166,7 +164,7 @@ def test_resume_with_bare_denial_and_no_message_still_completes() -> None:
 
 
 def test_resume_can_re_defer_a_second_pending_approval() -> None:
-    """Approving the first pending call can surface a second pending_approval (R6.1)."""
+    """Approving the first pending call can surface a second pending_approval."""
     app = _build_app(
         apply_discount_call(amount_usd=100.0),
         escalate_to_legal_call(),
@@ -195,7 +193,7 @@ def test_resume_can_re_defer_a_second_pending_approval() -> None:
 
 
 def test_resume_unknown_session_id_returns_404() -> None:
-    """POST /resume against a session id the store never issued returns 404 (R8.5)."""
+    """POST /resume against a session id the store never issued returns 404."""
     app = _build_app(final_result_call())
 
     with TestClient(app) as client:
@@ -208,7 +206,7 @@ def test_resume_unknown_session_id_returns_404() -> None:
 
 
 def test_resume_decision_approved_with_message_is_rejected_as_422() -> None:
-    """approved=True + message violates the Decision mutual exclusivity (plan.md Error Handling)."""
+    """approved=True + message violates the Decision mutual exclusivity."""
     app = _build_app(final_result_call())
 
     with TestClient(app) as client:

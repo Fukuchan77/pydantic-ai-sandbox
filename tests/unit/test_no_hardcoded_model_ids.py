@@ -1,11 +1,11 @@
 """Static guard against hardcoded LLM model IDs and stray `.env` exposure.
 
 This test is the runtime counterpart of the `forbid-hardcoded-model-ids`
-pre-commit hook (Plan AD-4 / Req 1.5). The forbidden literal set defined here
+pre-commit hook. The forbidden literal set defined here
 is the single source of truth for both checks; the pre-commit hook duplicates
 the regex by design and points back to this module in its inline comment.
 
-A second assertion (Req 9.6) keeps `.env` covered by `.gitignore` so secrets
+A second assertion keeps `.env` covered by `.gitignore` so secrets
 cannot be accidentally committed even when the dedicated `gitleaks` hook is
 disabled or skipped.
 """
@@ -36,7 +36,7 @@ def _iter_scanned_py_files() -> list[Path]:
     Covers the root app's `src/` plus every `patterns/` lane's `src/` — both
     the depth-1 app lanes (`patterns/*/src`, e.g. hitl/rag/sse) and the
     depth-2 framework lanes (`patterns/frameworks/*/src`, e.g. pydantic-ai/
-    beeai/llamaindex). This closes gap-analysis H-1 (research.md AD-10): the
+    beeai/llamaindex). This closes gap-analysis H-1: the
     pre-commit `forbid-hardcoded-model-ids` hook already scans all of
     `patterns/` (`types: [python]`, no path restriction beyond `tests/**` and
     `src/**/config.py`), but this runtime second layer previously scanned
@@ -63,7 +63,7 @@ def test_no_hardcoded_model_ids_in_src() -> None:
 
     assert not offenders, (
         "Hardcoded LLM model IDs detected — route through env vars instead "
-        "(Req 1.5). Offenders:\n  " + "\n  ".join(offenders)
+        ". Offenders:\n  " + "\n  ".join(offenders)
     )
 
 
@@ -73,5 +73,5 @@ def test_gitignore_excludes_dotenv() -> None:
 
     entries = {line.strip() for line in gitignore.read_text(encoding="utf-8").splitlines()}
     assert ".env" in entries, (
-        "`.env` must remain in .gitignore so secrets stay out of version control (Req 9.6)"
+        "`.env` must remain in .gitignore so secrets stay out of version control"
     )

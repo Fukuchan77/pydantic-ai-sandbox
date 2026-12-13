@@ -1,7 +1,6 @@
 """Rules-as-tests contract: litellm must stay at or above its vulnerability floor.
 
-Spec 014 task 2.2, third fix cycle (2026-10-04 2nd-pass VDD review). The
-root ``openai`` range (``pyproject.toml`` ADR-2) does NOT by itself reject
+The root ``openai`` range (``pyproject.toml`` ADR-2) does NOT by itself reject
 a vulnerable ``litellm`` rollback: ``litellm==1.83.0`` declares an
 unbounded ``openai>=2.8.0``, which is trivially satisfiable inside the
 root's ``>=2.47.0,<3.0.0`` range. pip-audit (2026-10-04, scratch venv)

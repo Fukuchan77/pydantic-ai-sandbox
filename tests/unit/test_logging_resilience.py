@@ -1,6 +1,6 @@
-"""Resilience tests for ``configure_observability`` (Task 7.2 / Req 5.5).
+"""Resilience tests for ``configure_observability``.
 
-Req 5.5: "IF Logfire transport raises a transient error during request
+"IF Logfire transport raises a transient error during request
 processing THEN the request SHALL still complete; observability failures
 SHALL NOT propagate to the API response."
 
@@ -15,7 +15,7 @@ to raise during startup-equivalent setup, then assert that:
 T8.2's ``create_app`` skeleton uses a no-op lifespan today, so the test
 explicitly invokes ``configure_observability`` on the freshly built app
 to mirror the wiring T10.2 will eventually make implicit. This keeps
-the resilience contract observable from inside Task 7's scope without
+the resilience contract observable from inside scope without
 prematurely binding T10.2's lifespan changes.
 """
 

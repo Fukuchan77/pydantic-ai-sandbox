@@ -120,7 +120,7 @@ class PostgresAuditLedger:
         sanitized = self._pii_masker.sanitize_audit_input(event)
 
         # PostgreSQL LOCK TABLE ... IN EXCLUSIVE MODE requires UPDATE/DELETE/TRUNCATE privileges,
-        # which R4.2 intentionally revokes from app_role. Transaction-scoped advisory lock
+        # which intentionally revokes from app_role. Transaction-scoped advisory lock
         # serializes append() across sessions with INSERT/SELECT-only privileges.
         lock_stmt = sql.SQL("SELECT pg_advisory_xact_lock({lock_key}::bigint)").format(
             lock_key=sql.Literal(self._advisory_lock_key)

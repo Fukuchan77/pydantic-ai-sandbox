@@ -1,16 +1,16 @@
-"""Hermetic response-mapping tests for ``LiteLLMModel.request`` (Tasks 2.2 → 3.3).
+"""Hermetic response-mapping tests for ``LiteLLMModel.request`` ( → 3.3).
 
 Exercises the load-bearing normalization path: ``litellm.acompletion()`` returns a
 ``litellm.ModelResponse`` **object**, which ``request()`` converts via
 ``.model_dump()`` into the OpenAI-shaped ``dict`` the shared ``build_response``
 consumes. ``.model_dump()`` (not attribute access) is required because it
 preserves ``tool_calls[].function.arguments`` as the **raw JSON string** the
-backend sent — so Granite's double-encoded args survive faithfully (Req 2.4).
+backend sent — so Granite's double-encoded args survive faithfully.
 
 Also pins finish-reason mapping (the full ``_FINISH_REASON_MAP`` plus the
-absent / unmapped key → ``None`` branches, Req 3.2), absent-usage → zeroed
+absent / unmapped key → ``None`` branches), absent-usage → zeroed
 ``RequestUsage``, and a choiceless response raising
-:class:`UnexpectedModelBehavior` unwrapped (Req 3.3). ``acompletion`` is mocked,
+:class:`UnexpectedModelBehavior` unwrapped. ``acompletion`` is mocked,
 so no request leaves the process.
 """
 
@@ -89,7 +89,7 @@ async def test_text_response_maps_to_text_part(monkeypatch: pytest.MonkeyPatch) 
 async def test_tool_call_arguments_preserved_as_raw_json_string(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Double-encoded tool-call ``arguments`` survive as the raw string (Req 2.4).
+    """Double-encoded tool-call ``arguments`` survive as the raw string.
 
     ``.model_dump()`` keeps ``function.arguments`` as the exact JSON string the
     backend sent — Granite double-encodes its args, and re-parsing would corrupt
@@ -145,7 +145,7 @@ class _StubResponse:
 
 
 async def test_absent_usage_yields_zeroed_usage(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A response with no ``usage`` block yields a zeroed ``RequestUsage`` (Req 3.4)."""
+    """A response with no ``usage`` block yields a zeroed ``RequestUsage``."""
     stub = _StubResponse(
         {
             "id": "chatcmpl-nousage",
@@ -168,7 +168,7 @@ async def test_absent_usage_yields_zeroed_usage(monkeypatch: pytest.MonkeyPatch)
 async def test_empty_choices_raises_unexpected_model_behavior(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A choiceless completion raises ``UnexpectedModelBehavior`` unwrapped (Req 3.3)."""
+    """A choiceless completion raises ``UnexpectedModelBehavior`` unwrapped."""
     stub = _StubResponse({"id": "chatcmpl-empty", "choices": []})
 
     with pytest.raises(UnexpectedModelBehavior):
@@ -189,9 +189,9 @@ _ABSENT = object()
         ("tool_calls", "tool_call"),
         ("content_filter", "content_filter"),
         ("function_call", "tool_call"),
-        ("made_up_reason", None),  # unmapped key → None (pydantic_ai default, Req 3.2)
-        (None, None),  # explicit null reason → None (Req 3.2)
-        (_ABSENT, None),  # absent key entirely → None (Req 3.2)
+        ("made_up_reason", None),  # unmapped key → None (pydantic_ai default)
+        (None, None),  # explicit null reason → None
+        (_ABSENT, None),  # absent key entirely → None
     ],
 )
 async def test_finish_reason_mapping(
@@ -199,7 +199,7 @@ async def test_finish_reason_mapping(
     raw_finish_reason: object,
     expected: str | None,
 ) -> None:
-    """Finish-reason keys map per ``_FINISH_REASON_MAP``; absent/unmapped → ``None`` (Req 3.2).
+    """Finish-reason keys map per ``_FINISH_REASON_MAP``; absent/unmapped → ``None``.
 
     Drives the mapping through the full ``request()`` → ``.model_dump()`` →
     ``build_response`` path (not the shared helper in isolation), pinning that the

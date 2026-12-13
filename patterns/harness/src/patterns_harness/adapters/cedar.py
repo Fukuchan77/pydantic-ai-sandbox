@@ -24,7 +24,7 @@ def _build_policy_id_map(policies: str) -> dict[str, str]:
     try:
         raw_json = cedarpy.policies_to_json_str(policies)
         parsed: Any = json.loads(raw_json)
-    except Exception:  # noqa: BLE001 — R1.3: malformed policy text is handled fail-closed on authorize()
+    except Exception:  # noqa: BLE001: malformed policy text is handled fail-closed on authorize()
         return {}
 
     static_policies: dict[str, Any] = parsed.get("staticPolicies", {})
@@ -92,7 +92,7 @@ class CedarAuthorizer:
             reasons = tuple(self._id_map.get(str(r), str(r)) for r in diagnostics.reasons)
             errors = tuple(str(e) for e in diagnostics.errors)
             raw_decision: Any = raw_result.decision
-        except Exception as exc:  # noqa: BLE001 — R1.3 mandates fail-closed DENY on any evaluator failure
+        except Exception as exc:  # noqa: BLE001 mandates fail-closed DENY on any evaluator failure
             return AuthzDecision(
                 allowed=False,
                 decision="deny",

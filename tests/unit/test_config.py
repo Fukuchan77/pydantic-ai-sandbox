@@ -1,16 +1,16 @@
-"""Unit tests for ``pydantic_ai_sandbox.config.Settings`` (Task 3.2).
+"""Unit tests for ``pydantic_ai_sandbox.config.Settings``.
 
-Locks the env-var contract from plan.md §2.1:
+Locks the env-var contract from its module contract:
 
 * normal path — LLM_PROVIDER=ollama + required vars → constructs cleanly.
 * fail-fast — missing OLLAMA_MODEL_NAME under provider=ollama surfaces a
-  ValidationError naming the offending env var (Req 1.2).
+  ValidationError naming the offending env var.
 * fail-fast — provider=fallback with empty / all-unknown FALLBACK_ORDER is
-  rejected at Settings construction (Req 4.5 構文段).
-* fail-fast — unknown LLM_PROVIDER value is rejected (Req 2.5 前段).
-* LOGFIRE_TOKEN absence does not block startup (Req 5.2 前段).
+  rejected at Settings construction ( 構文段).
+* fail-fast — unknown LLM_PROVIDER value is rejected ( 前段).
+* LOGFIRE_TOKEN absence does not block startup ( 前段).
 
-Note on exception class: tasks.md T3.2 mentions "ValueError" for
+Note on exception class: the original task list mentions "ValueError" for
 fallback / unknown-provider cases. In Pydantic v2 a validator raising
 ``ValueError`` is wrapped into :class:`pydantic.ValidationError` before
 reaching the caller, and ``ValidationError`` is *not* a subclass of
@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 
 # A placeholder model name that is intentionally outside
 # FORBIDDEN_MODEL_ID_LITERALS so these tests cannot inadvertently regress
-# the hardcoded-model-ID guard (T2.1) when scanned.
+# the hardcoded-model-ID guard when scanned.
 DUMMY_OLLAMA_MODEL = "dummy-ollama-model"
 DUMMY_OLLAMA_URL = "http://localhost:11434"
 
@@ -54,7 +54,7 @@ def test_ollama_happy_path_returns_frozen_literal_provider(
     assert settings.llm_provider == "ollama"
     assert settings.ollama_model_name == DUMMY_OLLAMA_MODEL
 
-    # frozen=True (plan §2.1): mutation must be blocked.
+    # frozen=True: mutation must be blocked.
     with pytest.raises(ValidationError):
         settings.llm_provider = "anthropic"  # pyright: ignore[reportAttributeAccessIssue]
 
@@ -62,7 +62,7 @@ def test_ollama_happy_path_returns_frozen_literal_provider(
 def test_llm_provider_literal_alphabet_is_authoritative() -> None:
     """Lock the Literal alphabet so silent additions can't slip through.
 
-    plan.md §2.1 specifies five providers; tasks downstream (T4.x, T5.x)
+    the design; tasks downstream (T4.x, T5.x)
     branch on this exact set. If anyone adds or renames a provider the
     Literal hint is the one place that must change in lockstep with the
     factory dispatch table — this test surfaces the drift.
@@ -83,7 +83,7 @@ def test_ollama_provider_requires_model_name(
         )
 
     # The validator MUST name the offending variable so operators can fix
-    # the deployment from the error alone (Req 1.2).
+    # the deployment from the error alone.
     assert "OLLAMA_MODEL_NAME" in str(exc_info.value)
 
 
@@ -147,7 +147,7 @@ def test_logfire_token_optional(settings_factory: SettingsFactory) -> None:
     )
 
     assert settings.logfire_token is None
-    # Explicitly check the field surfaces — Req 5.2 前段 ("Settings 自体は成立")
+    # Explicitly check the field surfaces 前段 ("Settings 自体は成立")
     # depends on this attribute existing and being None when the env var
     # is unset.
     assert hasattr(settings, "logfire_token")
@@ -215,7 +215,7 @@ def test_secret_field_value_is_recoverable_via_get_secret_value(
 
 
 # --------------------------------------------------------------------------- #
-# Task 2 — watsonx configuration & fail-fast validation (Req 2.2/2.4/2.5,      #
+# — watsonx configuration & fail-fast validation (#
 # 3.1/3.2/3.3, 4.1/4.2/4.3, 5.1/5.2/5.3/5.5).                                   #
 #                                                                              #
 # These lock the config-layer contract for the watsonx provider: timeout       #
@@ -249,7 +249,7 @@ def _watsonx_creds() -> dict[str, str]:
 def test_watsonx_timeout_defaults_are_30_and_120(
     settings_factory: SettingsFactory,
 ) -> None:
-    """Unset timeout env → 30s connect / 120s read (Req 5.1, SC-014)."""
+    """Unset timeout env → 30s connect / 120s read."""
     settings = settings_factory(
         LLM_PROVIDER="ollama",
         OLLAMA_BASE_URL=DUMMY_OLLAMA_URL,
@@ -262,7 +262,7 @@ def test_watsonx_timeout_defaults_are_30_and_120(
 def test_watsonx_timeout_env_overrides(
     settings_factory: SettingsFactory,
 ) -> None:
-    """`WATSONX_TIMEOUT_CONNECT` / `_READ` override the defaults (Req 5.2/5.3)."""
+    """`WATSONX_TIMEOUT_CONNECT` / `_READ` override the defaults."""
     settings = settings_factory(
         LLM_PROVIDER="ollama",
         OLLAMA_BASE_URL=DUMMY_OLLAMA_URL,
@@ -313,7 +313,7 @@ def test_watsonx_timeout_read_rejects_invalid(
 def test_watsonx_transport_defaults_to_sdk(
     settings_factory: SettingsFactory,
 ) -> None:
-    """Unset `WATSONX_TRANSPORT` → `"sdk"` (Req 2.2)."""
+    """Unset `WATSONX_TRANSPORT` → `"sdk"`."""
     settings = settings_factory(
         LLM_PROVIDER="ollama",
         OLLAMA_BASE_URL=DUMMY_OLLAMA_URL,
@@ -331,7 +331,7 @@ def test_watsonx_transport_is_case_insensitive(
     raw: str,
     expected: str,
 ) -> None:
-    """`WATSONX_TRANSPORT` is matched case-insensitively (Req 2.4)."""
+    """`WATSONX_TRANSPORT` is matched case-insensitively."""
     settings = settings_factory(
         LLM_PROVIDER="ollama",
         OLLAMA_BASE_URL=DUMMY_OLLAMA_URL,
@@ -344,7 +344,7 @@ def test_watsonx_transport_is_case_insensitive(
 def test_watsonx_transport_rejects_unknown_value(
     settings_factory: SettingsFactory,
 ) -> None:
-    """Out-of-set transport fails fast and lists the valid values (Req 2.5)."""
+    """Out-of-set transport fails fast and lists the valid values."""
     with pytest.raises(ValidationError) as exc_info:
         settings_factory(
             LLM_PROVIDER="ollama",
@@ -360,7 +360,7 @@ def test_watsonx_transport_rejects_unknown_value(
 def test_watsonx_transport_blank_value_defaults_to_sdk(
     settings_factory: SettingsFactory,
 ) -> None:
-    """An empty `WATSONX_TRANSPORT` (`""`) normalises to `"sdk"` (Req 2.2).
+    """An empty `WATSONX_TRANSPORT` (`""`) normalises to `"sdk"`.
 
     A blank string is a real env-channel value (`WATSONX_TRANSPORT=` in a
     `.env`), distinct from an unset var: the `mode="before"` validator strips and
@@ -379,7 +379,7 @@ def test_watsonx_transport_blank_value_defaults_to_sdk(
 def test_watsonx_transport_none_value_defaults_to_sdk(
     settings_factory: SettingsFactory,
 ) -> None:
-    """An explicit `None` for `watsonx_transport` normalises to `"sdk"` (Req 2.2).
+    """An explicit `None` for `watsonx_transport` normalises to `"sdk"`.
 
     The env channel can only carry strings, so the validator's `value is None`
     branch is reachable only via a direct init kwarg. Seat valid ollama env via
@@ -400,7 +400,7 @@ def test_watsonx_transport_none_value_defaults_to_sdk(
 def test_watsonx_transport_non_string_value_is_rejected(
     settings_factory: SettingsFactory,
 ) -> None:
-    """A non-string `watsonx_transport` fails fast listing the valid values (Req 2.5).
+    """A non-string `watsonx_transport` fails fast listing the valid values.
 
     Like the `None` branch, a non-string value cannot arrive via the env channel;
     a direct init kwarg (`123`) drives the validator's `not isinstance(value, str)`
@@ -465,7 +465,7 @@ def test_watsonx_url_validation_makes_no_network_call(
     settings_factory: SettingsFactory,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """URL validation is structural only — never opens a socket (Req 4.1/4.3).
+    """URL validation is structural only — never opens a socket.
 
     Patches the stdlib socket constructor to explode on use, then constructs a
     fully-credentialled watsonx Settings. Construction (incl. URL validation
@@ -497,7 +497,7 @@ def test_watsonx_direct_selection_requires_each_credential(
     settings_factory: SettingsFactory,
     missing_key: str,
 ) -> None:
-    """LLM_PROVIDER=watsonx + one missing cred → ValueError naming it (Req 3.2)."""
+    """LLM_PROVIDER=watsonx + one missing cred → ValueError naming it."""
     creds = _watsonx_creds()
     creds[missing_key] = None  # type: ignore[assignment]  # express "explicitly absent"
     with pytest.raises(ValidationError) as exc_info:
@@ -513,11 +513,11 @@ def test_watsonx_fallback_membership_requires_each_credential(
     settings_factory: SettingsFactory,
     missing_key: str,
 ) -> None:
-    """watsonx in FALLBACK_ORDER + missing cred → boot-time ValueError (Req 3.3).
+    """watsonx in FALLBACK_ORDER + missing cred → boot-time ValueError.
 
     The gate is intentionally stricter than the Ollama gate: a
     ``FALLBACK_ORDER=ollama,watsonx`` deployment with partial watsonx creds
-    fails fast at boot rather than at the first failover (plan.md Entity 1).
+    fails fast at boot rather than at the first failover.
     """
     creds = _watsonx_creds()
     creds[missing_key] = None  # type: ignore[assignment]
@@ -582,15 +582,15 @@ def test_get_settings_is_cached(
 
 
 # --------------------------------------------------------------------------- #
-# Task 7.8 — credential-gate exhaustive edges (Req 3.2, 3.3 / SC-004).         #
+# — credential-gate exhaustive edges (3.3 the requirement).         #
 #                                                                              #
-# Task 2 landed the gate itself and its one-cred-missing naming tests above    #
-# (Req 3.2 — "names the specific variable"). Per the coverage matrix Req       #
+# landed the gate itself and its one-cred-missing naming tests above    #
+# ("names the specific variable"). Per the coverage matrix Req       #
 # 3.2/3.3 map to *both* 2.2 and 7.8; this section is 7.8's authoritative home  #
-# for the slices Task 2 left uncovered:                                        #
+# for the slices left uncovered:                                        #
 #                                                                              #
-#   * Req 3.3 / SC-004 — the boot-time *2-second* fail-fast ceiling. This is   #
-#     the only genuinely net-new contract: Task 2 asserted *which* variable    #
+#   * the requirement — the boot-time *2-second* fail-fast ceiling. This is   #
+#     the only genuinely net-new contract: asserted *which* variable    #
 #     is named, never the *timing* of the failure.                             #
 #   * the all-credentials-missing message shape (the one-at-a-time tests       #
 #     always leave three creds present, so the gate's ``missing:`` list only   #
@@ -599,12 +599,12 @@ def test_get_settings_is_cached(
 #     the dormant-under-fallback-without-watsonx False branch.                 #
 #   * the fallback full-creds positive (symmetric to the direct happy path).   #
 #                                                                              #
-# These exercise the *existing* Task 2.2 gate (characterization tests written  #
-# after the source landed), not new source — same posture as Tasks 7.1/7.3-7.5.#
+# These exercise the *existing* gate (characterization tests written  #
+# after the source landed), not new source — same posture as.1/7.3-7.5.#
 # --------------------------------------------------------------------------- #
 
 
-# Generous ceiling for SC-004's "fail within 2 seconds". The gate is pure
+# Generous ceiling for the requirement's "fail within 2 seconds". The gate is pure
 # Python with no I/O (the socket-boom test above proves construction opens no
 # socket), so real elapsed is sub-millisecond; 2.0s is the literal spec ceiling,
 # not a perf benchmark, so this asserts the contract without flaking on a loaded
@@ -618,10 +618,10 @@ def test_watsonx_missing_credential_fails_within_two_seconds(
     watsonx_settings_factory: WatsonxSettingsFactory,
     selection: str,
 ) -> None:
-    """Missing watsonx cred → boot-time ValueError within 2s (Req 3.3 / SC-004).
+    """Missing watsonx cred → boot-time ValueError within 2s.
 
-    Task 2's tests pin *which* variable is named (Req 3.2); this pins the
-    *timing* half — SC-004's 2-second startup-failure ceiling — on both the
+    tests pin *which* variable is named; this pins the
+    *timing* half the requirement's 2-second startup-failure ceiling — on both the
     direct (``LLM_PROVIDER=watsonx``) and fallback-membership selection paths.
     """
     start = time.perf_counter()
@@ -649,10 +649,10 @@ def test_watsonx_direct_all_credentials_missing_names_var_and_lists_all(
 ) -> None:
     """All four creds absent → ValueError names a variable AND lists every one.
 
-    Task 2's one-at-a-time tests always leave three creds present, so the gate's
+    one-at-a-time tests always leave three creds present, so the gate's
     ``missing:`` list only ever holds a single entry there. This pins the
     multi-missing message shape: the leading clause names a concrete
-    ``WATSONX_*`` variable (Req 3.2) and *every* absent variable appears in the
+    ``WATSONX_*`` variable and *every* absent variable appears in the
     enumerated list, so an operator missing all four sees the full set.
     """
     with pytest.raises(ValidationError) as exc_info:
@@ -689,7 +689,7 @@ def test_watsonx_fallback_all_credentials_missing_fails_fast(
 def test_watsonx_fallback_membership_is_case_and_whitespace_insensitive(
     settings_factory: SettingsFactory,
 ) -> None:
-    """The gate detects watsonx membership after strip()/lower() (Req 3.3).
+    """The gate detects watsonx membership after strip()/lower().
 
     The gate lower-cases and strips each ``FALLBACK_ORDER`` entry before the
     membership test. Were it to compare raw tokens, a deployer writing

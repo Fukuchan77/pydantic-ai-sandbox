@@ -1,17 +1,16 @@
-"""Tests for the approval audit trail (Task 3.1/3.2, spec 013 R3.1-3.5).
+"""Tests for the approval audit trail (.1/3.2).
 
 Drives ``POST /resume`` with an injected :class:`~tests.support.in_memory_audit.InMemoryAuditEmitter`
 so every assertion below is against real emitted events, with zero real
-exporter I/O (R3.5):
+exporter I/O:
 
 * (a)/(b) approve / deny paths each emit exactly one event carrying
   ``session_id`` / ``tool_call_id`` / ``tool_name`` / ``decision`` /
-  ``denial_message`` / ``timestamp`` (R3.1).
+  ``denial_message`` / ``timestamp``.
 * (c) an override decision's event exposes only the overridden *keys*,
-  never the raw values (R3.2, R3.3) -- covered both through a full
+  never the raw values -- covered both through a full
   ``/resume`` round trip and directly against the pure mapping function.
-* (d) an emitter that always raises never fails or blocks the resume
-  (R3.4).
+* (d) an emitter that always raises never fails or blocks the resume.
 """
 
 from __future__ import annotations
@@ -161,7 +160,7 @@ def test_build_audit_event_never_carries_raw_override_values() -> None:
 
 
 def test_failing_emitter_does_not_fail_the_resume() -> None:
-    """(d) An emitter that always raises never blocks or fails /resume (R3.4)."""
+    """(d) An emitter that always raises never blocks or fails /resume."""
     app = _build_app(
         apply_discount_call(amount_usd=100.0),
         final_result_call(),

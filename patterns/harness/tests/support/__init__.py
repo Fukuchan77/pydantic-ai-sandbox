@@ -6,4 +6,4 @@ __all__ = ["NetworkReachError"]
 
 
 class NetworkReachError(RuntimeError):
-    """Raised when a hermetic unit test attempts to reach the network (NFR-2)."""
+    """Raised when a hermetic unit test attempts to reach the network."""

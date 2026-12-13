@@ -1,11 +1,11 @@
-"""Gated Ollama integration test for the RAG lane (Spec 007-2b Req 7.1-7.3).
+"""Gated Ollama integration test for the RAG lane (-2b).
 
-Skipped unless ``RUN_INTEGRATION_PATTERNS=1`` (Req 7.1). The single end-to-end test drives
+Skipped unless ``RUN_INTEGRATION_PATTERNS=1``. The single end-to-end test drives
 the *real* Ollama path -- real embeddings build the in-memory index and a real Ollama LLM
-generates the cited answer -- and asserts only at the **contract** level (Req 7.2): the
+generates the cited answer -- and asserts only at the **contract** level: the
 answer carries >=1 citation, every citation names a source and chunk that were actually
 indexed, and the prose is non-empty. Exact text is never asserted because a live model is
-non-deterministic. Model identity comes exclusively from the environment (Req 7.3):
+non-deterministic. Model identity comes exclusively from the environment:
 ``OLLAMA_MODEL_NAME`` / ``OLLAMA_EMBED_MODEL_NAME`` / ``OLLAMA_BASE_URL``.
 
 Chunking stays provider-independent and offline: the real ``HybridChunker`` runs with a
@@ -43,12 +43,12 @@ pytestmark = pytest.mark.skipif(
     reason="integration lane gated by RUN_INTEGRATION_PATTERNS=1",
 )
 
-# The pre-converted Docling fixture shared with the offline unit suite (ADR-3): the
+# The pre-converted Docling fixture shared with the offline unit suite: the
 # heavyweight converter stays off every code path, integration included.
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "sample.docling.json"
 
 # Source identifier injected into every chunk's id and ``source`` field. Citations must name
-# this back, so it is the "known source" set the contract assertions check against (Req 7.2).
+# this back, so it is the "known source" set the contract assertions check against.
 _SOURCE = "ollama-e2e"
 
 _MAX_TOKENS = 64
@@ -113,7 +113,7 @@ def _ollama_llm() -> LLM:
 
 async def test_run_rag_against_live_ollama() -> None:
     # Real path: real chunker (offline tokenizer) -> real Ollama embeddings -> real retriever
-    # -> real Ollama LLM. Assertions stay at the contract level (Req 7.2); run_rag itself
+    # -> real Ollama LLM. Assertions stay at the contract level; run_rag itself
     # loud-fails an empty or dangling citation set, so reaching the asserts already proves
     # grounding -- the asserts pin that contract explicitly and verify each source is known.
     doc = DoclingDocument.load_from_json(_FIXTURE)
@@ -127,7 +127,7 @@ async def test_run_rag_against_live_ollama() -> None:
 
     assert isinstance(answer, RagAnswer)
     assert answer.answer.strip()  # non-empty prose, but never an exact-text match
-    assert answer.citations, "a grounded answer must carry >=1 citation (Req 7.2)"
+    assert answer.citations, "a grounded answer must carry >=1 citation"
     for citation in answer.citations:
-        assert citation.source == _SOURCE, "each citation must name the indexed source (Req 7.2)"
+        assert citation.source == _SOURCE, "each citation must name the indexed source"
         assert citation.chunk_id in known_chunk_ids, "each citation must name an indexed chunk"

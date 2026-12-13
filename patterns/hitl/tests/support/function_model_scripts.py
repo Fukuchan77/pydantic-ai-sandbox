@@ -2,7 +2,7 @@
 
 The two-phase shape here (first call proposes an approval-gated tool call,
 subsequent calls terminate) is the form verified against pydantic-ai-slim
-2.9.0 in research.md I-1. It is generalized from "phase keyed by
+2.9.0 in the original research. It is generalized from "phase keyed by
 ``len(messages)``" to "phase keyed by call order" so the same builder covers
 the re-defer case (Task 5.1(e)): a resumed run that itself proposes a
 *second* approval-gated tool call is just a three-phase script, with no

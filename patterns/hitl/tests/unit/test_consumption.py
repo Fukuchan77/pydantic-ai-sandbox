@@ -1,38 +1,37 @@
-"""Failing tests for the session consumption state machine (Task 1.1b/2.1, spec 013 R1.2/R1.3/R2.1-2.4).
+"""Failing tests for the session consumption state machine (.1b/2.1).
 
 Two layers in one file:
 
-* Store-layer coverage (Task 1, above) -- ``SessionStore.claim`` /
+* Store-layer coverage (above) -- ``SessionStore.claim`` /
   ``settle_pending`` / ``consume`` / ``release`` drive the state machine
   directly, with no HTTP involved.
-* API-layer coverage (Task 2.1, below) -- drives the same state machine
+* API-layer coverage (below) -- drives the same state machine
   through ``POST /run`` / ``POST /resume`` via ``TestClient`` and asserts
-  the HTTP status mapping (404 / 409 / 429) that ``app.py`` (Task 2.2)
+  the HTTP status mapping (404 / 409 / 429) that ``app.py``
   implements on top of the store methods above.
 
-The state machine (plan.md SessionLifecycle, research.md AD-2):
+The state machine:
 
 * ``claim()`` succeeds only from ``pending`` and synchronously transitions
   to ``in_flight`` -- unknown, ``in_flight``, and ``consumed`` ids all
   raise the *same* :class:`UnknownSessionError` with no information
-  distinguishing which case occurred (existence secrecy, R1.2). The
+  distinguishing which case occurred (existence secrecy). The
   synchronous transition is what makes a second concurrent ``claim()``
-  lose to the first (R2.1 concurrency note, plan.md H-1).
+  lose to the first.
 * ``settle_pending()`` returns an ``in_flight`` session to ``pending`` with
   a *replaced* ``pending_call_ids`` set -- the previous round's tool call
-  ids are no longer valid after a re-defer (R2.2).
+  ids are no longer valid after a re-defer.
 * ``release()`` returns an ``in_flight`` session to ``pending`` without
   touching ``pending_call_ids``, used by the 409 (pending-set-violation)
-  path so the session stays resumable without any tool having run (R2.3).
-* ``consume()`` ends a session permanently; nothing can claim it again
-  (R2.1).
+  path so the session stays resumable without any tool having run.
+* ``consume()`` ends a session permanently; nothing can claim it again.
 
-The API-layer cases below (Task 2.1) are RED against the current
+The API-layer cases below are RED against the current
 ``app.py``/``harness.py`` for a specific reason each:
 
 (a) the current ``/resume`` 404 body is
     ``detail=f"unknown session_id: {exc.args[0]}"`` (``app.py:202``), which
-    leaks both the session id and the word "unknown" -- R1.2 violation.
+    leaks both the session id and the word "unknown" -- violation.
 (b) ``app.py`` has no pending-set check at all yet -- any decision dict is
     forwarded straight to the harness.
 (c)/(d) ``HitlBudgetExceededError`` is only caught by ``/resume``'s
@@ -69,7 +68,7 @@ if TYPE_CHECKING:
 
 
 def test_claim_unknown_session_raises_unknown_session_error() -> None:
-    """An id that was never created raises UnknownSessionError (R1.2)."""
+    """An id that was never created raises UnknownSessionError."""
     store = SessionStore()
 
     with pytest.raises(UnknownSessionError):
@@ -77,7 +76,7 @@ def test_claim_unknown_session_raises_unknown_session_error() -> None:
 
 
 def test_claim_synchronously_transitions_pending_to_in_flight() -> None:
-    """A successful claim on a pending session returns an in_flight record (R2.1)."""
+    """A successful claim on a pending session returns an in_flight record."""
     store = SessionStore()
     session_id = store.create([], RunUsage(), pending_call_ids=frozenset({"call-1"}))
 
@@ -88,7 +87,7 @@ def test_claim_synchronously_transitions_pending_to_in_flight() -> None:
 
 
 def test_second_concurrent_claim_raises_the_same_error_as_unknown() -> None:
-    """The first claim wins; a second claim on the now-in_flight session raises the same error as an unknown id (R2.1, H-1)."""
+    """The first claim wins; a second claim on the now-in_flight session raises the same error as an unknown id (H-1)."""
     store = SessionStore()
     session_id = store.create([], RunUsage(), pending_call_ids=frozenset({"call-1"}))
     store.claim(session_id)
@@ -98,7 +97,7 @@ def test_second_concurrent_claim_raises_the_same_error_as_unknown() -> None:
 
 
 def test_claim_after_consume_raises_the_same_error_as_unknown() -> None:
-    """A terminated (consumed) session cannot be claimed again -- same error, no distinguishing detail (R1.2, R2.1)."""
+    """A terminated (consumed) session cannot be claimed again -- same error, no distinguishing detail."""
     store = SessionStore()
     session_id = store.create([], RunUsage())
     store.claim(session_id)
@@ -109,7 +108,7 @@ def test_claim_after_consume_raises_the_same_error_as_unknown() -> None:
 
 
 def test_settle_pending_returns_in_flight_to_pending_and_replaces_the_call_id_set() -> None:
-    """A re-defer moves in_flight back to pending with the new round's pending_call_ids (R2.2)."""
+    """A re-defer moves in_flight back to pending with the new round's pending_call_ids."""
     store = SessionStore()
     session_id = store.create([], RunUsage(), pending_call_ids=frozenset({"call-1"}))
     store.claim(session_id)
@@ -127,7 +126,7 @@ def test_settle_pending_returns_in_flight_to_pending_and_replaces_the_call_id_se
 
 
 def test_settle_pending_invalidates_the_previous_rounds_call_ids() -> None:
-    """The prior round's tool_call_id is not silently carried over into the new pending set (R2.2)."""
+    """The prior round's tool_call_id is not silently carried over into the new pending set."""
     store = SessionStore()
     session_id = store.create([], RunUsage(), pending_call_ids=frozenset({"call-1"}))
     store.claim(session_id)
@@ -145,7 +144,7 @@ def test_settle_pending_invalidates_the_previous_rounds_call_ids() -> None:
 
 
 def test_release_restores_in_flight_to_pending_without_touching_pending_call_ids() -> None:
-    """release() undoes a claim (409 path) -- the session stays resumable, no tool has run (R2.3)."""
+    """release() undoes a claim (409 path) -- the session stays resumable, no tool has run."""
     store = SessionStore()
     session_id = store.create([], RunUsage(), pending_call_ids=frozenset({"call-1"}))
     store.claim(session_id)
@@ -158,7 +157,7 @@ def test_release_restores_in_flight_to_pending_without_touching_pending_call_ids
 
 
 def test_consume_ends_the_session_permanently() -> None:
-    """Once consumed, a session cannot be claimed again -- it is not resumable (R2.1)."""
+    """Once consumed, a session cannot be claimed again -- it is not resumable."""
     store = SessionStore()
     session_id = store.create([], RunUsage())
     store.claim(session_id)
@@ -172,7 +171,7 @@ def test_consume_ends_the_session_permanently() -> None:
 async def test_start_consumes_the_session_when_the_run_completes_terminally() -> None:
     """A /run that finishes with no pending approval leaves no claimable session behind.
 
-    ``harness.resume`` already consumes on a terminal outcome (R2.1); ``harness.start``
+    ``harness.resume`` already consumes on a terminal outcome; ``harness.start``
     must be symmetric so a prompt that never touches an approval-gated tool does not
     leave a permanently-``pending``, indefinitely-claimable record in the store.
     """
@@ -187,14 +186,14 @@ async def test_start_consumes_the_session_when_the_run_completes_terminally() ->
         store.claim(result.session_id)
 
 
-# --- API layer (Task 2.1): HTTP status mapping over /run + /resume ---------
+# --- API layer: HTTP status mapping over /run + /resume ---------
 
 
 def _build_app(*phases: ToolCallPart, usage_limits: UsageLimits | None = None) -> FastAPI:
     """Build a hermetic app wired to a call-counting FunctionModel + a fresh store.
 
     Mirrors ``test_api.py``'s helper of the same name, plus an optional
-    ``usage_limits`` seam (Task 2.1(c)/(d)) so a test can inject a budget
+    ``usage_limits`` seam (.1(c)/(d)) so a test can inject a budget
     tight enough to force ``HitlBudgetExceededError`` deterministically.
     """
     agent = build_agent(FunctionModel(call_counting_script(*phases)))
@@ -249,7 +248,7 @@ def test_resume_after_terminal_completion_returns_404_and_leaks_nothing() -> Non
 
 
 def test_resume_with_unknown_session_id_returns_the_same_404_body_as_consumed() -> None:
-    """An id that was never issued gets the identical fixed body a consumed session gets (R1.2)."""
+    """An id that was never issued gets the identical fixed body a consumed session gets."""
     app = _build_app(final_result_call())
 
     with TestClient(app) as client:

@@ -1,9 +1,9 @@
-"""Smoke + hermetic-guard tests for the Deep Research lane (Spec 009 Req 1.1/1.3, 8.1).
+"""Smoke + hermetic-guard tests for the Deep Research lane.
 
 Three concerns live here:
 
 * the lane package ``patterns_deep_research`` imports cleanly;
-* importing it pulls in **no sibling lane** (NFR-3) — contract sharing flows only
+* importing it pulls in **no sibling lane** — contract sharing flows only
   through the ``patterns_contracts`` path dependency;
 * a *fake one-pass* through the whole pipeline (``run_deep_research`` driven by a
   ``TestModel`` and the ``FakeSearchProvider``) completes with zero network I/O

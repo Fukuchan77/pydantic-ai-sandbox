@@ -1,10 +1,10 @@
 # patterns-llamaindex — LlamaIndex Workflows レーン
 
-クロスフレームワーク・パターン集（Spec 005 / 006-2a）の LlamaIndex 実装。
+クロスフレームワーク・パターン集の LlamaIndex 実装。
 6パターン（routing / orchestrator-workers / prompt-chaining / parallelization /
 evaluator-optimizer / autonomous-agent）を提供する。各パターン契約の正本は
 `patterns/<pattern>/README.md`、型実体は共有パッケージ `patterns_contracts`
-（`tool.uv.sources` のパス依存で import、レーン内に複製を持たない — NFR-3 / NFR-5）。
+（`tool.uv.sources` のパス依存で import、レーン内に複製を持たない）。
 タクソノミー索引は `patterns/README.md`。
 
 ## セットアップ / 実行
@@ -30,7 +30,7 @@ RUN_INTEGRATION_PATTERNS=1 OLLAMA_MODEL_NAME=<model> uv run pytest tests/integra
 | `src/patterns_llamaindex/evaluator_optimizer.py` | evaluator-optimizer: `run_evaluator_optimizer` — generator→evaluator ループ（pass/revise、`max_iterations` 上限） |
 | `src/patterns_llamaindex/autonomous_agent.py` | autonomous-agent: `run_autonomous_agent` — `llm.acomplete` 直駆動の手動ツールループ。4ガードレール + 閉じた `stop_reason` 語彙をレーンが保持 |
 | `src/patterns_llamaindex/observability.py` | `configure_tracing()` + OpenInference `LlamaIndexInstrumentor`（プロセスグローバル） |
-| 契約（型実体） | 共有 `patterns_contracts` をパス依存で import（レーン内複製なし、NFR-3） |
+| 契約（型実体） | 共有 `patterns_contracts` をパス依存で import（レーン内複製なし） |
 | `tests/support/fake_llm.py` | `ScriptedLLM`（CustomLLM。構造化出力はテキスト補完プログラム + JSON パーサ経由） |
 
 ## 設計メモ
@@ -38,7 +38,7 @@ RUN_INTEGRATION_PATTERNS=1 OLLAMA_MODEL_NAME=<model> uv run pytest tests/integra
 - **構造化出力のオフライン化**: `astructured_predict` は LLM の能力に応じて
   function-calling / テキスト補完 + JSON パーサに分岐する。フェイクは
   非 function-calling として後者を踏み、本物（Ollama）は前者を踏む。
-  どちらも同じ Pydantic 検証面に着地する（plan §8 R-2 のフォールバック解）。
+  どちらも同じ Pydantic 検証面に着地する。
 - **計装はプロセスグローバル**: PydanticAI レーンのモデル単位ラップと異なり、
   `LlamaIndexInstrumentor` は dispatcher 全体をフックする。テストは
   `uninstrument_llamaindex` で必ず解除する。

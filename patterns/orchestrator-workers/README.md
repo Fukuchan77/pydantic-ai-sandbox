@@ -7,11 +7,11 @@
 ## パターン契約（正本）
 
 契約の実体は依存ゼロの [`patterns_contracts`](../contracts/) パッケージ（旧
-各レーンの `contracts.py` 複製はここへ移行・廃止、Req 1.5）。下記の Python
+各レーンの `contracts.py` 複製はここへ移行・廃止）。下記の Python
 コードブロックがその**正本**であり、
 [`patterns/contracts/tests/unit/test_contract_drift.py`](../contracts/tests/unit/test_contract_drift.py)
 が両者（クラス集合・フィールド集合・`Literal` 語彙）の一致を1点で検証する
-（Req 2.1–2.3 / NFR-5）。エントリ signature はドキュメント目的で、ドリフト
+。エントリ signature はドキュメント目的で、ドリフト
 parser はスキップする。
 
 ```python
@@ -29,13 +29,13 @@ class OrchestratedResult(BaseModel):
     plan: TaskPlan          # プランナの「全」出力を保持
     results: list[WorkerResult]  # max_workers 件以下、プラン順
     summary: str
-    truncated: bool         # 上限による切り捨ての可視化（Req 3.2）
+    truncated: bool         # 上限による切り捨ての可視化
 
 async def run_orchestrator(task: str, *, model/llm, max_workers: int = 3) -> OrchestratedResult: ...
 ```
 
 不変条件: `max_workers >= 1`（違反は ValueError）、
-`len(results) <= max_workers`、results はプランのサブタスク順（Req 3.3）。
+`len(results) <= max_workers`、results はプランのサブタスク順。
 
 ## 3実装
 
@@ -62,7 +62,7 @@ async def run_orchestrator(task: str, *, model/llm, max_workers: int = 3) -> Orc
   results 2件 + truncated=True + plan は4件保持）/ `max_workers=0` 拒否、
   の3点を3レーン共通で実施。
 - フェイクはプラン JSON を缶詰返却（routing と同じフェイク基盤を共用）。
-- 結合（Ollama）: results >= 1 / summary 非空のみ（Req 5.2）。
+- 結合（Ollama）: results >= 1 / summary 非空のみ。
 
 ### 可観測性
 
@@ -70,7 +70,7 @@ async def run_orchestrator(task: str, *, model/llm, max_workers: int = 3) -> Orc
   PydanticAI / LlamaIndex ではワーカー毎に出る。BeeAI は手動スパン
   （パターン粒度）のみ。
 - 並列実行では親スパンへのトークン集計が二重計上しやすい —
-  末端 LLM スパンのみをフィルタすること（research.md R-5）。
+  末端 LLM スパンのみをフィルタすること。
 
 ### セキュリティ
 

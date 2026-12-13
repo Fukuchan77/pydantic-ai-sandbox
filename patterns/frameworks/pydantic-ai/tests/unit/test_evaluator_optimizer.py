@@ -1,15 +1,15 @@
-"""Evaluator-optimizer unit tests (Spec 006-2a Req 5.1/5.2/5.3/5.4, 9.2).
+"""Evaluator-optimizer unit tests (-2a).
 
 These tests exercise ``run_evaluator_optimizer`` fully offline. Two seams are
 used:
 
-* the support ``verdict_sequenced_model`` (Task 4.1) replays an evaluator
+* the support ``verdict_sequenced_model`` replays an evaluator
   ``verdict`` vocabulary via a cursor (``revise → … → pass``) while answering
   generator text, so both the ``passed`` and ``max_iterations`` stop paths are
-  reachable without a network (Req 5.2/5.4).
+  reachable without a network.
 * a small local recording ``FunctionModel`` additionally captures each
   generator prompt, so the suite can prove the evaluator's ``revise`` feedback
-  is reflected into the *next* generator input (Req 5.3) — something the bare
+  is reflected into the *next* generator input — something the bare
   cursor fake cannot show.
 """
 
@@ -72,7 +72,7 @@ def _recording_model(
 
 
 async def test_loop_stops_on_pass_after_revise_transition() -> None:
-    # Req 5.2/5.4: the loop iterates generate→evaluate, records every
+    # The loop iterates generate→evaluate, records every
     # iteration, and stops with stop_reason="passed" the moment a verdict is
     # "pass" — even though max_iterations allowed more.
     model = verdict_sequenced_model(
@@ -94,7 +94,7 @@ async def test_loop_stops_on_pass_after_revise_transition() -> None:
 
 
 async def test_loop_stops_at_max_iterations_when_never_passing() -> None:
-    # Req 5.4 / Req 7.3 contract-violation case: every verdict is "revise", so
+    # contract-violation case: every verdict is "revise", so
     # the loop exhausts max_iterations and stops with that reason, carrying the
     # last candidate as the (best-effort) final_output.
     model = verdict_sequenced_model(
@@ -115,7 +115,7 @@ async def test_loop_stops_at_max_iterations_when_never_passing() -> None:
 
 
 async def test_revise_feedback_flows_into_next_generator_input() -> None:
-    # Req 5.3: when the evaluator returns "revise", its feedback (and the prior
+    # When the evaluator returns "revise", its feedback (and the prior
     # candidate) must appear in the next generator prompt, proving the loop
     # actually conditions the next attempt on the critique.
     gen_prompts: list[str] = []
@@ -151,7 +151,7 @@ async def test_rejects_non_positive_iteration_cap() -> None:
 
 
 async def test_evaluator_optimizer_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented loop emits at least one (leaf gen_ai) span.
+    # An instrumented loop emits at least one (leaf gen_ai) span.
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     settings = InstrumentationSettings(tracer_provider=provider)
@@ -167,6 +167,6 @@ async def test_evaluator_optimizer_emits_spans_into_injected_exporter() -> None:
     assert result.stop_reason == "passed"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented evaluator-optimizer run must emit at least one span"
-    # Req 9.3: assert only that leaf LLM spans exist; token aggregation is the
+    # Assert only that leaf LLM spans exist; token aggregation is the
     # backend's concern (double-counting trap).
     assert any("gen_ai" in str(span.attributes) for span in spans)

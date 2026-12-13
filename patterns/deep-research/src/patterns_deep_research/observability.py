@@ -1,4 +1,4 @@
-"""OTel tracing bootstrap for the Deep Research lane (Spec 009 Req 9.1).
+"""OTel tracing bootstrap for the Deep Research lane.
 
 ``configure_tracing`` returns a ``TracerProvider`` wired to exactly one of:
 
@@ -7,7 +7,7 @@
 * nothing (a no-op provider) — spans are created but dropped.
 
 Owned by this lane rather than imported from a sibling: the cross-framework
-discipline (NFR-3) is that each lane copies the observability seam. PydanticAI
+discipline is that each lane copies the observability seam. PydanticAI
 emits ``gen_ai.*`` spans natively once an ``InstrumentationSettings`` built from
 this provider is passed to ``run_deep_research`` (each lead / researcher / report
 model call becomes a span); this module owns only the wiring.
@@ -32,7 +32,7 @@ def configure_tracing(exporter: SpanExporter | None = None) -> TracerProvider:
 
     Args:
         exporter: Optional explicit exporter. Tests inject ``InMemorySpanExporter``
-            here so span assertions never need a collector (Req 9.2). When ``None``,
+            here so span assertions never need a collector. When ``None``,
             the ``OTEL_EXPORTER_OTLP_ENDPOINT`` environment variable selects
             OTLP/HTTP export; with neither, the provider drops spans.
 

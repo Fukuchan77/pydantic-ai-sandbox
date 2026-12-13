@@ -1,7 +1,7 @@
-"""Hermetic Ollama OpenAI-compatible request-path contract (Spec 014 R2.1/R2.2/R2.4).
+"""Hermetic Ollama OpenAI-compatible request-path contract.
 
 `pydantic-ai-slim[openai]` + `litellm` have no overlapping `openai` SDK range
-(ADR-2 in `pyproject.toml`), so the root project runs an *upstream-unsupported*
+(in `pyproject.toml`), so the root project runs an *upstream-unsupported*
 combination: `pydantic-ai-slim` held on its hub-verified floor paired with an
 `openai` SDK 2.x. This module is the executable evidence that the one path
 the sandbox actually exercises — `OllamaProvider -> OllamaModel (an
@@ -22,7 +22,7 @@ Two independent contracts live here:
    below (`create_async_httpx2_client`) does not exist in that older
    `pydantic_ai.providers._openai_compatible` module at all, so these tests
    would ERROR at fixture setup, not merely fail an assertion, on that older
-   floor. It alone cannot carry this task's red evidence (plan.md DES-2.2);
+   floor. It alone cannot carry this task's red evidence;
    the version floor/ceiling tests below carry that.
 
    The fake transport is `httpx2.MockTransport`, not `respx`. As of
@@ -62,11 +62,11 @@ Two independent contracts live here:
    not just this test, since pydantic-ai-slim's OpenAI-compatible providers
    always pass one — see contract 1 above). The pydantic-ai-slim floor was
    the red contract on the pre-Task-2.2 floor (`pydantic-ai-slim>=2.31.1`
-   failed `2.31.1 < 2.54.0`); it is green once Task 2.2 raises the root
+   failed `2.31.1 < 2.54.0`); it is green once raises the root
    dependency floor to match. The `_OPENAI_SDK_HTTPX2_FLOOR` guard was added
    after an independent VDD review caught that the original
    `openai>=2.20.0,<3.0.0` range admitted versions below 2.47.0 that crash
-   under this pydantic-ai-slim floor (see `pyproject.toml` ADR-2).
+   under this pydantic-ai-slim floor (see `pyproject.toml`).
 
 ``HUB_VERIFIED_PYDANTIC_AI_FLOOR`` is fixed as a module constant rather than
 read from the hub repository at runtime, because this test module must stay
@@ -77,15 +77,15 @@ comment and must be updated together:
 
 * value: ``"2.54.0"``
 * confirmed against hub `main`@`afbe6eb` (PR #78 merge), `services/api/uv.lock:2977`
-* confirmed: 2026-10-03 (see `specs/014-hub-python-beta-lane/gap-analysis.md` §5.1)
+* confirmed: 2026-10-03 (see §5.1)
 
 Update triggers for the constant: (1) the monthly dependency-refresh pass
-recorded in `docs/hub-intake-2026-10.md` (R3.2), and (2) any `mise run
-hub:verify` run against a newer hub commit (R1/R3.3). Either trigger that
+recorded in `docs/hub-intake-2026-10.md`, and (2) any `mise run
+hub:verify` run against a newer hub commit. Either trigger that
 finds a newer hub-locked `pydantic-ai-slim` MUST raise this constant first,
 confirm the resulting red state, and only then raise the root dependency
-floor in `pyproject.toml` (R2.1's continuous guarantee from plan.md
-DES-2.2) — never raise the floor and the constant out of order.
+floor in `pyproject.toml` (continuous guarantee from its module contract)
+— never raise the floor and the constant out of order.
 """
 
 from __future__ import annotations
@@ -120,7 +120,7 @@ HUB_VERIFIED_PYDANTIC_AI_FLOOR = "2.79.0"
 
 # `pydantic-ai-slim` 2.79.0's own `openai` extra requires `openai>=3.50.0,<4`, and litellm
 # 1.112.x declares `openai<4.0.0`; major 4 has not been verified against either, so it stays
-# the ceiling (ADR-2 follow-up, 2026-12-06).
+# the ceiling (follow-up, 2026-12-06).
 _OPENAI_SDK_MAJOR_CEILING = 4
 
 # First `openai` release whose `_httpx2` module accepts an `httpx2.AsyncClient`
@@ -128,7 +128,7 @@ _OPENAI_SDK_MAJOR_CEILING = 4
 # sequential venv installs: `openai._httpx2` is absent in 2.20.0/2.30.0/2.46.0
 # and present starting at 2.47.0 (also confirmed present in 2.50.0/2.52.0/
 # 2.54.0). Below this floor, constructing `AsyncOpenAI(http_client=an
-# httpx2.AsyncClient())` raises `TypeError`; see `pyproject.toml` ADR-2.
+# httpx2.AsyncClient())` raises `TypeError`; see `pyproject.toml`.
 _OPENAI_SDK_HTTPX2_FLOOR = "2.47.0"
 
 
@@ -172,7 +172,7 @@ def ollama_model(
 ) -> Iterator[tuple[Model, _CapturedRequest]]:
     """Build the real sandbox Ollama model (`get_model("ollama")`) against a dummy host.
 
-    No real HTTP ever leaves this fixture — construction is pure (Req 2.6,
+    No real HTTP ever leaves this fixture — construction is pure (
     `test_factory_ollama_no_io.py`), and the only network client the model
     will ever use is wired to an `httpx2.MockTransport` (see module
     docstring) that answers with a canned "pong" Chat Completions response.
@@ -292,10 +292,10 @@ async def test_ollama_chat_completion_forwards_model_settings_timeout(
 
 
 def test_installed_pydantic_ai_slim_meets_hub_verified_floor() -> None:
-    """Installed `pydantic-ai-slim` must be >= the hub-verified floor (R2.1).
+    """Installed `pydantic-ai-slim` must be >= the hub-verified floor.
 
     Red on the pre-Task-2.2 `pydantic-ai-slim>=2.31.1` floor (2.31.1 <
-    2.54.0); green once Task 2.2 raises the root dependency floor to match.
+    2.54.0); green once raises the root dependency floor to match.
     """
     installed = installed_version("pydantic-ai-slim")
     assert release_tuple(installed) >= release_tuple(HUB_VERIFIED_PYDANTIC_AI_FLOOR), (
@@ -308,19 +308,19 @@ def test_installed_pydantic_ai_slim_meets_hub_verified_floor() -> None:
 
 
 def test_installed_openai_sdk_stays_below_major_4() -> None:
-    """Installed `openai` must stay below major version 4 (ADR-2).
+    """Installed `openai` must stay below major version 4.
 
     pydantic-ai-slim and litellm both cap `openai` below major 4 as of this
-    constant's confirmation date (see `pyproject.toml` ADR-2); crossing major 4
+    constant's confirmation date (see `pyproject.toml`); crossing major 4
     would leave the pairing this module's round-trip tests were verified on.
     """
     installed = installed_version("openai")
     major = release_tuple(installed)[0]
     assert major < _OPENAI_SDK_MAJOR_CEILING, (
         f"installed openai is {installed} (major {major}), which has crossed "
-        f"the ADR-2 ceiling of major {_OPENAI_SDK_MAJOR_CEILING}. Re-check "
+        f"the ceiling of major {_OPENAI_SDK_MAJOR_CEILING}. Re-check "
         f"litellm's declared openai range before lifting this cap — see "
-        f"pyproject.toml ADR-2."
+        f"pyproject.toml."
     )
 
 
@@ -340,7 +340,7 @@ def test_installed_openai_sdk_meets_httpx2_transport_floor() -> None:
         f"installed openai is {installed}, which predates the httpx2 "
         f"transport-acceptance floor {_OPENAI_SDK_HTTPX2_FLOOR!r}. "
         f"Constructing AsyncOpenAI(http_client=<an httpx2.AsyncClient>) under "
-        f"an older openai raises TypeError (see pyproject.toml ADR-2) — this "
+        f"an older openai raises TypeError (see pyproject.toml) — this "
         f"would crash every Ollama-provider call, not just this test. Raise "
         f"the openai floor in pyproject.toml to at least this version."
     )

@@ -1,20 +1,20 @@
-"""Reference-verification eval for the Deep Research lane (Spec 011 Req 2.3/2.4/4.2).
+"""Reference-verification eval for the Deep Research lane.
 
 Proves the deep-research lane imports the *same* shared ``GradeReport`` / ``Judge``
 contract from ``patterns_contracts`` and grades its own runtime result --
-``ResearchReport``, including the spec-010 ``Finding.notes`` (Req 2.3) -- with a
-deterministic fake judge, network I/O zero (Req 4.1, enforced by the autouse
+``ResearchReport``, including the spec-010 ``Finding.notes`` -- with a
+deterministic fake judge, network I/O zero (enforced by the autouse
 ``block_network`` guard).
 
-The R2.4 discipline ("empty / low-signal ``key_point`` -> faithfulness
+The discipline ("empty / low-signal ``key_point`` -> faithfulness
 ``Unknown``") is extracted into the pure helper ``faithfulness_rating_for`` and
 exercised at both branches directly, so the mapping rule itself is tested rather
 than baked into the fake's script; a separate end-to-end case proves the fake
 judge surfaces that verdict on a low-signal ``ResearchReport``.
 
-RED until Task 3.2 adds ``faithfulness_rating_for`` + the fake
+RED until adds ``faithfulness_rating_for`` + the fake
 ``Judge[ResearchReport]`` to ``tests/support/model_fakes.py`` (import-error red,
-the same intermediate shape established by Task 1.1).
+the same intermediate shape established).
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ def _report(*, notes: list[ResearchNote]) -> ResearchReport:
 
 @pytest.mark.parametrize("blank", ["", "   ", "\t", "\n  "])
 def test_faithfulness_rating_for_low_signal_key_point_is_unknown(blank: str) -> None:
-    # R2.4: an empty / low-signal key_point must map to evidence-deficient
+    # An empty / low-signal key_point must map to evidence-deficient
     # "unknown", never a silent numeric score.
     rating: Rating = faithfulness_rating_for([_note(blank)])
     assert rating == "unknown"
@@ -94,7 +94,7 @@ def test_faithfulness_rating_for_partial_signal_is_below_full() -> None:
 
 
 async def test_fake_judge_grades_research_report_into_gradereport() -> None:
-    # R2.3/4.2: the lane grades its own ResearchReport (notes included) into the
+    # The lane grades its own ResearchReport (notes included) into the
     # shared GradeReport, with outcome and behavior axes physically separated.
     report = _report(notes=[_note("Lead plus parallel sub-researchers")])
 
@@ -106,11 +106,11 @@ async def test_fake_judge_grades_research_report_into_gradereport() -> None:
     assert "faithfulness" in behavior_criteria
     faithfulness = next(a for a in graded.behavior_scores if a.criterion == "faithfulness")
     assert faithfulness.rating in {"1", "2", "3", "4", "5"}  # grounded -> numeric
-    assert graded.judge_id is not None  # provenance stamped (R3.3)
+    assert graded.judge_id is not None  # provenance stamped
 
 
 async def test_fake_judge_maps_low_signal_notes_to_unknown_faithfulness() -> None:
-    # End-to-end R2.4: a report whose distilled notes are all empty key points
+    # End-to-end: a report whose distilled notes are all empty key points
     # surfaces faithfulness="unknown" -- the fake calls faithfulness_rating_for
     # rather than baking the verdict into its script (no tautology).
     report = _report(notes=[_note(""), _note("   ")])

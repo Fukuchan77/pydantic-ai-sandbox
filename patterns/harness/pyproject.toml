@@ -1,11 +1,11 @@
-# patterns/harness — Agentic AI harness design verification lane (Spec 015).
+# patterns/harness — Agentic AI harness design verification lane.
 #
 # Independent uv project, depth 1 under patterns/ like rate-limit/ and hitl/.
 # Verifies H-1 (Cedar argument-level authz), H-2 (cumulative time-window guard),
 # H-3 (MCP tool definition pinning), H-4 (hash-chained audit ledger + PII
 # masking + real PostgreSQL role privileges), and H-5 (import-linter 4-layer
 # boundary contract) without adding dependencies to the root project or
-# importing any sibling lane (Constitution Principle IV / NFR-3).
+# importing any sibling lane (Constitution Principle IV).
 
 [project]
 name = "patterns-harness"

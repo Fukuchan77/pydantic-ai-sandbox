@@ -1,6 +1,6 @@
-"""Smoke test (Spec 005 Req 4.2): import + one fake-model turn + typed result.
+"""Smoke test: import + one fake-model turn + typed result.
 
-Also the drift guard for plan §8 R-1: if a beeai-framework bump changes
+Also the drift guard for the design: if a beeai-framework bump changes
 the internal ``ChatModel`` surface the fake implements, this test fails
 first and loudest. Also carries the load-bearing proof that the lane's
 autouse ``block_network`` socket guard (``tests/unit/conftest.py``, X-2)

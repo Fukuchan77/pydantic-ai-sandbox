@@ -1,11 +1,10 @@
-"""HITL (human-in-the-loop) structured-output contracts (Spec 012 Req 2.1-2.3).
+"""HITL (human-in-the-loop) structured-output contracts.
 
 This module is the single source of truth for the HITL lane's agent output
 shape; the normative copy also lives in the ``patterns/hitl/README.md``
 fenced block, asserted equal by the single-point drift test once the
 ``hitl`` README is registered. The ``patterns_hitl`` lane imports these via
-the ``patterns/contracts`` path dependency rather than duplicating them
-(NFR-3).
+the ``patterns/contracts`` path dependency rather than duplicating them.
 
 The contract owns only the structured-output shape and ``action_type``'s
 closed vocabulary -- the approval-decision representation itself

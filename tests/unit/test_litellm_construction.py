@@ -1,7 +1,7 @@
 """Hermetic construction + observability/output-mode parity tests for ``LiteLLMModel``.
 
-Drives Task 2.1 (the I/O-free ``__init__`` and the ``model_name`` / ``system`` /
-``profile`` properties) and the parity clauses Task 3.1 verifies (Req 1.4 / 1.5 /
+Drives (the I/O-free ``__init__`` and the ``model_name`` / ``system`` /
+``profile`` properties) and the parity clauses verifies ( /
 10.6): the ``system`` value derived from the route provider segment, the same
 value stamped onto the built ``ModelResponse.provider_name`` (SDK-path parity),
 and a ``profile`` that keeps ``supports_json_schema_output`` falsy so
@@ -65,7 +65,7 @@ class _NetworkAccessError(RuntimeError):
 
 
 def test_init_is_io_free(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Constructing the model performs no network I/O (Req 1.3).
+    """Constructing the model performs no network I/O.
 
     Detonating both ``httpx`` transport send hooks proves construction issues no
     egress — the first network call is the first :meth:`request`.
@@ -86,12 +86,12 @@ def test_init_is_io_free(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_model_name_returns_route() -> None:
-    """``model_name`` returns the configured LiteLLM route verbatim (Req 1.2/9.x)."""
+    """``model_name`` returns the configured LiteLLM route verbatim (.x)."""
     assert _model(_WATSONX_ROUTE).model_name == _WATSONX_ROUTE
 
 
 def test_system_derives_watsonx_from_route_prefix() -> None:
-    """``system`` is the route provider segment → ``"watsonx"`` (Req 1.4 / 10.6).
+    """``system`` is the route provider segment → ``"watsonx"``.
 
     The instrumentation ``gen_ai.system`` attribute must match the SDK transport
     for the watsonx route, so it is derived from the ``<provider>/`` prefix.
@@ -100,12 +100,12 @@ def test_system_derives_watsonx_from_route_prefix() -> None:
 
 
 def test_system_falls_back_to_litellm_for_prefixless_route() -> None:
-    """A route with no ``<provider>/`` prefix falls back to ``"litellm"`` (Req 1.4)."""
+    """A route with no ``<provider>/`` prefix falls back to ``"litellm"``."""
     assert _model("granite-3").system == "litellm"
 
 
 def test_profile_keeps_json_schema_output_falsy() -> None:
-    """``profile`` keeps ``supports_json_schema_output`` falsy (Req 1.5).
+    """``profile`` keeps ``supports_json_schema_output`` falsy.
 
     Tool-mode parity with the SDK transport: a truthy flag would make
     ``build_chat_agent`` wrap output in ``NativeOutput`` / force ``response_format``,
@@ -117,7 +117,7 @@ def test_profile_keeps_json_schema_output_falsy() -> None:
 async def test_response_provider_name_matches_system(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The built ``ModelResponse`` identity fields match ``system`` / route (Req 1.4 / 10.6 parity).
+    """The built ``ModelResponse`` identity fields match ``system`` / route (parity).
 
     The same route-derived ``system`` value passed to ``build_response`` must
     surface on the response, so ``gen_ai.system`` and the response provider agree

@@ -1,12 +1,12 @@
-"""Unit tests for SSE serialization helpers and the EventSource seam (R2.3, R4.2).
+"""Unit tests for SSE serialization helpers and the EventSource seam.
 
-ADR-3 fixes both directions of the wire mapping:
+fixes both directions of the wire mapping:
 
 * ``to_sse`` derives the SSE ``event:`` name from the ``type`` discriminator and
-  the ``data:`` payload from ``model_dump_json()`` (Req 2.3);
+  the ``data:`` payload from ``model_dump_json()``;
 * ``parse_sse_events`` reverses the ``data:`` JSON through
   ``TypeAdapter(SseEvent).validate_json``, letting the discriminator dispatch
-  back to the exact contract member -- it never branches on ``event:`` (R4.2).
+  back to the exact contract member -- it never branches on ``event:``.
 
 These tests pin both directions independently, their round-trip, the parser's
 tolerance of non-``data:`` wire lines (sse-starlette keepalive comments and
@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 
 
 def _sample_events() -> list[SseEvent]:
-    """Ordered, one-of-each sequence (R4.1 shape: step -> tool* -> token* -> completed)."""
+    """Ordered, one-of-each sequence (shape: step -> tool* -> token* -> completed)."""
     return [
         StepStartedEvent(step="classify"),
         ToolCalledEvent(tool="search", args_json='{"q":"weather"}'),

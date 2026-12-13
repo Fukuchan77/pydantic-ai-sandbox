@@ -2,7 +2,7 @@
 
 Load-bearing proof that the lane's autouse ``block_network`` socket guard
 (``tests/unit/conftest.py``) actually fires -- ``patterns_contracts`` should
-never touch the network at all (Principle III / NFR-5), so this guard should
+never touch the network at all (Principle III), so this guard should
 never trip in normal operation, but must be proven non-vacuous all the same.
 """
 
