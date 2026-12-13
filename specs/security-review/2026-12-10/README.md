@@ -7,7 +7,7 @@
 
 ## Disposition
 
-All six findings are fixed by [spec 013 Addendum 2026-12-10](../../013-agentic-ai-security/spec.md) (Req 10–13).
+All six findings are fixed by [spec 013 Addendum 2026-12-10](../../archive/013-agentic-ai-security/spec.md) (Req 10–13).
 
 | Finding | Severity | Fix | Req |
 |---|---|---|---|
