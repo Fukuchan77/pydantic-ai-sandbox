@@ -157,6 +157,24 @@ re-runs a commit on push-to-main because the pull-request run already gated it;
 `tests/unit/test_ollama_ci_workflows.py`, so an edit that quietly re-inflates
 the budget fails the suite.
 
+### Required checks
+
+The `protect-main` ruleset should require exactly these checks. Each of them runs on every pull
+request with no path filter, so none can be skipped into a permanent "pending":
+
+| Check | Workflow |
+| --- | --- |
+| `CI status` | `ci.yml` (aggregates `mise run check:static + cov:xml`) |
+| `pip-audit (PyPI Advisory DB)` | `security.yml` |
+| `gitleaks (secret scan)` | `security.yml` |
+| `CodeQL analyze (python)` | `codeql.yml` |
+| `dependency-review` | `dependency-review.yml` |
+
+Do **not** require `patterns-ci.yml` or `python-prerelease-lane.yml` jobs: they are path-filtered,
+so a PR that does not touch those paths never reports them.
+[tests/unit/test_ci_usage_policy.py](tests/unit/test_ci_usage_policy.py) pins that `CI status`
+exists, uses `if: always()` and needs every other `ci.yml` job.
+
 ## Specs and process
 
 Non-trivial features flow through the SDD pipeline:

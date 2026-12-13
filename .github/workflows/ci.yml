@@ -108,3 +108,27 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MINIMUM_GREEN: 80
           MINIMUM_ORANGE: 60
+
+  # A single, stable check name for the ruleset. This job lives in ci.yml because a job can only
+  # `needs` jobs of its own workflow; security.yml / codeql.yml / dependency-review.yml run on every
+  # pull request too and are required by their own names (see README "Required checks").
+  # `if: always()` matters: without it a failed `check` leaves this job skipped, and GitHub treats a
+  # skipped required check as "never reported" rather than as a failure.
+  ci-status:
+    name: CI status
+    needs: [check]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check required jobs succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "needs results: ${RESULTS}"
+          for r in ${RESULTS}; do
+            if [ "$r" != "success" ]; then
+              echo "::error::a required job did not succeed (${r})"
+              exit 1
+            fi
+          done
