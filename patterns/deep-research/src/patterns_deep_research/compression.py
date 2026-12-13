@@ -69,7 +69,7 @@ def map_citations(
         EmptyCitationError: When ``cited_sources`` is empty. Checked
             first, so a finding that cited nothing fails as empty, not dangling.
         DanglingCitationError: When any cited source is absent from ``retrieved``
-; the message names every dangling source and the known set.
+    ; the message names every dangling source and the known set.
     """
     if not cited_sources:
         raise EmptyCitationError("A finding must cite at least one source, got none.")

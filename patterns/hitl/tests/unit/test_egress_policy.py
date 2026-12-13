@@ -63,8 +63,7 @@ def test_no_egress_bypass_literals_in_src() -> None:
 
     assert not offenders, (
         "Egress bypass literal detected in src/ -- route URL fetches through "
-        "pydantic-ai v2's safe_download path instead. Offenders:\n  "
-        + "\n  ".join(offenders)
+        "pydantic-ai v2's safe_download path instead. Offenders:\n  " + "\n  ".join(offenders)
     )
 
 
@@ -72,9 +71,7 @@ def test_readme_documents_safe_download_egress_policy() -> None:
     """README carries a dedicated safe_download / egress-policy section."""
     body = _section_body(README.read_text(encoding="utf-8"), r"safe_download|egress")
 
-    assert body is not None, (
-        "README is missing a dedicated safe_download / egress-policy section"
-    )
+    assert body is not None, "README is missing a dedicated safe_download / egress-policy section"
     assert "allow-local" in body, "egress-policy section must forbid `allow-local`"
     assert "CVE-2026-46678" in body, (
         "egress-policy section must cite CVE-2026-46678 as the rationale"

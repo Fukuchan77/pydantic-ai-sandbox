@@ -46,7 +46,7 @@ class AuditEvent(BaseModel):
         overridden_keys: The argument key set an ``approved_with_override``
             decision replaced -- never the values themselves.
         approver: The authenticated subject who applied the decision
-; ``None`` only for events built without an identity.
+    ; ``None`` only for events built without an identity.
         requester: The subject who started the run, for the audit reader to
             confirm separation of duties.
         timestamp: When this event was built.
@@ -105,7 +105,7 @@ def build_audit_event(
         approved: Whether the caller approved (vs. denied) the tool call.
         override_args: The caller-supplied argument overrides, when
             ``approved`` is ``True``; only their key set is recorded.
-Ignored when ``approved`` is ``False``.
+    Ignored when ``approved`` is ``False``.
         denial_message: The caller's reason, when ``approved`` is
             ``False``. Ignored when ``approved`` is ``True``.
         approver: The authenticated approver subject.

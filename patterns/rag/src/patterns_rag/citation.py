@@ -53,7 +53,7 @@ def validate_citations(answer: RagAnswer, retrieved: Sequence[RetrievedChunk]) -
         EmptyCitationError: If ``answer`` carries no citations. Checked first, so an
             empty answer against an empty retrieved set fails as empty, not dangling.
         DanglingCitationError: If any citation's ``chunk_id`` is absent from ``retrieved``
-; the message names every dangling id and the known chunk ids.
+    ; the message names every dangling id and the known chunk ids.
     """
     if not answer.citations:
         raise EmptyCitationError("RagAnswer must carry at least one citation, got none.")

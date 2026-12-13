@@ -90,7 +90,7 @@ async def run_deep_research(
         on_event: Optional async progress callback receiving the ``ProgressEvent``
             union (brief → plan → researcher_started* → finding_ready* → report_ready).
         digest_fn: Optional reflect-loop digest seam threaded to every sub-researcher.
-``None`` (default) leaves each researcher on its own
+    ``None`` (default) leaves each researcher on its own
             ``_results_digest`` default — byte-compatible current behaviour; inject
             ``notes.compact_digest`` to opt the whole run into note-based compaction.
 

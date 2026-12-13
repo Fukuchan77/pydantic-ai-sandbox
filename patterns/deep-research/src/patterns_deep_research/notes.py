@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Final
 
 # ``ResearchNote`` is the promoted single-source contract (patterns_contracts),
 # instantiated at runtime in ``distill_notes`` — not a local redefinition.
-#The shape and frozen immutability live in the contract.
+# The shape and frozen immutability live in the contract.
 from patterns_contracts import ResearchNote
 
 if TYPE_CHECKING:

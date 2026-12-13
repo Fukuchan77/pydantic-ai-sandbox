@@ -196,22 +196,22 @@ def voting_model(
 ) -> FunctionModel:
     """Replay one branch output per call via a call cursor.
 
-    The parallelization ``voting`` variant fans out the same prompt to ``n``
-    branches, which would otherwise vote unanimously; this cursor lets a test
-    supply a split vote (e.g. ``["a", "a", "b"]`` → 2:1). Calls are served in
-    order, so the i-th branch to reach the model receives ``branch_outputs[i]``
- (-2a offline seam).
+       The parallelization ``voting`` variant fans out the same prompt to ``n``
+       branches, which would otherwise vote unanimously; this cursor lets a test
+       supply a split vote (e.g. ``["a", "a", "b"]`` → 2:1). Calls are served in
+       order, so the i-th branch to reach the model receives ``branch_outputs[i]``
+    (-2a offline seam).
 
-    Args:
-        branch_outputs: One text output per expected model call.
-        tokens: Token usage surfaced on each ``ModelResponse``.
-        model_name: Identifier surfaced in instrumentation spans.
+       Args:
+           branch_outputs: One text output per expected model call.
+           tokens: Token usage surfaced on each ``ModelResponse``.
+           model_name: Identifier surfaced in instrumentation spans.
 
-    Returns:
-        A ``FunctionModel`` emitting the scripted outputs in call order.
+       Returns:
+           A ``FunctionModel`` emitting the scripted outputs in call order.
 
-    Raises:
-        AssertionError: When called more times than outputs were scripted.
+       Raises:
+           AssertionError: When called more times than outputs were scripted.
     """
     cursor = [0]
 

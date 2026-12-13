@@ -48,9 +48,7 @@ class ToolCalledEvent(BaseModel):
 
     type: Literal["tool_called"] = "tool_called"
     tool: str = Field(description="Name of the invoked tool.")
-    args_json: str = Field(
-        description="Sanitized JSON string of the call arguments; no secrets."
-    )
+    args_json: str = Field(description="Sanitized JSON string of the call arguments; no secrets.")
 
 
 class TokenEvent(BaseModel):

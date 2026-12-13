@@ -330,7 +330,7 @@ def create_app(  # DI seam: every collaborator is injectable
             coverage of the full ``/run`` -> ``/resume`` round trip.
         authenticate: Resolves a request to a verified
             :class:`~patterns_hitl.auth.Principal` or raises ``401``.
-Required: there is no unauthenticated default.
+    Required: there is no unauthenticated default.
         store: Where stopped runs' history and usage are carried across
             the stop/resume boundary; a fresh :class:`SessionStore` sized
             from ``settings`` is created when omitted.
