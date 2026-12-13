@@ -1,13 +1,13 @@
-"""Failing tests for server-authoritative history at the schema boundary (Task 4.1, spec 013 R4).
+"""Failing tests for server-authoritative history at the schema boundary.
 
 CVE-2026-25580 / CVE-2026-46678's shared shape is "a client-supplied
 ``message_history`` reaches the model unchecked." ``harness.resume()``
-already sources ``history``/``usage`` exclusively from the store (R4.2 is
+already sources ``history``/``usage`` exclusively from the store (is
 satisfied by construction -- neither ``ResumeRequest`` nor ``RunRequest``
 defines a ``message_history``/``usage``/``model`` field today), but neither
 model sets ``model_config = ConfigDict(extra="forbid")`` yet. Pydantic's
 default ``extra="ignore"`` means an attacker-supplied ``message_history``
-on the wire is silently dropped rather than rejected -- R4.3 requires the
+on the wire is silently dropped rather than rejected -- requires the
 loud rejection, not the accidental safety of an undefined field.
 
 Every case below is RED against the current ``app.py``: a request body
@@ -59,7 +59,7 @@ def _start_pending_run(client: StarletteTestClient) -> tuple[str, str]:
     return pending["session_id"], pending["approvals"][0]["tool_call_id"]
 
 
-# --- /resume: unknown fields are rejected, not silently dropped (R4.1, R4.3) -----
+# --- /resume: unknown fields are rejected, not silently dropped -----
 
 
 def test_resume_with_client_supplied_message_history_is_rejected_as_422() -> None:
@@ -82,7 +82,7 @@ def test_resume_with_client_supplied_message_history_is_rejected_as_422() -> Non
 
 
 def test_resume_with_client_supplied_usage_is_rejected_as_422() -> None:
-    """A forged `usage` on /resume is a 422 -- accumulated usage stays store-only (R4.1, R4.2)."""
+    """A forged `usage` on /resume is a 422 -- accumulated usage stays store-only."""
     app = _build_app(apply_discount_call(amount_usd=100.0), final_result_call())
 
     with TestClient(app) as client:
@@ -154,7 +154,7 @@ def test_resume_with_only_known_fields_is_accepted() -> None:
     assert response.json()["status"] == "completed"
 
 
-# --- /run: the same guard applies (R4.1, R4.3) ------------------------------------
+# --- /run: the same guard applies ------------------------------------
 
 
 def test_run_with_an_unknown_field_is_rejected_as_422() -> None:
@@ -180,7 +180,7 @@ def test_run_with_only_known_fields_is_accepted() -> None:
     assert response.status_code == 200
 
 
-# --- /resume: an empty decisions map resolves nothing and is rejected (R2.3) -----
+# --- /resume: an empty decisions map resolves nothing and is rejected -----
 
 
 def test_resume_with_an_empty_decisions_map_is_rejected_as_422() -> None:
@@ -211,13 +211,13 @@ def test_resume_with_an_empty_decisions_map_is_rejected_as_422() -> None:
     assert calls["n"] == calls_after_run
 
 
-# --- Resume sources history from the store only, never from the wire (R4.2) ------
+# --- Resume sources history from the store only, never from the wire ------
 
 
 def test_resume_with_client_supplied_message_history_never_reaches_the_model() -> None:
     """A forged `message_history` is rejected before the harness resumes -- the model is not re-invoked.
 
-    Proves R4.2 operationally rather than by inspection: if the extra
+    Proves operationally rather than by inspection: if the extra
     field were ever forwarded into the run instead of being rejected at
     the schema boundary, the spied model would see an extra call. It does
     not -- the request never reaches the harness at all.

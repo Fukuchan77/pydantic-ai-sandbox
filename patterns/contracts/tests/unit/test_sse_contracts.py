@@ -1,14 +1,14 @@
 """Behavioral shape + discriminated-union contract for the SSE event models.
 
-Spec 008-2c Req 2.1 / 2.4 / 8.3. Complements the AST/introspection parity in
+Complements the AST/introspection parity in
 ``test_contract_drift.py`` (which locks the README normative block against the
-package once the ``sse`` README is registered in Task 11) by exercising the five
+package once the ``sse`` README is registered in) by exercising the five
 event models and the ``SseEvent`` discriminated union at runtime: that they
-re-export from the package root (Req 2.2), expose exactly the minimal fields
-declared in the design (no raw-prompt / credential fields, Req 8.3), pin their
-``type`` discriminator vocabulary (the SSE ``event:`` name is derived from it,
-Req 2.3), and that a JSON payload round-trips through the discriminator to the
-correct member (Req 2.1).
+re-export from the package root, expose exactly the minimal fields
+declared in the design (no raw-prompt / credential fields), pin their
+``type`` discriminator vocabulary (the SSE ``event:`` name is derived from it),
+and that a JSON payload round-trips through the discriminator to the
+correct member.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ _EVENT_MODELS = (
 
 
 def test_event_models_reexport_from_package_root() -> None:
-    # Req 2.2: consumers depend on the flat, submodule-agnostic import path.
+    # Consumers depend on the flat, submodule-agnostic import path.
     import patterns_contracts
 
     for model in _EVENT_MODELS:
@@ -54,7 +54,7 @@ def test_event_models_reexport_from_package_root() -> None:
 
 
 def test_each_event_field_set() -> None:
-    # Req 2.1 / 8.3: minimal fields only -- no raw-prompt or credential field
+    # Minimal fields only -- no raw-prompt or credential field
     # exists on any event, so secrets cannot ride the `data:` line by accident.
     assert set(StepStartedEvent.model_fields) == {"type", "step"}
     assert set(ToolCalledEvent.model_fields) == {"type", "tool", "args_json"}
@@ -64,7 +64,7 @@ def test_each_event_field_set() -> None:
 
 
 def test_discriminator_tags_are_pinned() -> None:
-    # Req 2.3: the SSE `event:` name is derived from this `type` discriminator,
+    # The SSE `event:` name is derived from this `type` discriminator,
     # so each tag is a fixed, defaulted Literal.
     assert StepStartedEvent(step="classify").type == "step_started"
     assert ToolCalledEvent(tool="search", args_json="{}").type == "tool_called"
@@ -74,7 +74,7 @@ def test_discriminator_tags_are_pinned() -> None:
 
 
 def test_discriminated_union_routes_each_payload_to_its_member() -> None:
-    # Req 2.1: a wire-shaped dict is dispatched by `type` to the right model.
+    # A wire-shaped dict is dispatched by `type` to the right model.
     payloads: list[tuple[dict[str, str], type[BaseModel]]] = [
         ({"type": "step_started", "step": "classify"}, StepStartedEvent),
         ({"type": "tool_called", "tool": "search", "args_json": "{}"}, ToolCalledEvent),
@@ -88,7 +88,7 @@ def test_discriminated_union_routes_each_payload_to_its_member() -> None:
 
 
 def test_model_dump_json_roundtrips_through_union() -> None:
-    # Req 2.1 / 4.2: model_dump_json() output re-validates to an equal instance
+    # model_dump_json() output re-validates to an equal instance
     # via the union -- the property the `data:` JSON serialization relies on.
     original = ToolCalledEvent(tool="search", args_json='{"q": "x"}')
     restored = _ADAPTER.validate_json(original.model_dump_json())

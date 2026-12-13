@@ -2,7 +2,7 @@
 
 ``llama_index.core.llms.MockLLM`` echoes prompts / emits filler tokens and
 cannot produce schema-valid JSON, so structured-output steps need a scripted
-fake (research.md R-4). These fakes are ``CustomLLM`` subclasses (plain
+fake. These fakes are ``CustomLLM`` subclasses (plain
 completion models, NOT function-calling): ``astructured_predict`` therefore
 exercises the text-completion program path, whose JSON output parser validates
 the canned response against the contract model — the same validation surface the
@@ -11,15 +11,15 @@ derived by ``CustomLLM`` from the sync ``complete``, so a single completion seam
 drives every entry point.
 
 This module carries two generations of fakes, mirroring the pydantic-ai and beeai
-lanes (Spec 006-2a Req 7.1/7.2):
+lanes (-2a):
 
-* ``ScriptedLLM`` (Spec 005 Req 4.1) — schema-dispatched single-shot responses
+* ``ScriptedLLM`` — schema-dispatched single-shot responses
   for routing / orchestrator-workers. The structured-predict prompt embeds the
   output schema, so the schema's distinctive property name (``"route"`` /
   ``"subtasks"``) appearing in the prompt selects the structured payload;
   everything else gets the plain ``text`` response. Test inputs must avoid those
   two quoted tokens.
-* the Spec 006-2a turn-sequenced family — three deterministic models plus an
+* the turn-sequenced family — three deterministic models plus an
   in-memory tool stub that drive the new patterns' multi-call loops with no
   network I/O. Like the beeai lane (and unlike pydantic-ai, which counts
   ``ToolReturnPart`` entries in history), LlamaIndex exposes no tool-return
@@ -81,10 +81,9 @@ __all__ = [
 def _raw_usage(tokens: int) -> dict[str, Any]:
     """Build the ``CompletionResponse.raw`` payload the budget seam reads.
 
-    The autonomous-agent ``_budget_spent`` seam (Task 8.3) reads
+    The autonomous-agent ``_budget_spent`` seam reads
     ``CompletionResponse.raw["usage"]["total_tokens"]``; surfacing a single
-    completion-token figure keeps offline budget accounting deterministic
-    (plan §autonomous-agent budget seam).
+    completion-token figure keeps offline budget accounting deterministic.
     """
     return {"usage": {"total_tokens": tokens}}
 
@@ -94,7 +93,7 @@ def _tool_call_text(tool: str, args: str) -> str:
 
     LlamaIndex ``CustomLLM`` is completion-only (no native tool-call parts), so a
     :class:`ToolTurn` surfaces as a JSON object ``{"tool": ..., "args": ...}`` in
-    the completion text; a :class:`FinalTurn` surfaces as plain text. The Task 8.3
+    the completion text; a :class:`FinalTurn` surfaces as plain text. The
     autonomous loop treats a completion that parses to an object carrying a
     ``"tool"`` key as a tool call and anything else as the final answer.
     """
@@ -197,7 +196,7 @@ class TurnSequencedLLM(_BaseScriptedLLM):
     Each ``complete`` call advances an internal **call cursor** (LlamaIndex
     exposes no tool-return history at the model boundary, unlike the pydantic-ai
     lane — plan line 165) and returns the next turn, so the same script replays
-    identically across a manual autonomous loop (Spec 006-2a Req 7.2). A
+    identically across a manual autonomous loop (-2a). A
     :class:`ToolTurn` emits a ``{"tool": ..., "args": ...}`` JSON action; a
     :class:`FinalTurn` emits plain text. Each turn's ``tokens`` ride on
     ``CompletionResponse.raw`` so the autonomous-agent budget seam fires
@@ -244,7 +243,7 @@ class VotingLLM(_BaseScriptedLLM):
     supply a split vote (e.g. ``["a", "a", "b"]`` → 2:1). Outputs are served in
     call order, so the i-th branch to reach the model receives
     ``branch_outputs[i]``; mapping that call order back onto branch indices is the
-    consumer's responsibility (Task 6.3, Spec 006-2a Req 4.3 offline seam).
+    consumer's responsibility (-2a offline seam).
 
     Raises:
         AssertionError: When called more times than outputs were scripted.
@@ -283,7 +282,7 @@ class VerdictSequencedLLM(_BaseScriptedLLM):
     heuristic ``ScriptedLLM`` uses for ``"route"`` / ``"subtasks"``, and the
     analogue of the pydantic-ai lane's schema-property dispatch). The two cursors
     replay a ``revise → … → pass`` transition so the ``passed`` stop path and
-    feedback reflection are both reachable offline (Spec 006-2a Req 5.3/5.4).
+    feedback reflection are both reachable offline (-2a).
 
     Generator test inputs must avoid the quoted ``"verdict"`` token.
 

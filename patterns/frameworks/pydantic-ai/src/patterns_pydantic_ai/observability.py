@@ -1,4 +1,4 @@
-"""OTel tracing bootstrap for the PydanticAI lane (Spec 005 Req 6.1).
+"""OTel tracing bootstrap for the PydanticAI lane.
 
 ``configure_tracing`` returns a ``TracerProvider`` wired to exactly one of:
 
@@ -31,7 +31,7 @@ def configure_tracing(exporter: SpanExporter | None = None) -> TracerProvider:
     Args:
         exporter: Optional explicit exporter. Tests inject
             ``InMemorySpanExporter`` here so span assertions never need a
-            collector (Req 6.2). When ``None``, the
+            collector. When ``None``, the
             ``OTEL_EXPORTER_OTLP_ENDPOINT`` environment variable selects
             OTLP/HTTP export; with neither, the provider drops spans.
 

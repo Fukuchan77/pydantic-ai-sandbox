@@ -1,4 +1,4 @@
-"""Hermetic-guard fixtures for the Deep Research unit suite (Spec 009 Req 8.1).
+"""Hermetic-guard fixtures for the Deep Research unit suite.
 
 Every unit test runs network-free: scripted ``FunctionModel``s and the
 ``FakeSearchProvider`` never open a socket. The autouse ``block_network`` fixture
@@ -34,14 +34,14 @@ def block_network(monkeypatch: pytest.MonkeyPatch) -> None:
     def _make_guard(real: Callable[[socket.socket, _Address], object]) -> Callable[..., object]:
         def _guard(self: socket.socket, address: _Address) -> object:
             if self.family in _INET_FAMILIES:
-                msg = f"hermetic unit lane reached the network: {address!r} (Req 8.1)"
+                msg = f"hermetic unit lane reached the network: {address!r}"
                 raise NetworkReachError(msg)
             return real(self, address)  # genuinely local (AF_UNIX etc.)
 
         return _guard
 
     def _guarded_getaddrinfo(*args: object, **kwargs: object) -> object:
-        msg = f"hermetic unit lane attempted DNS resolution: {args!r} (Req 8.1)"
+        msg = f"hermetic unit lane attempted DNS resolution: {args!r}"
         raise NetworkReachError(msg)
 
     monkeypatch.setattr(socket.socket, "connect", _make_guard(socket.socket.connect))

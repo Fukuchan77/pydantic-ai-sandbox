@@ -1,8 +1,8 @@
-"""Behavioral shape contract for the HITL models (Spec 012 Req 2.1, 2.2, 2.3).
+"""Behavioral shape contract for the HITL models.
 
 Complements the AST/introspection parity in ``test_contract_drift.py`` by
 exercising the three HITL contracts at runtime: that they re-export from the
-package root (Req 2.1), expose exactly the fields declared in Req 2.2/2.3,
+package root, expose exactly the fields declared in the README block,
 that ``ActionType`` is a closed vocabulary, and that ``amount_usd`` rejects
 negative values. The approval-decision representation itself (pydantic-ai's
 ``ToolApproved``/``ToolDenied``) is deliberately out of scope -- this module
@@ -18,7 +18,7 @@ from patterns_contracts import ActionType, ResolutionAction, SupportOutput
 
 
 def test_hitl_models_reexport_from_package_root() -> None:
-    # Req 2.1: consumers depend on the flat, submodule-agnostic import path.
+    # Consumers depend on the flat, submodule-agnostic import path.
     for model in (ResolutionAction, SupportOutput):
         assert issubclass(model, BaseModel)
     for name in ("ActionType", "ResolutionAction", "SupportOutput"):
@@ -26,12 +26,12 @@ def test_hitl_models_reexport_from_package_root() -> None:
 
 
 def test_resolution_action_field_set() -> None:
-    # Req 2.2: ResolutionAction{action_type, target_id, amount_usd}.
+    # ResolutionAction{action_type, target_id, amount_usd}.
     assert set(ResolutionAction.model_fields) == {"action_type", "target_id", "amount_usd"}
 
 
 def test_support_output_field_set() -> None:
-    # Req 2.3: SupportOutput{summary_of_issue, reasoning, requires_human_approval, action_plan}.
+    # SupportOutput{summary_of_issue, reasoning, requires_human_approval, action_plan}.
     assert set(SupportOutput.model_fields) == {
         "summary_of_issue",
         "reasoning",
@@ -49,7 +49,7 @@ def test_action_type_accepts_closed_vocabulary(action_type: ActionType) -> None:
 
 
 def test_action_type_rejects_value_outside_vocabulary() -> None:
-    # Req 2.2: ActionType is a closed Literal vocabulary; "REFUND" is not a member.
+    # ActionType is a closed Literal vocabulary; "REFUND" is not a member.
     with pytest.raises(ValidationError):
         ResolutionAction.model_validate(
             {"action_type": "REFUND", "target_id": "cust-1", "amount_usd": 10.0}
@@ -57,7 +57,7 @@ def test_action_type_rejects_value_outside_vocabulary() -> None:
 
 
 def test_resolution_action_rejects_negative_amount() -> None:
-    # Req 2.2: amount_usd carries a ge=0 constraint.
+    # Amount_usd carries a ge=0 constraint.
     with pytest.raises(ValidationError):
         ResolutionAction.model_validate(
             {"action_type": "DISCOUNT", "target_id": "cust-1", "amount_usd": -1.0}
@@ -72,7 +72,7 @@ def test_resolution_action_accepts_zero_amount() -> None:
 
 
 def test_support_output_roundtrips_nested_action_plan() -> None:
-    # Req 2.3: SupportOutput.action_plan is list[ResolutionAction]; a dict
+    # SupportOutput.action_plan is list[ResolutionAction]; a dict
     # payload coerces so it validates the same way a model's tool call would.
     output = SupportOutput.model_validate(
         {
@@ -102,7 +102,7 @@ def test_support_output_requires_human_approval_must_be_bool() -> None:
 
 
 def test_support_output_missing_required_field_rejected() -> None:
-    # Req 2.3: all four fields are mandatory -- action_plan has no default.
+    # All four fields are mandatory -- action_plan has no default.
     with pytest.raises(ValidationError):
         SupportOutput.model_validate(
             {

@@ -1,14 +1,14 @@
-"""Hermetic error-classification tests for ``LiteLLMModel.request`` (Tasks 2.3 → 3.4).
+"""Hermetic error-classification tests for ``LiteLLMModel.request`` ( → 3.4).
 
 Every exception raised by ``litellm.acompletion()`` is wrapped as
 :class:`pydantic_ai.exceptions.ModelAPIError`, chained via ``raise ... from`` and
 naming the model, so ``FallbackModel.fallback_on`` (default ``(ModelAPIError,)``)
-can recover it (Req 4.1). The broad ``except`` scopes **only** the ``acompletion``
+can recover it. The broad ``except`` scopes **only** the ``acompletion``
 call: the subsequent ``.model_dump()`` / ``build_response`` sit outside the
 ``try``, so a post-call mapping/response error (``UnexpectedModelBehavior`` for a
 choiceless completion, ``NotImplementedError`` for an unsupported part) surfaces
-unwrapped and fails loud — never misclassified as a recoverable ``ModelAPIError``
-(Req 4.3). ``acompletion`` is mocked, so no request leaves the process.
+unwrapped and fails loud — never misclassified as a recoverable ``ModelAPIError``.
+``acompletion`` is mocked, so no request leaves the process.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ async def _request(monkeypatch: pytest.MonkeyPatch, fake: Callable[..., Any]) ->
 async def test_acompletion_error_wrapped_as_model_api_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An ``acompletion`` failure surfaces as ``ModelAPIError``, chained (Req 4.1).
+    """An ``acompletion`` failure surfaces as ``ModelAPIError``, chained.
 
     ``FallbackModel`` recovers ``ModelAPIError``, so the original exception must be
     re-raised wrapped (with the cause preserved via ``raise ... from``) rather than
@@ -97,7 +97,7 @@ async def test_broad_except_wraps_any_exception_type(
     monkeypatch: pytest.MonkeyPatch,
     exc: Exception,
 ) -> None:
-    """The broad ``except`` wraps **every** exception type (Req 4.1).
+    """The broad ``except`` wraps **every** exception type.
 
     LiteLLM multiplexes many backends, each with its own exception hierarchy and no
     shared narrowly-nameable base — so unlike the SDK transport (which catches a
@@ -112,7 +112,7 @@ async def test_broad_except_wraps_any_exception_type(
 async def test_post_call_mapping_error_not_wrapped(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A choiceless completion raises ``UnexpectedModelBehavior`` unwrapped (Req 4.3).
+    """A choiceless completion raises ``UnexpectedModelBehavior`` unwrapped.
 
     ``acompletion`` succeeds; the empty-``choices`` failure is raised by
     ``build_response`` **after** the ``try`` block, so it must surface unwrapped —
@@ -152,7 +152,7 @@ def _recovering_function_model(model_name: str, text: str) -> FunctionModel:
 def test_litellm_failure_recovered_by_fallback_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A failing ``LiteLLMModel`` is recovered by ``FallbackModel`` end-to-end (Req 10.2).
+    """A failing ``LiteLLMModel`` is recovered by ``FallbackModel`` end-to-end.
 
     This closes the loop the unit-level wrapping tests above only assert one half
     of: they prove ``acompletion`` failures become ``ModelAPIError``; this proves

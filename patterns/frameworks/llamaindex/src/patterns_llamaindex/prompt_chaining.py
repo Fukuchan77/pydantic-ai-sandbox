@@ -1,20 +1,20 @@
-"""Prompt-chaining pattern — LlamaIndex Workflows implementation (Spec 006-2a Req 3).
+"""Prompt-chaining pattern — LlamaIndex Workflows implementation (-2a).
 
 Sequential workflow with a program-verification gate between steps (Anthropic
 "Building Effective Agents", outline -> check -> document). LlamaIndex Workflows
 are event-driven; the steps form a serial chain because each step emits exactly
-the event the next step consumes (Req 3.2 — LlamaIndex = ``@step`` serial chain):
+the event the next step consumes (LlamaIndex = ``@step`` serial chain):
 
 1. **outline** step (``StartEvent`` -> ``_DraftEvent``): ``acomplete``
    decomposes ``input_text`` into a short outline.
 2. **draft** step (``_DraftEvent`` -> ``_FinalizeEvent | StopEvent``):
    ``acomplete`` expands that outline — its input *is* the outline output, so
-   each step's output feeds the next step's input (Req 3.2). The draft step
+   each step's output feeds the next step's input. The draft step
    then runs the program gate.
 3. **gate** is a deterministic program check (not an LLM): the draft must reach
    :data:`GATE_MIN_WORDS` words. A failed gate emits the terminal ``StopEvent``
    directly with ``final_output`` left ``None`` and ``gate.passed=False`` so
-   silent continuation is impossible (Req 3.3) — the finalize step never runs.
+   silent continuation is impossible — the finalize step never runs.
 4. **finalize** step (``_FinalizeEvent`` -> ``StopEvent``): ``acomplete``
    polishes the gated draft into ``final_output``.
 
@@ -23,7 +23,7 @@ the post-gate answer, mirroring the :class:`~patterns_contracts.ChainResult`
 contract whose ``steps`` are "executed before the gate decision".
 
 Observability is OpenInference's process-global ``LlamaIndexInstrumentor``
-(plan §9, Req 9.1): callers install it via
+: callers install it via
 :func:`patterns_llamaindex.observability.instrument_llamaindex`. This module
 embeds no instrumentation hook, matching the routing / orchestrator-workers lanes.
 """
@@ -53,7 +53,7 @@ __all__ = ["GATE_MIN_WORDS", "PromptChainWorkflow", "run_prompt_chain"]
 GATE_MIN_WORDS = 3
 """Minimum word count the draft must reach to clear the program-verification
 gate. A thinner draft is treated as a degenerate intermediate result and the
-chain stops before spending the finalize call on it (Req 3.3). Kept identical
+chain stops before spending the finalize call on it. Kept identical
 to the other lanes so the cross-framework contract behaves the same."""
 
 _OUTLINE_TEMPLATE = PromptTemplate(
@@ -133,12 +133,12 @@ class PromptChainWorkflow(Workflow):
 
     @step
     async def draft(self, ev: _DraftEvent) -> _FinalizeEvent | StopEvent:
-        """Stage 2: expand the outline, then run the program gate (Req 3.2/3.3)."""
+        """Stage 2: expand the outline, then run the program gate."""
         response = await self._llm.acomplete(_DRAFT_TEMPLATE.format(outline=ev.outline))
         draft_text = str(response)
         steps = [*ev.steps, ChainStep(name="draft", output=draft_text)]
         gate = _gate(draft_text)
-        # The program gate decides progress (Req 3.3): a failed gate ends the
+        # The program gate decides progress: a failed gate ends the
         # chain here with final_output left None, so finalize never runs.
         if not gate.passed:
             return StopEvent(result=ChainResult(steps=steps, gate=gate, final_output=None))
@@ -166,8 +166,7 @@ async def run_prompt_chain(input_text: str, *, llm: LLM, timeout: float = 120.0)
     Returns:
         A :class:`~patterns_contracts.ChainResult` whose ``steps`` hold the
         pre-gate outline/draft steps and whose ``final_output`` is the polished
-        answer, or ``None`` when the gate failed and the chain stopped early
-        (Req 3.3).
+        answer, or ``None`` when the gate failed and the chain stopped early.
     """
     workflow = PromptChainWorkflow(llm=llm, timeout=timeout)
     # workflow.run's return type is partially unknown upstream; the isinstance

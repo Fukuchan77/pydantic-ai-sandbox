@@ -1,7 +1,7 @@
-"""OTel tracing bootstrap for the RAG lane (Spec 007-2b Req 8.1, 8.2, 8.3).
+"""OTel tracing bootstrap for the RAG lane (-2b).
 
 Wired to match the sibling ``llamaindex`` lane rather than vendored from it: the
-cross-framework discipline (NFR-3) is that each lane owns its own copy of the
+cross-framework discipline is that each lane owns its own copy of the
 observability seam. Two pieces:
 
 * ``configure_tracing`` — the priority chain shared by every lane: an explicit
@@ -14,7 +14,7 @@ observability seam. Two pieces:
   process-global, hence the explicit un-instrument for test isolation.
 
 This module owns only the wiring: it does not aggregate span attributes (the
-backend's concern, Req 8.3) nor assert on span contents.
+backend's concern) nor assert on span contents.
 """
 
 from __future__ import annotations

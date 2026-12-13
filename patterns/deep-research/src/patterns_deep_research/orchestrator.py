@@ -1,4 +1,4 @@
-"""Lead/orchestrator agent for the Deep Research lane (Spec 009 Req 3).
+"""Lead/orchestrator agent for the Deep Research lane.
 
 The lead agent does what the Anthropic multi-agent research system calls the
 "lead": it turns a raw query into a scoped ``ResearchBrief`` and decomposes it

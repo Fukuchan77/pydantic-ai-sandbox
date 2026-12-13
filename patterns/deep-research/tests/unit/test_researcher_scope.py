@@ -1,4 +1,4 @@
-"""Tests for the sub-researcher scope block (Spec 009 Req 3/7 follow-up).
+"""Tests for the sub-researcher scope block (follow-up).
 
 ``orchestrator.py``'s module docstring calls ``ResearchBrief.out_of_scope`` "the
 explicit-exclusion seam that keeps the parallel sub-researchers from drifting onto

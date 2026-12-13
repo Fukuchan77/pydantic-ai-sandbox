@@ -1,22 +1,22 @@
-"""Evaluator-optimizer unit tests — LlamaIndex lane (Spec 006-2a Req 5.1/5.2/5.3/5.4, 9.2).
+"""Evaluator-optimizer unit tests — LlamaIndex lane (-2a).
 
 These tests exercise ``run_evaluator_optimizer`` fully offline. Two seams are
 used:
 
-* the support ``VerdictSequencedLLM`` (Task 4.3) replays an evaluator ``verdict``
+* the support ``VerdictSequencedLLM`` replays an evaluator ``verdict``
   vocabulary (a cursor: ``revise → … → pass``) when the quoted ``"verdict"``
   token appears in a structured-predict prompt, while answering generator text
   for plain completions, so both the ``passed`` and ``max_iterations`` stop paths
-  are reachable without a network (Req 5.2/5.4). Dispatch is by *prompt content*
+  are reachable without a network. Dispatch is by *prompt content*
   (the structured schema embeds ``"verdict"``), so the bare fake cannot show
   feedback reflection.
 * a small local recording ``CustomLLM`` additionally captures each generator
   prompt, so the suite can prove the evaluator's ``revise`` feedback is reflected
-  into the *next* generator input (Req 5.3) — mirroring the recording fake in
+  into the *next* generator input — mirroring the recording fake in
   ``test_prompt_chaining.py``.
 
 Observability for the LlamaIndex lane is OpenInference's process-global
-``LlamaIndexInstrumentor`` (Req 9.1): the span test installs it, runs the loop,
+``LlamaIndexInstrumentor``: the span test installs it, runs the loop,
 then detaches it, mirroring ``test_parallelization.py``.
 """
 
@@ -110,7 +110,7 @@ class _RecordingLLM(CustomLLM):
 
 
 async def test_loop_stops_on_pass_after_revise_transition() -> None:
-    # Req 5.2/5.4: the loop iterates generate→evaluate, records every iteration,
+    # The loop iterates generate→evaluate, records every iteration,
     # and stops with stop_reason="passed" the moment a verdict is "pass" — even
     # though max_iterations allowed more.
     llm = VerdictSequencedLLM(
@@ -132,7 +132,7 @@ async def test_loop_stops_on_pass_after_revise_transition() -> None:
 
 
 async def test_loop_stops_at_max_iterations_when_never_passing() -> None:
-    # Req 5.4 / Req 7.3 contract-violation case: every verdict is "revise", so
+    # contract-violation case: every verdict is "revise", so
     # the loop exhausts max_iterations and stops with that reason, carrying the
     # last candidate as the (best-effort) final_output.
     llm = VerdictSequencedLLM(
@@ -153,7 +153,7 @@ async def test_loop_stops_at_max_iterations_when_never_passing() -> None:
 
 
 async def test_revise_feedback_flows_into_next_generator_input() -> None:
-    # Req 5.3: when the evaluator returns "revise", its feedback (and the prior
+    # When the evaluator returns "revise", its feedback (and the prior
     # candidate) must appear in the next generator prompt, proving the loop
     # actually conditions the next attempt on the critique.
     gen_prompts: list[str] = []
@@ -189,8 +189,8 @@ async def test_rejects_non_positive_iteration_cap() -> None:
 
 
 async def test_evaluator_optimizer_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented loop emits at least one span. The LlamaIndex lane
-    # uses OpenInference's process-global instrumentor (Req 9.1).
+    # An instrumented loop emits at least one span. The LlamaIndex lane
+    # uses OpenInference's process-global instrumentor.
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     instrumentor = instrument_llamaindex(provider)
@@ -207,6 +207,6 @@ async def test_evaluator_optimizer_emits_spans_into_injected_exporter() -> None:
     assert result.stop_reason == "passed"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented evaluator-optimizer run must emit at least one span"
-    # Req 9.3: existence of leaf LLM spans only — token aggregation is the
+    # Existence of leaf LLM spans only — token aggregation is the
     # backend's concern (double-counting trap).
     assert any("llm" in span.name.lower() or "complete" in span.name.lower() for span in spans)

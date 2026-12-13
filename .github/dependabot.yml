@@ -1,4 +1,3 @@
-# Spec Req 9.5 / Plan §4.3 / tasks.md T12.5.
 #
 # Monthly dependency monitoring. Two ecosystems are tracked:
 #   1. pip   — runtime + dev deps resolved from pyproject.toml. uv's
@@ -18,15 +17,15 @@
 # `day:` is intentionally absent below: Dependabot honours it only for weekly
 # checks; a monthly check runs on the 1st at the configured `time`.
 #
-# Supply-chain watchlist (Spec Req 9.5 + 11.4 + idea0.md §14): packages with a
+# Supply-chain watchlist: packages with a
 # documented incident history get an extra `supply-chain-watch` label
 # AND explicit reviewers, marking them as never-auto-merge. The labels
 # are also surfaced in security.yml's job summary so reviewers don't
 # need to remember the policy.
 #
-# Registered watchlist packages (spec 002-watsonx-provider task 1.2):
+# Registered watchlist packages:
 #   - litellm        — 2026-03 release yank (idea0.md §14).
-#   - ibm-watsonx-ai — 1.5.12 broke import on Python 3.14.5 (ADR-1); a bad
+#   - ibm-watsonx-ai — 1.5.12 broke import on Python 3.14.5; a bad
 #                      bump can silently re-break the SDK lane, so it is
 #                      reviewed individually rather than auto-grouped.
 
@@ -61,16 +60,16 @@ updates:
           - "*"
         exclude-patterns:
           - "litellm"            # supply-chain-watch — never group
-          - "ibm-watsonx-ai"     # supply-chain-watch (ADR-1) — never group
+          - "ibm-watsonx-ai"     # supply-chain-watch — never group
           - "pydantic-ai*"       # V2 Beta is unstable; review individually
         update-types:
           - minor
           - patch
     # ------------------------------------------------------------------
-    # Spec Req 9.5 / 11.4: supply-chain-watch dependencies are flagged with
+    # supply-chain-watch dependencies are flagged with
     # extra labels + reviewers so they're visibly not-auto-mergeable.
     # `litellm` and `ibm-watsonx-ai` are the registered watchlist packages
-    # (idea0.md §14 2026-03 yank; ADR-1 py3.14 import break respectively).
+    # (idea0.md §14 2026-03 yank; py3.14 import break respectively).
     # When a new package joins the watchlist, add it here AND mention it in
     # security.yml's "Supply-chain watch reminder" step (a step of the
     # pip-audit job since the standalone summary job was folded in).
@@ -85,17 +84,16 @@ updates:
     # "Supply-chain watch operational rule" for the manual review checklist).
 
   # ---------------------------------------------------------------------------
-  # patterns/ pydantic-ai-dependent lanes (Spec 005 Req 7.2 / plan §7; Spec 012
-  # AD-9). Each lane is an independent uv project with its own lockfile;
+  # patterns/ pydantic-ai-dependent lanes (Each lane is an independent uv project with its own lockfile;
   # `directories` fans the same weekly policy out to all four. pydantic-ai
   # stays ungrouped for the same V2-Beta review reason as the root entry;
-  # beeai-framework is pinned exact (plan §8 R-1: the test fake subclasses
+  # beeai-framework is pinned exact
   # ChatModel internals), so its bumps must surface as individual PRs too.
-  # `patterns/hitl` (Spec 012) depends directly on `pydantic-ai-slim` for its
+  # `patterns/hitl` depends directly on `pydantic-ai-slim` for its
   # stop/approve/resume deferred-tools mechanism, so it joins this monitored
   # set; the application sibling lanes (rag/sse/deep-research) are a known,
   # scoped-out gap covered by the daily security.yml pip-audit cron instead
-  # (Req 1.6 decision rule: "directories に /patterns/hitl が存在すること").
+  # (decision rule: "directories に /patterns/hitl が存在すること").
   # ---------------------------------------------------------------------------
   - package-ecosystem: pip
     directories:

@@ -1,4 +1,4 @@
-"""Error-path tests for ``POST /chat`` (Task 9.2 / Req 3.4, 3.6).
+"""Error-path tests for ``POST /chat``.
 
 Two classes of failure are pinned:
 
@@ -48,7 +48,7 @@ def test_chat_invalid_request_body_returns_422(
     payload: dict[str, Any],
     case_id: str,
 ) -> None:
-    """FastAPI request validation rejects invalid ``ChatRequest`` bodies (Req 3.6).
+    """FastAPI request validation rejects invalid ``ChatRequest`` bodies.
 
     Four cases exercise the same surface (FastAPI body validation against
     :class:`ChatRequest`) covering orthogonal failure modes: missing
@@ -76,7 +76,7 @@ def test_chat_invalid_request_body_returns_422(
 def test_chat_output_schema_violation_returns_5xx_without_partial_payload(
     app_with_overrides: AppWithOverrides,
 ) -> None:
-    """A model returning the wrong JSON shape fires the 5xx path (Req 3.4).
+    """A model returning the wrong JSON shape fires the 5xx path.
 
     ``function_model_returning_json({"unexpected": "shape"})`` makes the model
     emit a TextPart whose JSON has none of :class:`ChatResponse`'s required
@@ -86,7 +86,7 @@ def test_chat_output_schema_violation_returns_5xx_without_partial_payload(
     so FastAPI's default 500 handler converts it to a generic Internal Server
     Error response.
 
-    Two assertions encode "no partial data leaked" (Req 3.4):
+    Two assertions encode "no partial data leaked":
     1. The status code is in the 5xx range.
     2. The response body does not contain the offending key
        (``"unexpected"``) that the model produced — proving the upstream
@@ -101,6 +101,6 @@ def test_chat_output_schema_violation_returns_5xx_without_partial_payload(
         f"expected 5xx for output schema violation, got {response.status_code}: {response.text}"
     )
     assert "unexpected" not in response.text, (
-        "Req 3.4: response body must not leak fragments of the model's "
+        ": response body must not leak fragments of the model's "
         f"invalid payload, got: {response.text!r}"
     )

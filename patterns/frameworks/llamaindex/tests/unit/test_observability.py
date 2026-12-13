@@ -1,13 +1,13 @@
-"""Observability tests — LlamaIndex lane (Spec 005 Req 6.2, Spec 006-2a Req 9.2/9.3).
+"""Observability tests — LlamaIndex lane (-2a).
 
 Every instrumented pattern run must emit at least one span into an injected
 ``InMemorySpanExporter``. The LlamaIndex lane has no manual-span wrapper; it uses
-OpenInference's process-global instrumentor (Req 9.1): the test installs it,
+OpenInference's process-global instrumentor: the test installs it,
 runs the pattern, then detaches it in ``finally`` (process-global state must be
-isolated between tests). The routing test (Spec 005) and the four new-pattern
-tests (Spec 006-2a Task 9.3) share that assertion shape, asserting on the
-existence of a leaf LLM span only. Token aggregation is the backend's concern
-(Req 9.3), so the assertions stop at span existence — asserting on token sums
+isolated between tests). The routing test and the four new-pattern
+tests (-2a) share that assertion shape, asserting on the
+existence of a leaf LLM span only. Token aggregation is the backend's concern,
+so the assertions stop at span existence — asserting on token sums
 here would re-introduce the double-counting trap the design explicitly avoids.
 """
 
@@ -54,14 +54,14 @@ async def test_routing_emits_spans_into_injected_exporter() -> None:
 
     spans = exporter.get_finished_spans()
     assert spans, "instrumented pattern run must emit at least one span"
-    # Req 6.3: existence of leaf LLM spans only — token aggregation is the
-    # backend's concern (double-counting trap, research.md R-5).
+    # Existence of leaf LLM spans only — token aggregation is the
+    # backend's concern.
     assert any("llm" in span.name.lower() or "complete" in span.name.lower() for span in spans)
 
 
 async def test_prompt_chaining_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented chain run emits at least one span (LlamaIndex
-    # process-global instrumentor, Req 9.1).
+    # An instrumented chain run emits at least one span (LlamaIndex
+    # process-global instrumentor).
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     instrumentor = instrument_llamaindex(provider)
@@ -76,13 +76,13 @@ async def test_prompt_chaining_emits_spans_into_injected_exporter() -> None:
     assert result.final_output == "alpha beta gamma"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented prompt-chaining run must emit at least one span"
-    # Req 9.3: leaf LLM span existence only — token aggregation is backend's.
+    # Leaf LLM span existence only — token aggregation is backend's.
     assert any("llm" in span.name.lower() or "complete" in span.name.lower() for span in spans)
 
 
 async def test_parallelization_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented fan-out emits at least one span (LlamaIndex
-    # process-global instrumentor, Req 9.1).
+    # An instrumented fan-out emits at least one span (LlamaIndex
+    # process-global instrumentor).
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     instrumentor = instrument_llamaindex(provider)
@@ -98,13 +98,13 @@ async def test_parallelization_emits_spans_into_injected_exporter() -> None:
     assert result.aggregate == "answer"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented parallelization run must emit at least one span"
-    # Req 9.3: leaf LLM span existence only — token aggregation is backend's.
+    # Leaf LLM span existence only — token aggregation is backend's.
     assert any("llm" in span.name.lower() or "complete" in span.name.lower() for span in spans)
 
 
 async def test_evaluator_optimizer_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented loop emits at least one span (LlamaIndex
-    # process-global instrumentor, Req 9.1).
+    # An instrumented loop emits at least one span (LlamaIndex
+    # process-global instrumentor).
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     instrumentor = instrument_llamaindex(provider)
@@ -121,13 +121,13 @@ async def test_evaluator_optimizer_emits_spans_into_injected_exporter() -> None:
     assert result.stop_reason == "passed"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented evaluator-optimizer run must emit at least one span"
-    # Req 9.3: leaf LLM span existence only — token aggregation is backend's.
+    # Leaf LLM span existence only — token aggregation is backend's.
     assert any("llm" in span.name.lower() or "complete" in span.name.lower() for span in spans)
 
 
 async def test_autonomous_agent_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented tool loop emits at least one span (LlamaIndex
-    # process-global instrumentor, Req 9.1).
+    # An instrumented tool loop emits at least one span (LlamaIndex
+    # process-global instrumentor).
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     instrumentor = instrument_llamaindex(provider)
@@ -148,7 +148,7 @@ async def test_autonomous_agent_emits_spans_into_injected_exporter() -> None:
     assert result.stop_reason == "completed"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented autonomous-agent run must emit at least one span"
-    # Req 9.3: leaf LLM span existence only — token aggregation is backend's.
+    # Leaf LLM span existence only — token aggregation is backend's.
     assert any("llm" in span.name.lower() or "complete" in span.name.lower() for span in spans)
 
 

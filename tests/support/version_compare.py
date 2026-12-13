@@ -1,9 +1,9 @@
-"""Shared dotted-release-string comparison helper (plan.md §2.10).
+"""Shared dotted-release-string comparison helper.
 
 Extracted from ``tests/unit/test_ollama_openai_compat.py`` (2026-10-04, spec
 014 task 2.2 third fix cycle) so a second module —
 ``tests/unit/test_litellm_dependency_floor.py`` — can compare version floors
-without duplicating the parsing logic. Boundary rule (plan.md §2.10):
+without duplicating the parsing logic. Boundary rule:
 nothing under ``src/pydantic_ai_sandbox/`` may import from here; this is a
 test-only helper.
 """

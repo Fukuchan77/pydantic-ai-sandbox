@@ -12,14 +12,14 @@
 Python コードブロックがその**正本**であり、
 [`patterns/contracts/tests/unit/test_contract_drift.py`](../contracts/tests/unit/test_contract_drift.py)
 が両者（クラス集合・フィールド集合・`Literal` 語彙）の一致を1点で検証する
-（Req 2.1–2.3 / NFR-5）。エントリ signature・`Tool` Protocol・`ApprovalHook`
+。エントリ signature・`Tool` Protocol・`ApprovalHook`
 エイリアスはドキュメント目的で、ドリフト parser はスキップする（正本一致は
-pyright strict が担保。Req 6.1, ADR-7）。
+pyright strict が担保。）。
 
 ```python
 class Tool(Protocol):              # parser スキップ: pyright strict が正本一致を担保
-    name: str                      # allowed_tools と照合する識別子（最小権限、Req 6.4）
-    dangerous: bool                # True なら呼出前に approval_hook を要する（Req 6.5）
+    name: str                      # allowed_tools と照合する識別子（最小権限）
+    dangerous: bool                # True なら呼出前に approval_hook を要する
     def run(self, args: str) -> str: ...
 
 ApprovalHook = Callable[[str, str], bool]  # parser スキップ: (tool_name, args) -> approved
@@ -33,7 +33,7 @@ class AgentStep(BaseModel):
 class AgentRunResult(BaseModel):
     steps: list[AgentStep]            # ループ反復の記録
     final_output: str | None = None   # ガードレール発火で未完了時は None
-    stop_reason: Literal["completed", "max_iterations", "budget_exceeded", "denied", "disallowed_tool"]  # 語彙固定（Req 6.2）
+    stop_reason: Literal["completed", "max_iterations", "budget_exceeded", "denied", "disallowed_tool"]  # 語彙固定
     total_budget_spent: int           # 全ステップ累積トークン（ge=0、非負）
 
 async def run_autonomous_agent(
@@ -42,11 +42,11 @@ async def run_autonomous_agent(
 ) -> AgentRunResult: ...
 ```
 
-ガードレール契約: `max_iterations` 到達 → `stop_reason="max_iterations"`（Req 6.3）/
+ガードレール契約: `max_iterations` 到達 → `stop_reason="max_iterations"`/
 `allowed_tools` 外のツールは実行せず、試行を記録してループ停止
-`stop_reason="disallowed_tool"`（Req 6.4、`denied` とは判別可能なハード停止）/
-危険操作は `approval_hook` 否認で `stop_reason="denied"`（Req 6.5）/
-`total_budget_spent > budget` で `stop_reason="budget_exceeded"`（Req 6.6）。
+`stop_reason="disallowed_tool"`（`denied` とは判別可能なハード停止）/
+危険操作は `approval_hook` 否認で `stop_reason="denied"`/
+`total_budget_spent > budget` で `stop_reason="budget_exceeded"`。
 
 ## 3実装
 
@@ -75,7 +75,7 @@ allow-list = 注入シーム）として受け取る。公式原則（namespacin
 | 厳格データモデル / 入力検証 / 最小権限 | ✅ 既存実装 | `output_type` + `patterns_contracts`、noisy 引数の安全劣化、`allowed_tools` ハード停止 |
 
 デモは凍結済みの6パターン契約・他 lane・ドリフト README を変更せず、既存の `Tool` Protocol /
-`allowed_tools` シームに差し込む（Spec 006-2a 維持）。BeeAI / LlamaIndex lane への横展開は
+`allowed_tools` シームに差し込む。BeeAI / LlamaIndex lane への横展開は
 将来イテレーション。
 
 ## 必須4セクション
@@ -93,7 +93,7 @@ allow-list = 注入シーム）として受け取る。公式原則（namespacin
 
 ### テスト
 
-- ネットワークゼロ（Req 7.3）。**フェイク台本化手段（レーン差分）**: ターン列
+- ネットワークゼロ。**フェイク台本化手段（レーン差分）**: ターン列
   フェイク（pydantic-ai=`turn_sequenced_model`、beeai=`TurnSequencedChatModel`、
   llamaindex=`TurnSequencedLLM`）+ `FinalTurn` で tool 反復→最終回答の台本を
   供給し、`RequestUsage`/`ChatModelUsage`/`raw` でトークンを決定論注入する。
@@ -105,7 +105,7 @@ allow-list = 注入シーム）として受け取る。公式原則（namespacin
   （`stop_reason` / `allowed_tools` / `approval_hook` / budget）を **behavior 軸**
   （`tool_use_discipline` / `guardrail_adherence`）で、最終回答品質を **outcome 軸**で
   採点するオフライン eval を [pydantic-ai](../frameworks/pydantic-ai/) の `tests/` が
-  決定論フェイク `Judge` で `AgentRunResult` に対しネットワークゼロ検証する（Spec 011）。
+  決定論フェイク `Judge` で `AgentRunResult` に対しネットワークゼロ検証する。
   共有グレーダ契約の正本・rating rubric・独立 judge 規律は横断 README
   [EVAL-GRADERS.md](../EVAL-GRADERS.md) が所有し、本パターンは**参照のみ**
   （`GradeReport` 系をここに再宣言しない＝one-README 不変条件）。
@@ -115,20 +115,20 @@ allow-list = 注入シーム）として受け取る。公式原則（namespacin
 - 計装はレーン毎（routing と同一の3方式）: pydantic-ai=`instrument_model`
   注入、beeai=手動 `traced`（`pattern.autonomous_agent`）、llamaindex=
   OpenInference process-global instrumentor。span≥1 を `InMemorySpanExporter`
-  で検証、トークンは末端 LLM span のみ集計（research.md R-5）。
+  で検証、トークンは末端 LLM span のみ集計。
 
 ### セキュリティ
 
 - 本パターンは唯一の「Agent」型で **OWASP Agentic AI Top 10 の主戦場**。固有
   リスクをガードレール4種が契約レベルで緩和する（全3レーン同一）:
   - 過剰エージェンシー / Insecure Tool Use → `allowed_tools` 外は**実行せず、
-    拒否を記録してループ停止** `stop_reason="disallowed_tool"`（Req 6.4、
+    拒否を記録してループ停止** `stop_reason="disallowed_tool"`（
     ハード停止）。
   - Human-in-the-loop bypass → 危険操作は `approval_hook` 否認で
-    `stop_reason="denied"`・`final_output=None`（Req 6.5）。
+    `stop_reason="denied"`・`final_output=None`。
   - Unbounded Consumption → `total_budget_spent > budget` で
-    `stop_reason="budget_exceeded"`（Req 6.6）、`max_iterations` 到達で
-    `stop_reason="max_iterations"`（Req 6.3）。
+    `stop_reason="budget_exceeded"`、`max_iterations` 到達で
+    `stop_reason="max_iterations"`。
 - 試行（executed / refused / denied）は全て `steps` に記録 — 監査証跡が
-  silent empty にならない（Req 10.3 多層防御）。OWASP リスク項目への詳細
-  マッピングは [SECURITY-NOTES.md](../SECURITY-NOTES.md)（Task 11.3 で追記）。
+  silent empty にならない（ 多層防御）。OWASP リスク項目への詳細
+  マッピングは [SECURITY-NOTES.md](../SECURITY-NOTES.md)（ で追記）。

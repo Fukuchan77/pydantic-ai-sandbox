@@ -1,11 +1,11 @@
-"""Shared OpenAI-shaped message / tool / response mapping (Req 11 / plan.md C1).
+"""Shared OpenAI-shaped message / tool / response mapping.
 
 The single implementation of the bidirectional OpenAI-shape mapping that both
 the watsonx ``sdk`` transport (:class:`~pydantic_ai_sandbox.llm.providers.watsonx.WatsonxSDKModel`)
 and the LiteLLM transport (:class:`~pydantic_ai_sandbox.llm.providers.litellm.LiteLLMModel`)
 consume. The helpers were extracted verbatim from ``watsonx.py`` (feature
-``002-watsonx-provider``) so the two transports cannot drift (ADR-1); the watsonx
-SDK transport's *observable* behaviour is unchanged (Req 11.4) — the only edits
+``002-watsonx-provider``) so the two transports cannot drift; the watsonx
+SDK transport's *observable* behaviour is unchanged — the only edits
 are transport-neutral fail-loud wording (the messages are shared across both
 routes, so they name no single transport; tests assert on substrings).
 
@@ -17,7 +17,7 @@ Boundary contract — what this module does **NOT** own:
 * **Error wrapping.** ``ModelAPIError`` classification is the transport's job;
   this module only raises the *mapping* errors that must fail loud
   (``NotImplementedError`` for unsupported parts, ``UnexpectedModelBehavior`` for
-  a choiceless response — Req 4.3).
+  a choiceless response).
 * **Credential / settings handling.** Purely data transformation; performs no
   I/O and reads no environment or :class:`Settings`.
 
@@ -62,7 +62,7 @@ if TYPE_CHECKING:
     )
     from pydantic_ai.models import ModelRequestParameters
 
-# The mapping helpers are spec-mandated underscore-prefixed names (plan.md §C1):
+# The mapping helpers are spec-mandated underscore-prefixed names:
 # package-internal utilities consumed by the transport ``Model`` subclasses.
 # Exported via ``__all__`` so pyright treats them as the module's public surface
 # and importing modules acknowledge the cross-module hop with a scoped
@@ -97,8 +97,8 @@ def _map_user_prompt(part: UserPromptPart) -> dict[str, Any]:
     Only text content is in scope for either transport. Multimodal items
     (images, audio, documents) raise :class:`NotImplementedError` naming the
     offending type rather than being dropped from the payload — vision is
-    explicitly out of scope (spec.md "Out of Scope") and a silent drop would
-    send the model a prompt missing context (Req 2.7, no silent drops).
+    explicitly out of scope and a silent drop would
+    send the model a prompt missing context (no silent drops).
     """
     content = part.content
     if isinstance(content, str):
@@ -125,7 +125,7 @@ def _map_assistant_message(response: ModelResponse) -> dict[str, Any]:
     the request history so multi-step tool loops keep their context. Thinking
     parts are reasoning artefacts, not API-required content, so they are
     intentionally not resent; any other part type is unsupported and raises
-    rather than being silently dropped (Req 2.7).
+    rather than being silently dropped.
     """
     segments: list[str] = []
     tool_calls: list[dict[str, Any]] = []
@@ -165,7 +165,7 @@ def _map_request_part(part: ModelRequestPart) -> dict[str, Any]:
     Exhaustively covers the request-side parts of the ``ModelRequestPart``
     union — system prompts, user prompts, tool returns (including the
     ``ToolSearchReturnPart`` / ``LoadCapabilityReturnPart`` subclasses) and
-    retry prompts — so no part is silently dropped (Req 2.7); ``assert_never``
+    retry prompts — so no part is silently dropped; ``assert_never``
     makes a future addition to the union surface as a pyright error here
     rather than a runtime drop.
     """
@@ -201,7 +201,7 @@ def _map_request_part(part: ModelRequestPart) -> dict[str, Any]:
     # bookkeeping for mid-run tool additions; the agent pipeline projects it
     # away before message mapping, so one reaching this transport-level mapper
     # is a pipeline bug. pydantic_ai's own OpenAI Chat adapter raises for the
-    # same reason — fail loud rather than silently drop (Req 2.7).
+    # same reason — fail loud rather than silently drop.
     # The other bookkeeping parts that pydantic_ai >= 2.79 added to the request-part union
     # (capability loads, model-settings and instruction deltas, instruction baselines,
     # compaction and capability parts) are likewise agent-pipeline state, not wire content.
@@ -222,7 +222,7 @@ def _map_request_part(part: ModelRequestPart) -> dict[str, Any]:
     # ``Model.prepare_messages`` converts user-speaker instances to
     # ``UserPromptPart`` before history reaches a transport. Neither transport
     # here runs a realtime session, so one reaching this mapper is a pipeline
-    # bug — fail loud rather than silently drop (Req 2.7).
+    # bug — fail loud rather than silently drop.
     # The isinstance is "unnecessary" to pyright today (the union has no other
     # member left) but keeps ``assert_never`` reachable for the next addition.
     if isinstance(part, SpeechPart):  # pyright: ignore[reportUnnecessaryIsInstance]
@@ -237,7 +237,7 @@ def _map_messages(messages: list[ModelMessage]) -> list[dict[str, Any]]:
     Handles every request/response part the agent can emit — system prompts,
     rendered ``instructions``, user prompts, tool returns, retry prompts and
     prior assistant turns — raising on anything unmapped so a part is never
-    silently dropped (Req 2.7). The rendered ``instructions`` string (the
+    silently dropped. The rendered ``instructions`` string (the
     agent's system prompt, which arrives on :class:`ModelRequest` rather than as
     a :class:`SystemPromptPart`) is inserted as a leading ``system`` message,
     after any explicit system prompts, mirroring pydantic_ai's OpenAI adapter.
@@ -271,7 +271,7 @@ def _map_tools(
     The agent registers ordinary tools (e.g. ``search_kb``) and, in tool-mode
     structured output, an output tool; both must be advertised to ``achat`` for
     the model to call them — dropping them would silently disable tool calling
-    and structured output (Req 2.7). Returns ``None`` when there are no tools so
+    and structured output. Returns ``None`` when there are no tools so
     the SDK's optional ``tools`` argument stays unset.
     """
     definitions = [
@@ -319,18 +319,18 @@ def build_response(
     Maps ``choices[0].message`` exhaustively — assistant ``content`` →
     :class:`TextPart`, each ``tool_calls`` entry → :class:`ToolCallPart`
     (name, raw JSON arguments, id) — plus ``usage``, ``finish_reason`` and
-    the response ``id`` (Req 9.11). An empty ``content`` with no tool calls
+    the response ``id``. An empty ``content`` with no tool calls
     yields an empty ``parts`` list (a valid, if degenerate, response;
     ``models/CLAUDE.md`` rule 433), but a response carrying no ``choices`` at
     all is malformed and raises.
 
-    Generalised from ``WatsonxSDKModel._build_response`` (Req 11 / plan.md C1):
+    Generalised from ``WatsonxSDKModel._build_response``:
     the watsonx-specific identity fields it hard-coded (``self.model_name`` /
     ``provider_name="watsonx"``) are lifted to the ``model_name`` /
     ``provider_name`` keyword parameters so both transports stamp their own
-    values for instrumentation parity (Req 1.4). The tool-call ``arguments`` are
+    values for instrumentation parity. The tool-call ``arguments`` are
     surfaced as the raw value the backend sent (never re-encoded), so a
-    double-encoded Granite arg string is faithful (Req 2.4).
+    double-encoded Granite arg string is faithful.
 
     Args:
         raw: The OpenAI-shaped completion ``dict`` (watsonx ``achat`` returns one

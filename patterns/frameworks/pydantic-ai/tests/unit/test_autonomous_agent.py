@@ -1,14 +1,14 @@
-"""Autonomous-agent unit tests (Spec 006-2a Req 6.1-6.6, 7.2/7.3, 9.1, 10.3).
+"""Autonomous-agent unit tests (-2a).
 
 These tests exercise ``run_autonomous_agent`` fully offline. The loop is a manual
-tool loop on chat primitives, so the support ``turn_sequenced_model`` (Task 4.1)
+tool loop on chat primitives, so the support ``turn_sequenced_model``
 replays a scripted ``tool call → environment feedback → final answer`` sequence,
-advancing by the number of ``ToolReturnPart`` entries already in history (Req 7.2).
+advancing by the number of ``ToolReturnPart`` entries already in history.
 ``StubTool`` is the deterministic in-memory tool. Each scripted turn carries a
 fixed token count surfaced on ``ModelResponse.usage``, so the ``_budget_spent``
 seam — and therefore the ``budget_exceeded`` guardrail — fires deterministically.
 
-The four contract-level guardrails (Req 10.3 defense-in-depth) each get a
+The four contract-level guardrails (defense-in-depth) each get a
 violation test: allowed-tools refusal (6.4), human-approval denial (6.5), budget
 overrun (6.6), and the ``max_iterations`` cutoff (6.3), plus the happy path.
 """
@@ -103,7 +103,7 @@ def _dict_then_none_args_model() -> FunctionModel:
 
 
 async def test_completes_with_final_answer_after_tool_call() -> None:
-    # Req 6.1/6.2: a tool call followed by a final answer completes the loop,
+    # A tool call followed by a final answer completes the loop,
     # recording the executed step with the tool's observation and per-turn
     # budget, and stopping with stop_reason="completed".
     model = turn_sequenced_model(
@@ -129,12 +129,12 @@ async def test_completes_with_final_answer_after_tool_call() -> None:
     assert result.steps[0].tool == "lookup"
     assert result.steps[0].observation == "42"
     assert result.steps[0].budget_spent == 3
-    # Only the recorded tool steps count toward the budget tally (Req 6.6).
+    # Only the recorded tool steps count toward the budget tally.
     assert result.total_budget_spent == 3
 
 
 async def test_stops_with_disallowed_tool_outside_allowed_list() -> None:
-    # Req 6.4 (least privilege): a call to a tool absent from allowed_tools is
+    # (least privilege): a call to a tool absent from allowed_tools is
     # refused — never executed — the refused attempt is recorded, and the loop
     # stops with stop_reason="disallowed_tool" (a hard stop, distinct from
     # denied). Only the disallowed turn is scripted: if the loop wrongly
@@ -164,7 +164,7 @@ async def test_stops_with_disallowed_tool_outside_allowed_list() -> None:
 
 
 async def test_stops_with_denied_when_approval_hook_rejects_dangerous_tool() -> None:
-    # Req 6.5: a dangerous tool whose approval_hook returns False is not
+    # A dangerous tool whose approval_hook returns False is not
     # executed; the loop stops with stop_reason="denied" and no final_output.
     model = turn_sequenced_model([ToolTurn(tool="deploy", args="prod", tokens=2)])
 
@@ -187,7 +187,7 @@ async def test_stops_with_denied_when_approval_hook_rejects_dangerous_tool() -> 
 
 
 async def test_stops_with_budget_exceeded_when_cumulative_tokens_pass_budget() -> None:
-    # Req 6.6 (unbounded-consumption guard): each turn spends 3 tokens; with a
+    # (unbounded-consumption guard): each turn spends 3 tokens; with a
     # budget of 5 the cumulative spend crosses the cap on the second step, which
     # stops the loop with stop_reason="budget_exceeded".
     model = turn_sequenced_model(
@@ -214,7 +214,7 @@ async def test_stops_with_budget_exceeded_when_cumulative_tokens_pass_budget() -
 
 
 async def test_stops_at_max_iterations_when_loop_never_finalizes() -> None:
-    # Req 6.3: a loop that keeps requesting tools without ever producing a final
+    # A loop that keeps requesting tools without ever producing a final
     # answer stops at max_iterations with no final_output.
     model = turn_sequenced_model(
         [
@@ -321,7 +321,7 @@ async def test_normalizes_dict_and_none_tool_call_args_for_tool_run() -> None:
 
 
 async def test_autonomous_agent_emits_spans_into_injected_exporter() -> None:
-    # Req 9.1: an instrumented run emits at least one (leaf gen_ai) span.
+    # An instrumented run emits at least one (leaf gen_ai) span.
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     settings = InstrumentationSettings(tracer_provider=provider)
@@ -340,7 +340,7 @@ async def test_autonomous_agent_emits_spans_into_injected_exporter() -> None:
     assert result.stop_reason == "completed"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented autonomous-agent run must emit at least one span"
-    # Req 9.3: assert only that leaf LLM spans exist; token aggregation is the
+    # Assert only that leaf LLM spans exist; token aggregation is the
     # backend's concern (double-counting trap).
     assert any("gen_ai" in str(span.attributes) for span in spans)
 

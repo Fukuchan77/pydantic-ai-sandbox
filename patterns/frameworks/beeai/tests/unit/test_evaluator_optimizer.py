@@ -1,9 +1,9 @@
-"""Evaluator-optimizer unit tests — BeeAI lane (Spec 006-2a Req 5.1/5.2/5.3/5.4, 9.2).
+"""Evaluator-optimizer unit tests — BeeAI lane (-2a).
 
 These tests exercise ``run_evaluator_optimizer`` fully offline. Two seams are
 used:
 
-* the support ``VerdictSequencedChatModel`` (Task 4.2) replays an evaluator
+* the support ``VerdictSequencedChatModel`` replays an evaluator
   ``verdict`` vocabulary via ``create_structure`` (a cursor: ``revise → … →
   pass``) while answering generator text via ``create``, so both the ``passed``
   and ``max_iterations`` stop paths are reachable without a network (Req
@@ -11,10 +11,10 @@ used:
   cannot show feedback reflection.
 * a small local recording ``ChatModel`` additionally captures each generator
   prompt, so the suite can prove the evaluator's ``revise`` feedback is
-  reflected into the *next* generator input (Req 5.3) — mirroring the recording
+  reflected into the *next* generator input — mirroring the recording
   fake in ``test_prompt_chaining.py``.
 
-Observability for the BeeAI lane is the manual-span fallback (Req 9.1): the span
+Observability for the BeeAI lane is the manual-span fallback: the span
 test wraps the run with :func:`patterns_beeai.observability.traced`, mirroring
 ``test_parallelization.py``.
 """
@@ -107,7 +107,7 @@ class _RecordingChatModel(ChatModel):
 
 
 async def test_loop_stops_on_pass_after_revise_transition() -> None:
-    # Req 5.2/5.4: the loop iterates generate→evaluate, records every iteration,
+    # The loop iterates generate→evaluate, records every iteration,
     # and stops with stop_reason="passed" the moment a verdict is "pass" — even
     # though max_iterations allowed more.
     llm = VerdictSequencedChatModel(
@@ -129,7 +129,7 @@ async def test_loop_stops_on_pass_after_revise_transition() -> None:
 
 
 async def test_loop_stops_at_max_iterations_when_never_passing() -> None:
-    # Req 5.4 / Req 7.3 contract-violation case: every verdict is "revise", so
+    # contract-violation case: every verdict is "revise", so
     # the loop exhausts max_iterations and stops with that reason, carrying the
     # last candidate as the (best-effort) final_output.
     llm = VerdictSequencedChatModel(
@@ -150,7 +150,7 @@ async def test_loop_stops_at_max_iterations_when_never_passing() -> None:
 
 
 async def test_revise_feedback_flows_into_next_generator_input() -> None:
-    # Req 5.3: when the evaluator returns "revise", its feedback (and the prior
+    # When the evaluator returns "revise", its feedback (and the prior
     # candidate) must appear in the next generator prompt, proving the loop
     # actually conditions the next attempt on the critique.
     gen_prompts: list[str] = []
@@ -186,8 +186,8 @@ async def test_rejects_non_positive_iteration_cap() -> None:
 
 
 async def test_evaluator_optimizer_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented loop emits at least one span. The BeeAI lane uses
-    # the manual-span fallback (Req 9.1), so the caller wraps the run in traced.
+    # An instrumented loop emits at least one span. The BeeAI lane uses
+    # the manual-span fallback, so the caller wraps the run in traced.
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     llm = VerdictSequencedChatModel(
@@ -204,6 +204,6 @@ async def test_evaluator_optimizer_emits_spans_into_injected_exporter() -> None:
     assert result.stop_reason == "passed"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented evaluator-optimizer run must emit at least one span"
-    # Req 9.3: assert only that the (manual pattern-level) span exists; token
+    # Assert only that the (manual pattern-level) span exists; token
     # aggregation is the backend's concern (double-counting trap).
     assert any(span.name == "pattern.evaluator_optimizer" for span in spans)

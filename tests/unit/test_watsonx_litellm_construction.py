@@ -1,6 +1,6 @@
-"""Hermetic construction tests for the watsonx LiteLLM transport (Task 4 / C3).
+"""Hermetic construction tests for the watsonx LiteLLM transport (C3).
 
-Task 4 rewrites the ``WATSONX_TRANSPORT=litellm`` branch of
+rewrites the ``WATSONX_TRANSPORT=litellm`` branch of
 :func:`pydantic_ai_sandbox.llm.providers.watsonx._build_litellm` to construct the
 provider-agnostic :class:`~pydantic_ai_sandbox.llm.providers.litellm.LiteLLMModel`,
 replacing the former ``OpenAIChatModel`` / ``LiteLLMProvider`` construction. That
@@ -12,17 +12,17 @@ to the builder's new construction contract:
   watsonx backend, the unwrapped ``SecretStr`` apikey, ``watsonx_url`` routed as
   ``api_base``, and connect/read timeout passthrough.
 * **4.2** — the optional-dependency import guard: a missing ``litellm`` package
-  fails loud as a :class:`ValueError` naming the package + install command
-  (Req 6.1), never a bare ``ImportError`` leaking from deep in the builder.
+  fails loud as a :class:`ValueError` naming the package + install command,
+never a bare ``ImportError`` leaking from deep in the builder.
 * **4.3** — ``WATSONX_PROJECT_ID`` reconciled into ``os.environ`` for LiteLLM's
-  watsonx path (research.md ADR-3: LiteLLM reads the project id from the process
+  watsonx path
   environment directly), sourced from the validated ``settings.watsonx_project_id``.
 
-Hermetic by construction: the builder is I/O-free (Req 1.5), so these tests issue
+Hermetic by construction: the builder is I/O-free, so these tests issue
 zero network egress. The litellm *request* path (message/tool/response mapping,
 error wrapping, timeout shaping on the wire) is covered by the mocked-
 ``acompletion`` ``test_litellm_*`` suite, not here — this file owns construction
-only (Task 5.1 boundary).
+only (boundary).
 """
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ async def _explode_async(*_args: Any, **_kwargs: Any) -> Any:
 def test_litellm_transport_builds_litellm_model(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """``transport="litellm"`` builds a :class:`LiteLLMModel` (Req 7.1).
+    """``transport="litellm"`` builds a :class:`LiteLLMModel`.
 
     The rewrite returns the provider-agnostic ``LiteLLMModel`` (which routes via
     ``litellm.acompletion``) rather than the removed ``OpenAIChatModel`` /
@@ -85,7 +85,7 @@ def test_litellm_transport_builds_litellm_model(
 def test_litellm_model_name_carries_watsonx_route_prefix(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """The route is ``watsonx/<model_id>`` so litellm selects the watsonx backend (Req 7.1).
+    """The route is ``watsonx/<model_id>`` so litellm selects the watsonx backend.
 
     LiteLLM picks the watsonx backend from the ``watsonx/`` prefix; the id itself
     comes from ``Settings`` (``WATSONX_MODEL_ID``), never a literal in ``src/``.
@@ -98,7 +98,7 @@ def test_litellm_model_name_carries_watsonx_route_prefix(
 def test_litellm_api_key_unwrapped_and_routed(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """The ``SecretStr`` apikey is unwrapped at this boundary and handed to the model (Req 7.3).
+    """The ``SecretStr`` apikey is unwrapped at this boundary and handed to the model.
 
     Unwrapping happens *only* in ``_build_litellm`` (``.get_secret_value()``); the
     model receives a plain value. Asserting the stored value equals the test
@@ -113,7 +113,7 @@ def test_litellm_api_key_unwrapped_and_routed(
 def test_litellm_url_routed_as_api_base(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """``watsonx_url`` reaches the model as ``api_base`` (Req 7.1)."""
+    """``watsonx_url`` reaches the model as ``api_base``."""
     model = _build_watsonx(watsonx_settings_factory(WATSONX_TRANSPORT="litellm"))
 
     assert isinstance(model, LiteLLMModel)
@@ -123,7 +123,7 @@ def test_litellm_url_routed_as_api_base(
 def test_litellm_timeouts_passed_through_defaults(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """Default connect/read timeouts (30/120) reach the model (Req 5.2).
+    """Default connect/read timeouts (30/120) reach the model.
 
     The model shapes these into ``httpx.Timeout(read, connect=connect)`` per
     request (pinned by ``test_litellm_timeout_config.py``); the builder's job is to
@@ -139,7 +139,7 @@ def test_litellm_timeouts_passed_through_defaults(
 def test_litellm_timeouts_honour_env_overrides(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """Non-default ``WATSONX_TIMEOUT_*`` values reach the model (Req 5.2)."""
+    """Non-default ``WATSONX_TIMEOUT_*`` values reach the model."""
     model = _build_watsonx(
         watsonx_settings_factory(
             WATSONX_TRANSPORT="litellm",
@@ -157,18 +157,18 @@ def test_litellm_project_id_reconciled_into_environ(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """``WATSONX_PROJECT_ID`` is reconciled into ``os.environ`` by the builder (Req 7.2 / ADR-3).
+    """``WATSONX_PROJECT_ID`` is reconciled into ``os.environ`` by the builder.
 
-    LiteLLM's watsonx provider reads the project id from ``os.environ`` directly
-    (research.md ADR-3), not from an ``acompletion`` kwarg. A deployment loading
-    ``Settings`` from a ``.env`` file would leave it unset in ``os.environ`` even
-    though ``settings.watsonx_project_id`` is populated — so the builder writes it.
+        LiteLLM's watsonx provider reads the project id from ``os.environ`` directly,
+    not from an ``acompletion`` kwarg. A deployment loading
+        ``Settings`` from a ``.env`` file would leave it unset in ``os.environ`` even
+        though ``settings.watsonx_project_id`` is populated — so the builder writes it.
 
-    The settings are captured first (the factory seats the env var so validation
-    passes), then the env var is *deleted* so the assertion proves the **builder**
-    — not the fixture — re-populates it from the validated setting. ``monkeypatch``
-    restores the var on teardown (it owns the key from the factory's ``setenv``),
-    so the process-global write does not leak across tests.
+        The settings are captured first (the factory seats the env var so validation
+        passes), then the env var is *deleted* so the assertion proves the **builder**
+        — not the fixture — re-populates it from the validated setting. ``monkeypatch``
+        restores the var on teardown (it owns the key from the factory's ``setenv``),
+        so the process-global write does not leak across tests.
     """
     settings = watsonx_settings_factory(WATSONX_TRANSPORT="litellm")
     monkeypatch.delenv("WATSONX_PROJECT_ID", raising=False)
@@ -182,7 +182,7 @@ def test_litellm_import_guard_raises_valueerror_naming_package(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A missing ``litellm`` package fails loud as ``ValueError`` naming it (Req 6.1).
+    """A missing ``litellm`` package fails loud as ``ValueError`` naming it.
 
     The litellm transport is an optional extra. Selecting it without the package
     installed must raise a :class:`ValueError` *naming* ``litellm`` (so the
@@ -203,11 +203,11 @@ def test_litellm_import_guard_raises_valueerror_naming_package(
 def test_litellm_secret_apikey_never_leaks_in_repr(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """The unwrapped apikey never appears in the model's ``repr``/``str`` (Req 7.5).
+    """The unwrapped apikey never appears in the model's ``repr``/``str``.
 
     The secret is unwrapped at the builder boundary and stored on the model, but
     it must never surface in a debug representation that could reach logs. The
-    gitleaks lane (Task 7.3) covers log scanning at the suite level; this pins the
+    gitleaks lane covers log scanning at the suite level; this pins the
     object-level guard.
     """
     model = _build_watsonx(watsonx_settings_factory(WATSONX_TRANSPORT="litellm"))
@@ -220,7 +220,7 @@ def test_litellm_construction_is_io_free(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """Building the litellm Model performs no network I/O (Req 1.5).
+    """Building the litellm Model performs no network I/O.
 
     Detonating both ``httpx`` transport send hooks proves construction issues no
     egress: the first network call is the first :meth:`LiteLLMModel.request`.
@@ -238,7 +238,7 @@ def test_litellm_apikey_none_guard_raises_typeerror() -> None:
 
     Mirrors the SDK builder's ``_build_client`` guard
     (``test_build_client_missing_apikey_raises_typeerror``): the credential gate
-    (config Task 2.2) rejects a missing ``WATSONX_APIKEY`` / ``WATSONX_MODEL_ID``
+    (config) rejects a missing ``WATSONX_APIKEY`` / ``WATSONX_MODEL_ID``
     at boot, so production never reaches this branch. We simulate that post-drift
     state with :meth:`Settings.model_construct` (no validators run) and assert
     ``_build_litellm`` fails loud — ``f"watsonx/{None}"`` would otherwise be a

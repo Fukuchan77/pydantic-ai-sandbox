@@ -25,7 +25,7 @@ run = "uv run pytest"
 [tasks.cov]
 # Coverage-gated run; `--cov` (no path) measures the `[tool.coverage.run] source`
 # from pyproject.toml and enforces the `fail_under` ratchet (currently 98). This
-# is the canonical invocation for the coverage gate (spec 003 Task 7.1 / Req 10.4).
+# is the canonical invocation for the coverage gate.
 description = "Coverage-gated test run enforcing the fail_under ratchet."
 run = "uv run pytest --cov --cov-report=term-missing"
 
@@ -46,7 +46,7 @@ description = "Static half of the aggregate gate (lint / format / typecheck) —
 depends = ["lint", "format", "typecheck"]
 
 [tasks.check]
-description = "Aggregate quality gate (Constitution V, Req 7.5)."
+description = "Aggregate quality gate (Constitution V)."
 depends = ["lint", "format", "typecheck", "test"]
 
 [tasks.setup]
@@ -66,12 +66,12 @@ description = "Run the manual pre-commit stage (pytest / pip-audit) — on deman
 run = "uv run pre-commit run --all-files --hook-stage manual"
 
 [tasks."pre-commit:validate"]
-# CI replacement for the old `pre-commit:manual` step. Req 8.4's intent was to
+# CI replacement for the old `pre-commit:manual` step. intent was to
 # catch a drifted / unparseable hook configuration before merge; the manual
 # hooks themselves (pytest, pip-audit) are already covered by `cov:xml` in
 # ci.yml and by security.yml's pip-audit job, so CI now validates the config
 # in ~1s instead of re-running the whole suite plus an audit.
-description = "Validate .pre-commit-config.yaml parses and its hooks are well-formed (Req 8.4, CI-cheap form)."
+description = "Validate .pre-commit-config.yaml parses and its hooks are well-formed (CI-cheap form)."
 run = "uv run pre-commit validate-config .pre-commit-config.yaml"
 
 [tasks."hub:verify"]
@@ -92,45 +92,45 @@ description = "Live-Ollama lane as run by the pre-push hook (skips cleanly when 
 run = "bash scripts/pre-push-ollama.sh"
 
 # ---------------------------------------------------------------------------
-# patterns/ framework lanes (Spec 005 Req 9.1). Each lane is an independent
-# uv project (plan AD-1); these tasks loop over them with `set -e` so the
+# patterns/ framework lanes. Each lane is an independent
+# uv project; these tasks loop over them with `set -e` so the
 # first failing lane stops the run. CI's patterns-ci.yml matrix runs the
 # same uv commands per-lane instead (one lane's breakage must not mask the
-# others — plan §6).
+# others).
 #
-# The shared `patterns/contracts` package (Spec 006-2a Req 1.1) is processed
+# The shared `patterns/contracts` package (-2a) is processed
 # FIRST, before the lane loop: it is the single source of truth the lanes
 # import via `tool.uv.sources`, so its gate must pass before any lane that
-# depends on it (Req 10.2 / 13.1). With `set -e`, a contracts failure stops
+# depends on it. With `set -e`, a contracts failure stops
 # the run before the lanes execute.
 #
-# The RAG application lane (Spec 007-2b Req 1.1) lives at `patterns/rag/` —
+# The RAG application lane (-2b) lives at `patterns/rag/` —
 # depth 1 under patterns/, a sibling of frameworks/, NOT under the
 # `patterns/frameworks/*/` glob the loop walks. It was finalized as an
-# independent lane (ADR-1 / Task 0 spike), so each task carries an explicit
-# `(cd patterns/rag && …)` line after the lane loop (Req 12.1).
+# independent lane (spike), so each task carries an explicit
+# `(cd patterns/rag && …)` line after the lane loop.
 #
-# The SSE delivery lane (Spec 008-2c Req 1.1) lives at `patterns/sse/` — also
+# The SSE delivery lane (-2c) lives at `patterns/sse/` — also
 # depth 1 under patterns/, a sibling of frameworks/ and rag/, NOT under the
 # `patterns/frameworks/*/` glob. It is an independent uv project on Python 3.14
-# (Task 0 spike: 11-pkg runtime closure, no ML wheels), so it likewise carries
+# (spike: 11-pkg runtime closure, no ML wheels), so it likewise carries
 # an explicit `(cd patterns/sse && …)` line after the rag line in each task
-# (Spec 008-2c Req 8.2 / 11.1).
+# (-2c).
 #
-# The Deep Research lane (Spec 009 Req 1.1) lives at `patterns/deep-research/` —
+# The Deep Research lane lives at `patterns/deep-research/` —
 # also depth 1 under patterns/, a sibling of frameworks/ / rag/ / sse/, NOT under
 # the `patterns/frameworks/*/` glob. It is an independent uv project on Python 3.14
 # (every lane except rate-limit shares the 3.14 floor), so it likewise carries
 # an explicit `(cd patterns/deep-research && …)` line after the sse line in each task.
 #
-# The HITL harness lane (Spec 012 Req 1.1) lives at `patterns/hitl/` — also depth 1
+# The HITL harness lane lives at `patterns/hitl/` — also depth 1
 # under patterns/, a sibling of frameworks/ / rag/ / sse/ / deep-research/, NOT under
 # the `patterns/frameworks/*/` glob. It is an independent uv project on Python 3.14
 # (matching the sse/pydantic-ai lanes; pydantic-ai v2 deferred-tools mechanism), so
 # it likewise carries an explicit `(cd patterns/hitl && …)` line after the
 # deep-research line in each task.
 #
-# The rate-limit lane (docs/slowapi-replacement-plan.md §4) lives at
+# The rate-limit lane (docs/slowapi-replacement-plan.md) lives at
 # `patterns/rate-limit/` — also depth 1, NOT under the frameworks glob. It is
 # the only lane on Python 3.15 and carries no fastapi/starlette upper bound on
 # purpose (it verifies the hub's slowapi replacement against them), so it
@@ -138,7 +138,7 @@ run = "bash scripts/pre-push-ollama.sh"
 # hitl line in each task. Its live suite is Redis, not Ollama: see
 # `patterns:test:integration:rate-limit` below.
 #
-# The harness verification lane (Spec 015) lives at `patterns/harness/` —
+# The harness verification lane lives at `patterns/harness/` —
 # also depth 1, independent uv project on Python 3.14 verifying H-1..H-5
 # (Cedar authz, cumulative window guard, MCP tool pinning, hash-chained audit
 # ledger + PostgreSQL role separation, import-linter 4-layer contract). Its
@@ -228,7 +228,7 @@ echo "== test patterns/harness"; (cd patterns/harness && uv run pytest tests/uni
 """
 
 [tasks."patterns:audit"]
-description = "pip-audit for the contracts package and per lane lockfile incl. rag (Spec 005 Req 7.2 / 006-2a Req 13.1)."
+description = "pip-audit for the contracts package and per lane lockfile incl. rag (006-2a)."
 run = """
 set -e
 echo "== audit patterns/contracts"; (cd patterns/contracts && uv run pip-audit)
@@ -243,7 +243,7 @@ for d in patterns/frameworks/*/; do
   # pip-audit matches declared ranges, not reachability. beeai-framework caps
   # json-repair<0.40.0 (==0.1.39 pin); the latest 0.1.85 needs >=0.60.1,<0.61.0
   # (already fixed), so no reachable version enters 0.56.0-0.60.0. Lane-scoped
-  # per the SECURITY-NOTES.md runbook (Spec 013 R8.1/8.2). Re-evaluate only if
+  # per the SECURITY-NOTES.md runbook. Re-evaluate only if
   # the locked json-repair enters 0.56.0-0.60.0. Review by 2027-01-14.
   # Tracking: issue #30.
   if [ "$d" = "patterns/frameworks/beeai/" ]; then
@@ -321,7 +321,7 @@ description = "Gated live-Ollama integration for the deep-research lane only (li
 run = "cd patterns/deep-research && RUN_INTEGRATION_PATTERNS=1 EXPECT_LIVE_TESTS=1 uv run pytest tests/integration"
 
 [tasks."patterns:test:integration:hitl"]
-description = "Gated live-Ollama integration for the hitl lane only (EXPECT_LIVE_TESTS=2: approval-path e2e + denial-path e2e, Task 8.1)."
+description = "Gated live-Ollama integration for the hitl lane only (EXPECT_LIVE_TESTS=2: approval-path e2e + denial-path e2e)."
 run = "cd patterns/hitl && RUN_INTEGRATION_PATTERNS=1 EXPECT_LIVE_TESTS=2 uv run pytest tests/integration"
 
 # Not an Ollama lane, so it is not in the nightly patterns-integration-ollama
@@ -333,7 +333,7 @@ run = "cd patterns/hitl && RUN_INTEGRATION_PATTERNS=1 EXPECT_LIVE_TESTS=2 uv run
 description = "Live-Redis suite for the rate-limit lane (EXPECT_LIVE_TESTS=3; RATE_LIMIT_REDIS_URL defaults to localhost)."
 run = "cd patterns/rate-limit && RATE_LIMIT_REDIS_URL=${RATE_LIMIT_REDIS_URL:-redis://localhost:6379/0} EXPECT_LIVE_TESTS=3 uv run pytest tests/integration"
 
-# Live PostgreSQL role-privilege and hash-chain verification for Spec 015 (R4.2).
+# Live PostgreSQL role-privilege and hash-chain verification for the harness lane.
 # Runs per PR in patterns-ci.yml against a postgres:17-alpine service container.
 # EXPECT_LIVE_TESTS=7 guarantees no silent false-green if PostgreSQL is down.
 [tasks."patterns:test:integration:harness"]

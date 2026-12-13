@@ -1,4 +1,4 @@
-"""Wire the shared anti-false-green guard into the live PostgreSQL suite (NFR-2).
+"""Wire the shared anti-false-green guard into the live PostgreSQL suite.
 
 The hook implementations live in ``patterns_contracts.pytest_live_guard``;
 re-exporting them here ensures ``EXPECT_LIVE_TESTS=7`` fails red if any live

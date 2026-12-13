@@ -1,14 +1,14 @@
-"""HITL support agent construction (Req 3.1-3.5, 4.1, 5.4, 12.1).
+"""HITL support agent construction.
 
 Builds a pydantic-ai ``Agent`` whose terminal output is either a structured
 ``SupportOutput`` or, when a ``requires_approval`` tool is pending, the
-framework's ``DeferredToolRequests`` sentinel (Req 3.1). Guidance is
+framework's ``DeferredToolRequests`` sentinel. Guidance is
 expressed via ``instructions`` rather than ``system_prompt`` so prompt text
 does not leak into carried-over ``message_history`` across a stop/resume
-boundary (Req 3.4). ``instrument=True`` is deliberately never passed to
+boundary. ``instrument=True`` is deliberately never passed to
 ``Agent(...)`` -- unsupported in pydantic-ai v2 (raises ``TypeError``);
 instrumentation is enabled solely through ``logfire.instrument_pydantic_ai()``
-(Req 3.2, wired in ``observability.py``).
+(wired in ``observability.py``).
 
 Tools and the output validator are defined at module level (or returned from
 a small factory) rather than as decorator-registered closures inside
@@ -159,7 +159,7 @@ def _make_apply_discount(
 def _make_approval_policy_validator(
     risk_threshold_usd: float,
 ) -> Callable[[SupportOutput | DeferredToolRequests], SupportOutput | DeferredToolRequests]:
-    """Build the Req 3.5 output validator, closed over ``risk_threshold_usd``.
+    """Build the output validator, closed over ``risk_threshold_usd``.
 
     The framework strips ``DeferredToolRequests`` from validated outputs
     before invoking any ``@output_validator`` (it is a control-flow sentinel,
@@ -196,13 +196,13 @@ def build_agent(model: Model | str) -> Agent[HitlDeps, SupportOutput | DeferredT
     Args:
         model: A pydantic-ai ``Model`` instance (e.g. ``TestModel``,
             ``FunctionModel``) or a live model identifier string. The lane
-            never hardcodes a model string in source (Req 12.1) -- callers
+            never hardcodes a model string in source -- callers
             resolve it from the environment or inject a test double.
 
     Returns:
         An ``Agent`` whose ``output_type`` is ``[SupportOutput,
-        DeferredToolRequests]`` (Req 3.1) and which declares one
-        statically ``requires_approval`` tool (Req 3.3).
+        DeferredToolRequests]`` and which declares one
+        statically ``requires_approval`` tool.
     """
     settings = HitlSettings()
     agent: Agent[HitlDeps, SupportOutput | DeferredToolRequests] = Agent(

@@ -1,9 +1,9 @@
-"""Structural contract guard for the watsonx CI integration workflow (Task 9).
+"""Structural contract guard for the watsonx CI integration workflow.
 
 ``.github/workflows/integration-watsonx.yml`` is never exercised by pytest at
 runtime, so this hermetic static guard pins its load-bearing contract the same
 way ``test_no_hardcoded_model_ids.py`` guards source files: parse the YAML and
-assert the cost-control + fail-not-skip invariants that Req 11.1-11.3 / SC-007
+assert the cost-control + fail-not-skip invariants that the requirement
 depend on. A future edit that silently re-adds a push / pull_request / cron
 trigger (blowing the live-API budget) or drops the missing-secret guard (letting
 the lane go green-by-skip) fails here.
@@ -11,7 +11,7 @@ the lane go green-by-skip) fails here.
 Covered acceptance criteria:
 
 * 11.1 - all four ``WATSONX_*`` credentials are wired from CI ``secrets``.
-* 11.2 / SC-007 - the workflow is triggered *exclusively* by
+* 11.2 the requirement - the workflow is triggered *exclusively* by
   ``workflow_dispatch`` and declares concurrency controls.
 * 11.3 - a step explicitly fails (non-zero exit) when a required secret is
   absent, rather than skipping.
@@ -28,7 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "integration-watsonx.yml"
 
 # The four credentials the live watsonx lane cannot run without. Mirrors the
-# Task 2.2 credential gate's required set; CI must wire each from secrets.
+# credential gate's required set; CI must wire each from secrets.
 REQUIRED_SECRETS: tuple[str, ...] = (
     "WATSONX_APIKEY",
     "WATSONX_PROJECT_ID",
@@ -44,7 +44,7 @@ def _load_workflow() -> dict[str, Any]:
     ``dict[Unknown, Unknown]`` which pyright strict rejects, so the verified
     mapping is ``cast`` to ``dict[str, Any]`` (project convention).
     """
-    assert WORKFLOW.exists(), f"workflow file missing: {WORKFLOW.relative_to(REPO_ROOT)} (Task 9.1)"
+    assert WORKFLOW.exists(), f"workflow file missing: {WORKFLOW.relative_to(REPO_ROOT)}"
     data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     assert isinstance(data, dict), "workflow YAML did not parse to a top-level mapping"
     # ``dict[Any, Any]`` (not ``dict[str, Any]``): YAML 1.1 may resolve the
@@ -82,7 +82,7 @@ def test_triggered_exclusively_by_workflow_dispatch() -> None:
     on_keys = set(cast("dict[str, Any]", on))
     assert on_keys == {"workflow_dispatch"}, (
         "the watsonx integration lane MUST be triggered exclusively by "
-        f"workflow_dispatch (Req 11.2 / SC-007 cost control); found triggers {on_keys!r}. "
+        f"workflow_dispatch; found triggers {on_keys!r}. "
         "push / pull_request / schedule would run the live-API lane automatically and "
         "blow the integration-test budget."
     )
@@ -92,7 +92,7 @@ def test_declares_concurrency_controls() -> None:
     data = _load_workflow()
     concurrency = data.get("concurrency")
     assert isinstance(concurrency, dict), (
-        "Req 11.2 requires concurrency controls; the `concurrency:` block is missing or malformed."
+        "requires concurrency controls; the `concurrency:` block is missing or malformed."
     )
     concurrency = cast("dict[str, Any]", concurrency)
     assert concurrency.get("group"), "concurrency.group must be set"
@@ -110,13 +110,13 @@ def test_all_four_credentials_wired_from_secrets() -> None:
     raw = WORKFLOW.read_text(encoding="utf-8")
     for secret in REQUIRED_SECRETS:
         assert f"secrets.{secret}" in raw, (
-            f"{secret} must be wired from CI secrets (Req 11.1); no `secrets.{secret}` "
+            f"{secret} must be wired from CI secrets; no `secrets.{secret}` "
             "reference found in the workflow."
         )
 
 
 def test_fails_explicitly_when_a_required_secret_is_missing() -> None:
-    """Req 11.3: a step must exit non-zero on missing secrets - never skip."""
+    """A step must exit non-zero on missing secrets - never skip."""
     data = _load_workflow()
     guard_steps = [
         step
@@ -127,7 +127,7 @@ def test_fails_explicitly_when_a_required_secret_is_missing() -> None:
     ]
     assert guard_steps, (
         "no fail-on-missing-secret guard found: expected a `run:` step that names all "
-        f"four required secrets {REQUIRED_SECRETS!r} and exits non-zero (Req 11.3 - fail, "
+        f"four required secrets {REQUIRED_SECRETS!r} and exits non-zero (fail, "
         "not skip). GitHub injects absent secrets as empty strings, so without this guard "
         "the lane would pass by silently running with blank credentials."
     )
@@ -136,12 +136,12 @@ def test_fails_explicitly_when_a_required_secret_is_missing() -> None:
 def test_integration_gate_is_enabled_so_tests_run_not_skip() -> None:
     """``RUN_INTEGRATION_WATSONX=1`` must be set so the gated e2e test runs.
 
-    Req 11.3's fail-not-skip posture is only meaningful if the integration
-    test actually executes; an unset gate would skip it (Req 10.1) and the lane
+    fail-not-skip posture is only meaningful if the integration
+    test actually executes; an unset gate would skip it and the lane
     would pass without ever touching watsonx.
     """
     raw = WORKFLOW.read_text(encoding="utf-8")
     assert "RUN_INTEGRATION_WATSONX" in raw, (
         "RUN_INTEGRATION_WATSONX must be set in the workflow so the opt-in e2e lane "
-        "runs rather than skips (Req 10.1 / 11.3)."
+        "runs rather than skips."
     )

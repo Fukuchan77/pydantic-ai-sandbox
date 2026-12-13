@@ -1,15 +1,15 @@
-"""Reference-verification eval for the evaluator-optimizer pattern (Spec 011 Req 2.1/4.2).
+"""Reference-verification eval for the evaluator-optimizer pattern.
 
 Proves the pydantic-ai lane imports the *same* shared ``GradeReport`` / ``Judge``
 contract from ``patterns_contracts`` and grades its own runtime result --
 ``OptimizationResult`` -- with a deterministic fake judge, network I/O zero
-(Req 4.1, enforced lane-wide by ``conftest`` flipping ``ALLOW_MODEL_REQUESTS``
+(enforced lane-wide by ``conftest`` flipping ``ALLOW_MODEL_REQUESTS``
 off). This is the offline/CI grader layer that *coexists* with the runtime
-convergence gate (``stop_reason``), per ADR-4: it does not replace it.
+convergence gate (``stop_reason``): it does not replace it.
 
-RED until Task 4.2 adds the fake ``Judge[OptimizationResult]`` to
+RED until adds the fake ``Judge[OptimizationResult]`` to
 ``tests/support/model_fakes.py`` (import-error red, the same intermediate shape
-established by deep-research Task 3.1).
+established by deep-research).
 """
 
 from __future__ import annotations
@@ -42,8 +42,8 @@ def _result() -> OptimizationResult:
 
 
 async def test_fake_judge_grades_optimization_result_into_gradereport() -> None:
-    # R2.1/4.2: the lane grades its own OptimizationResult into the shared
-    # GradeReport, with outcome and behavior axes physically separated (Req 1.2).
+    # The lane grades its own OptimizationResult into the shared
+    # GradeReport, with outcome and behavior axes physically separated.
     result = _result()
 
     graded = await FakeOptimizationResultJudge().grade(result)
@@ -51,8 +51,8 @@ async def test_fake_judge_grades_optimization_result_into_gradereport() -> None:
     assert isinstance(graded, GradeReport)
     assert [axis.criterion for axis in graded.outcome_scores]  # outcome axis populated
     assert [axis.criterion for axis in graded.behavior_scores]  # behavior axis populated
-    assert isinstance(graded.aggregate, float)  # partial-credit aggregate (Req 1.3)
-    assert graded.judge_id is not None  # provenance stamped (R3.3)
+    assert isinstance(graded.aggregate, float)  # partial-credit aggregate
+    assert graded.judge_id is not None  # provenance stamped
 
 
 def _capped_result() -> OptimizationResult:

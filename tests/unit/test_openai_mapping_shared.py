@@ -1,13 +1,13 @@
-"""Hermetic, transport-agnostic tests for ``llm._openai_mapping`` (Task 1.5).
+"""Hermetic, transport-agnostic tests for ``llm._openai_mapping``.
 
-These exercise the shared OpenAI-shaped mapping module (C1 / Req 11) **directly**
+These exercise the shared OpenAI-shaped mapping module (C1) **directly**
 — not through any transport — so the contract both ``WatsonxSDKModel`` and the
-forthcoming ``LiteLLMModel`` depend on is pinned in one place and cannot drift
-(ADR-1). Identity fields (``model_name`` / ``provider_name``) are stamped with
+forthcoming ``LiteLLMModel`` depend on is pinned in one place and cannot drift.
+Identity fields (``model_name`` / ``provider_name``) are stamped with
 arbitrary, non-watsonx values to prove :func:`build_response` was genuinely
-generalised (Req 11) rather than re-hardcoding ``"watsonx"``.
+generalised rather than re-hardcoding ``"watsonx"``.
 
-Covered behaviour (Task 1.5 contract):
+Covered behaviour (contract):
 
 * message / tool / usage maps and the full request-history role mapping;
 * ``_FINISH_REASON_MAP`` coverage incl. the unmapped/absent → ``None`` default;
@@ -15,8 +15,7 @@ Covered behaviour (Task 1.5 contract):
 * a choiceless response raises ``UnexpectedModelBehavior``;
 * an absent ``usage`` block yields a zeroed ``RequestUsage``;
 * tool-call ``arguments`` are surfaced as the **raw JSON string** the backend
-  sent — a double-encoded Granite arg string is preserved, never re-encoded
-  (Req 2.4).
+  sent — a double-encoded Granite arg string is preserved, never re-encoded.
 """
 
 from __future__ import annotations
@@ -61,7 +60,7 @@ if TYPE_CHECKING:
     from pydantic_ai.messages import FinishReason, ModelMessage
 
 # Arbitrary, deliberately non-watsonx identities: build_response must stamp
-# whatever the caller passes (Req 11 generalisation), so using a different
+# whatever the caller passes (generalisation), so using a different
 # provider here proves the value is not re-hardcoded to "watsonx".
 _MODEL_NAME = "litellm-route/some-model"
 _PROVIDER_NAME = "some-provider"
@@ -86,7 +85,7 @@ def test_map_user_prompt_multimodal_raises_naming_type() -> None:
     part = UserPromptPart(content=[ImageUrl(url="https://example.com/a.png")])
     with pytest.raises(NotImplementedError, match="ImageUrl") as excinfo:
         _map_user_prompt(part)
-    # Shared across both transports (Req 11): the fail-loud message must not name
+    # Shared across both transports: the fail-loud message must not name
     # a single transport (e.g. "watsonx SDK"), or it misdirects LiteLLM-route
     # operators about the error's origin.
     message = str(excinfo.value)
@@ -142,8 +141,8 @@ def test_map_request_part_legacy_retry_with_tool_to_tool() -> None:
 
 def test_map_request_part_tool_availability_delta_raises_naming_type() -> None:
     # The agent pipeline projects this cache-bookkeeping part away before message
-    # mapping; one reaching the shared mapper must fail loud (Req 2.7), not be
-    # silently dropped, and the message stays transport-neutral (Req 11).
+    # mapping; one reaching the shared mapper must fail loud, not be
+    # silently dropped, and the message stays transport-neutral.
     part = ToolAvailabilityDeltaPart(tools_added=["search_kb"])
     with pytest.raises(NotImplementedError, match="ToolAvailabilityDeltaPart") as excinfo:
         _map_request_part(part)
@@ -156,7 +155,7 @@ def test_map_request_part_speech_raises_naming_type() -> None:
     # Neither transport runs a realtime session, so pydantic_ai's own
     # ``prepare_messages`` should have converted any user-speaker ``SpeechPart``
     # to a ``UserPromptPart`` before history reaches this mapper; one arriving
-    # here must fail loud (Req 2.7), not be silently dropped.
+    # here must fail loud, not be silently dropped.
     part = SpeechPart(speaker="user", transcript="hello")
     with pytest.raises(NotImplementedError, match="SpeechPart") as excinfo:
         _map_request_part(part)
@@ -394,7 +393,7 @@ def test_build_response_empty_choices_raises() -> None:
             model_name=_MODEL_NAME,
             provider_name=_PROVIDER_NAME,
         )
-    # Shared across both transports (Req 11): "achat" is the SDK transport's call
+    # Shared across both transports: "achat" is the SDK transport's call
     # name; the LiteLLM route calls ``acompletion``, so the message stays neutral.
     assert "achat" not in str(excinfo.value)
 

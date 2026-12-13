@@ -1,4 +1,4 @@
-"""Happy-path tests for ``POST /chat`` (Task 9.1 / Req 3.1, 3.2, 3.5).
+"""Happy-path tests for ``POST /chat``.
 
 Locks two facts about the route once T9.3 lands:
 
@@ -7,10 +7,10 @@ Locks two facts about the route once T9.3 lands:
    JSON body that round-trips cleanly through :class:`ChatResponse`.
    :class:`TestModel` produces a synthetic structured output by sampling the
    declared ``output_type`` schema, which makes the route exercisable without
-   any real provider — the network-free testing recipe Req 10.2 mandates.
+   any real provider — the network-free testing recipe mandates.
 
 2. The response carries the structured ``sources`` list alongside the free-form
-   ``answer`` (Req 3.2 "at least one structured field beyond a free-text
+   ``answer`` ("at least one structured field beyond a free-text
    answer"). The validator round-trip is the canonical proof of the wire
    shape; asserting on raw ``response.json()`` keys would miss a future
    refactor that renamed a field but kept the JSON shape compatible.
@@ -81,5 +81,5 @@ def test_chat_response_is_pure_chat_response_no_extra_fields(
     assert response.status_code == 200
     body = response.json()
     assert set(body.keys()) == {"answer", "sources"}, (
-        f"expected exactly answer+sources keys (Req 3.2), got {sorted(body.keys())}"
+        f"expected exactly answer+sources keys, got {sorted(body.keys())}"
     )

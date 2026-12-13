@@ -10,7 +10,7 @@
 Python コードブロックがその**正本**であり、
 [`patterns/contracts/tests/unit/test_contract_drift.py`](../contracts/tests/unit/test_contract_drift.py)
 が両者（クラス集合・フィールド集合・`Literal` 語彙）の一致を1点で検証する
-（Req 2.1–2.3 / NFR-5）。エントリ signature はドキュメント目的で、ドリフト
+。エントリ signature はドキュメント目的で、ドリフト
 parser はスキップする。
 
 ```python
@@ -18,12 +18,12 @@ class Iteration(BaseModel):
     index: int                # 0始まりの反復番号
     candidate: str            # 当該反復の生成候補
     verdict: Literal["pass", "revise"]   # 評価器の判定
-    feedback: str             # revise 時に次反復へ渡すフィードバック（Req 5.3）
+    feedback: str             # revise 時に次反復へ渡すフィードバック
 
 class OptimizationResult(BaseModel):
     iterations: list[Iteration]  # 生成→評価の記録
     final_output: str            # 最終的に採用（または最後）の候補
-    stop_reason: Literal["passed", "max_iterations"]  # 打切理由（Req 5.4）
+    stop_reason: Literal["passed", "max_iterations"]  # 打切理由
 
 async def run_evaluator_optimizer(
     task: str, *, model/llm, max_iterations: int = 3
@@ -31,7 +31,7 @@ async def run_evaluator_optimizer(
 ```
 
 不変条件: ループは `verdict == "pass"` か `max_iterations` 到達で停止し、
-`stop_reason` は `passed` / `max_iterations` 以外を取らない（Req 5.2, 5.4）。
+`stop_reason` は `passed` / `max_iterations` 以外を取らない。
 
 ## 3実装
 
@@ -54,15 +54,15 @@ async def run_evaluator_optimizer(
   `astructured_predict` の直接検証済みモデル。
 - `verdict` は `Literal["pass","revise"]`、`stop_reason` は
   `Literal["passed","max_iterations"]` — 早期 return で二値以外を到達不能化
-  （Req 5.4）。
+。
 
 ### テスト
 
-- ネットワークゼロ（Req 7.3）。**フェイク台本化手段（レーン差分）**:
+- ネットワークゼロ。**フェイク台本化手段（レーン差分）**:
   pydantic-ai=`verdict_sequenced_model`、beeai=`VerdictSequencedChatModel`、
   llamaindex=`VerdictSequencedLLM` の verdict 列台本フェイクで pass 到達 /
   max_iterations 打切を決定論検証。
-- feedback の次反復反映（Req 5.3）は cursor フェイクの出力に現れないため、各
+- feedback の次反復反映は cursor フェイクの出力に現れないため、各
   レーンが**テスト境界ローカル**の記録フェイク（`_recording_model` /
   `_RecordingChatModel` / `_RecordingLLM`）で「2回目 generator プロンプトが
   1回目 evaluator feedback + 前 candidate を含む」をアサートする。
@@ -70,7 +70,7 @@ async def run_evaluator_optimizer(
   （`verdict` / `stop_reason`）とは**別レイヤ**で、`OptimizationResult` を
   outcome+behavior の多軸 `GradeReport` で採点するオフライン eval を
   [pydantic-ai](../frameworks/pydantic-ai/) の `tests/` が決定論フェイク `Judge` で
-  ネットワークゼロ検証する（Spec 011）。共有グレーダ契約の正本・rating rubric・独立
+  ネットワークゼロ検証する。共有グレーダ契約の正本・rating rubric・独立
   judge 規律は横断 README [EVAL-GRADERS.md](../EVAL-GRADERS.md) が所有し、本パターンは
   **参照のみ**（`GradeReport` 系をここに再宣言しない＝one-README 不変条件）。
 
@@ -81,7 +81,7 @@ async def run_evaluator_optimizer(
   OpenInference process-global instrumentor（Workflow 不在でも
   `acomplete`/`astructured_predict` の leaf LLM span が dispatcher 経由で出る）。
 - span≥1 を `InMemorySpanExporter` で検証。トークンは末端 LLM span のみ集計
-  （research.md R-5）。
+。
 
 ### セキュリティ
 

@@ -25,7 +25,7 @@ class HarnessError(Exception):
 
 
 class PiiLeakError(HarnessError):
-    """Raised fail-closed when a raw PII pattern remains after masking (R4.3)."""
+    """Raised fail-closed when a raw PII pattern remains after masking."""
 
 
 class CheckpointError(HarnessError):
@@ -37,7 +37,7 @@ class CheckpointRegressionError(CheckpointError):
 
 
 class Clock(Protocol):
-    """Injectable clock returning timezone-aware UTC timestamps (R2.2)."""
+    """Injectable clock returning timezone-aware UTC timestamps."""
 
     def __call__(self) -> datetime:
         """Return the current timezone-aware timestamp."""
@@ -53,7 +53,7 @@ class PolicyEvaluator(Protocol):
 
 
 class ApprovalPolicy(Protocol):
-    """Independent human-approval gate (R1.4)."""
+    """Independent human-approval gate."""
 
     def evaluate(
         self,
@@ -78,7 +78,7 @@ class AuditLedgerStore(Protocol):
 
 
 class CheckpointStore(Protocol):
-    """External monotonic checkpoint anchor independent of DB delete privileges (R4.1)."""
+    """External monotonic checkpoint anchor independent of DB delete privileges."""
 
     def load(self) -> LedgerCheckpoint | None:
         """Load the latest persisted checkpoint, or None when uninitialized."""

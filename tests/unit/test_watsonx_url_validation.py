@@ -1,18 +1,18 @@
-"""URL-format validation unit tests for the watsonx provider (Task 7.4 / Req 9.6).
+"""URL-format validation unit tests for the watsonx provider.
 
-Req 9.6 mandates a dedicated unit-test suite for ``WATSONX_URL`` *structural*
+mandates a dedicated unit-test suite for ``WATSONX_URL`` *structural*
 validation, covering three obligations: **valid** formats pass, **invalid**
 formats fail fast with a detailed message, and **no network call** occurs during
-validation (structure-only; reachability is deferred to runtime — Req 4.1/4.2/4.3).
-This file is that suite — the authoritative home the coverage matrix maps Req 9.6
+validation (structure-only; reachability is deferred to runtime).
+This file is that suite — the authoritative home the coverage matrix maps
 to.
 
 Relationship to the sibling ``test_config.py`` block (no duplication of intent):
 
 * ``test_config.py`` exercises the validator as one facet of the broader
-  ``Settings`` env-var contract (Task 3.2), with a small smoke set of good/bad
+  ``Settings`` env-var contract, with a small smoke set of good/bad
   URLs alongside the credential gate and transport normalization.
-* This file owns Req 9.6 end to end: it isolates the field validator from the
+* This file owns end to end: it isolates the field validator from the
   credential gate (constructs with ``LLM_PROVIDER=ollama`` so an invalid
   ``WATSONX_URL`` can *only* surface from the URL validator, never the gate),
   asserts the *detailed* wording the operator sees, and proves the structural
@@ -76,7 +76,7 @@ def test_valid_url_is_accepted_and_round_trips_unchanged(
     settings_factory: SettingsFactory,
     good_url: str,
 ) -> None:
-    """A structurally-valid ``WATSONX_URL`` passes and is stored verbatim (Req 4.1).
+    """A structurally-valid ``WATSONX_URL`` passes and is stored verbatim.
 
     The validator returns the original string untouched (no normalization), so a
     host's original casing/path/port survive to the SDK/litellm call sites that
@@ -97,7 +97,7 @@ def test_unset_url_is_allowed_and_skips_validation(
     ``watsonx_url`` is optional; the field validator short-circuits on ``None`` so
     an ollama-only (or any non-watsonx) deployment need not supply it. Requiring
     it when watsonx is actually selected is the credential gate's responsibility
-    (Req 3.x), exercised in Task 7.8 — not this structural validator.
+    (.x), exercised in — not this structural validator.
     """
     settings = settings_factory(**_ollama_ctx(WATSONX_URL=None))
 
@@ -127,7 +127,7 @@ def test_invalid_url_fails_fast_with_detailed_message(
     bad_url: str,
     reason: str,
 ) -> None:
-    """An ill-formed ``WATSONX_URL`` is rejected at construction (Req 4.2).
+    """An ill-formed ``WATSONX_URL`` is rejected at construction.
 
     Either a non-``http(s)`` scheme *or* a missing host trips the validator. The
     failure happens during :class:`Settings` construction — fail-fast, before any
@@ -163,7 +163,7 @@ def test_validation_opens_no_network_socket(
     settings_factory: SettingsFactory,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """URL validation is purely structural — it never opens a socket (Req 4.1/4.3).
+    """URL validation is purely structural — it never opens a socket.
 
     Detonate the stdlib ``socket.socket`` constructor, then build a
     fully-credentialled watsonx :class:`Settings`. Construction — including URL
@@ -193,7 +193,7 @@ def test_validation_opens_no_network_socket(
 def test_unresolvable_host_passes_validation_proving_no_reachability_check(
     settings_factory: SettingsFactory,
 ) -> None:
-    """A well-formed but unreachable host is accepted — reachability is deferred (Req 4.3).
+    """A well-formed but unreachable host is accepted — reachability is deferred.
 
     A ``.invalid`` TLD (RFC 6761: guaranteed never to resolve) is structurally a
     valid ``https://host`` URL. That it passes validation is positive proof the

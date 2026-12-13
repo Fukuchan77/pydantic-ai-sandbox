@@ -1,6 +1,6 @@
 # patterns/harness — Agentic AI ハーネス設計検証レーン
 
-Spec `015-harness-design-verification` に基づき、Agentic AI ハーネス設計書の 5 項目（H-1〜H-5）を独立 `uv` プロジェクト（Python 3.14、パッケージ名 `patterns_harness`）として検証するレーン。ルート `pyproject.toml` や他レーン（`patterns/hitl/` 等）へ依存・コード共有を持ち込まない（Constitution Principle IV / NFR-3）。
+Agentic AI ハーネス設計書の 5 項目（H-1〜H-5）を独立 `uv` プロジェクト（Python 3.14、パッケージ名 `patterns_harness`）として検証するレーン。ルート `pyproject.toml` や他レーン（`patterns/hitl/` 等）へ依存・コード共有を持ち込まない（Constitution Principle IV）。
 
 ## 検証対象（H-1〜H-5）
 
@@ -42,7 +42,7 @@ mise run patterns:check
 (cd patterns/harness && uv run pip-audit)
 ```
 
-### 実 PostgreSQL 統合テスト（R4.2）
+### 実 PostgreSQL 統合テスト
 
 `tests/integration/test_postgres_ledger.py` は `HARNESS_PG_URL` 未設定時は skip する。実 PostgreSQL（例: `postgres:17-alpine`）へ接続して 7 件すべてのライブテストを実行する場合は以下を使用する（`EXPECT_LIVE_TESTS=7` により空振り緑を防止）:
 

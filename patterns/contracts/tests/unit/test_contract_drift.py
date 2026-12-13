@@ -1,4 +1,4 @@
-"""Single-point contract drift guard (Spec 006-2a Req 2.1, 2.2, 2.3 / NFR-5).
+"""Single-point contract drift guard (-2a).
 
 Each ``patterns/<pattern>/README.md`` carries a normative ``python`` fenced
 block under the ``## パターン契約`` heading. This test parses every such block
@@ -12,13 +12,13 @@ with the package's runtime introspection:
   inline field literals such as ``variant`` / ``verdict`` / ``stop_reason`` and
   named module-level aliases such as ``Route``).
 
-This single point replaces the Spec 005 cross-lane AST comparison: the lanes no
+This single point replaces the earlier cross-lane AST comparison: the lanes no
 longer duplicate ``contracts.py``; the package is the sole implementation and
 each README block is its normative copy.
 
 Deliberately **out of scope** for the parser (documentation-only in the READMEs;
 their cross-lane agreement is the type system's responsibility under pyright
-strict, per ADR-7 / plan §"contract drift guard"):
+strict):
 
 * the ``Tool`` ``Protocol`` (carries no ``model_fields``),
 * the ``ApprovalHook`` ``Callable`` alias,
@@ -235,7 +235,7 @@ _README, _OWNERS = _readme_shape()
 _PACKAGE = _package_shape()
 
 
-# --- the three contract sets (Req 2.3) ----------------------------------------
+# --- the three contract sets ----------------------------------------
 
 
 def test_documented_class_set_matches_package() -> None:

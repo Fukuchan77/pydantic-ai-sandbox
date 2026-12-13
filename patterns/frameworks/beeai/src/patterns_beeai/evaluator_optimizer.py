@@ -1,4 +1,4 @@
-"""Evaluator-optimizer pattern — BeeAI Framework implementation (Spec 006-2a Req 5).
+"""Evaluator-optimizer pattern — BeeAI Framework implementation (-2a).
 
 Generator→evaluator loop (Anthropic "Building Effective Agents"): a generator
 produces a candidate, an evaluator judges it as ``pass`` or ``revise``, and the
@@ -10,19 +10,19 @@ input — until the evaluator passes or ``max_iterations`` is reached.
   lane-internal :class:`_Evaluation` schema; its result dict is re-validated
   with ``_Evaluation.model_validate`` in *our* code so an out-of-vocabulary
   verdict raises ``ValidationError`` regardless of how a backend implements
-  structure generation (mirrors the routing lane's Req 2.3 guarantee).
+  structure generation (mirrors the routing lane's guarantee).
 
 Dispatch is by *method* — generator via ``create``, evaluator via
 ``create_structure`` — which is exactly the seam the offline
-``VerdictSequencedChatModel`` fake (Task 4.2) keys off to replay a
-``revise → … → pass`` transition deterministically (Req 5.3/5.4).
+``VerdictSequencedChatModel`` fake keys off to replay a
+``revise → … → pass`` transition deterministically.
 
 ``iterations`` records every generate/evaluate round; ``final_output`` carries
 the accepted candidate on ``passed`` or the last candidate on
 ``max_iterations``; ``stop_reason`` is fixed to the
-:class:`~patterns_contracts.OptimizationResult` vocabulary (Req 5.4).
+:class:`~patterns_contracts.OptimizationResult` vocabulary.
 
-Observability is the BeeAI manual-span fallback (plan §9, Req 9.1): callers wrap
+Observability is the BeeAI manual-span fallback: callers wrap
 the run with :func:`patterns_beeai.observability.traced`. This module embeds no
 instrumentation hook, matching the routing / orchestrator-workers / prompt-
 chaining / parallelization lanes.
@@ -68,7 +68,7 @@ class _Evaluation(BaseModel):
 
 
 def _generator_prompt(task: str, previous_candidate: str, feedback: str) -> str:
-    """Build the generator input, folding in prior feedback on a revise (Req 5.3).
+    """Build the generator input, folding in prior feedback on a revise.
 
     Args:
         task: The original user task seeding every iteration.
@@ -115,7 +115,7 @@ async def run_evaluator_optimizer(
         An :class:`~patterns_contracts.OptimizationResult` whose ``iterations``
         record every round, whose ``final_output`` is the accepted candidate
         (``passed``) or the last candidate (``max_iterations``), and whose
-        ``stop_reason`` is fixed to that two-value vocabulary (Req 5.4).
+        ``stop_reason`` is fixed to that two-value vocabulary.
 
     Raises:
         ValueError: If ``max_iterations`` is not positive — a zero/negative cap
@@ -143,7 +143,7 @@ async def run_evaluator_optimizer(
                 UserMessage(_evaluator_prompt(task, candidate)),
             ],
         )
-        # Explicit contract validation in lane code (mirrors routing Req 2.3):
+        # Explicit contract validation in lane code (mirrors routing):
         # an out-of-vocabulary verdict raises here rather than silently passing.
         evaluation = _Evaluation.model_validate(evaluated.object)
         iterations.append(

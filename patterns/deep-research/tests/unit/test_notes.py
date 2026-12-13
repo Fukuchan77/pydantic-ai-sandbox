@@ -100,7 +100,7 @@ def test_compact_digest_is_a_bounded_drop_in_for_results_digest() -> None:
 def test_research_note_is_the_promoted_contract_single_entity() -> None:
     # notes.ResearchNote must BE the promoted patterns_contracts.ResearchNote,
     # not a local redefinition — identical object identity proves a single
-    # entity. RED until notes.py migrates its import (Task 2.2).
+    # entity. RED until notes.py migrates its import.
     assert id(ResearchNote) == id(ContractResearchNote)
 
 
@@ -133,8 +133,8 @@ def test_distill_notes_returns_empty_for_empty_input() -> None:
 def test_empty_snippet_distils_to_empty_key_point_but_keeps_anchor() -> None:
     # An empty snippet yields an empty key point by design: the note is still
     # retained with its (source, locator, score) anchor for dedup/ranking. The
-    # low-signal key point is handled downstream at grading time (spec 011 Req 2.3
-    # maps it to Unknown), not silently dropped here.
+    # low-signal key point is handled downstream at grading time (it maps
+    # to Unknown), not silently dropped here.
     note = distill_notes([_result("A", "1", "   ", 0.9)])[0]
     assert note.key_point == ""
     assert (note.source, note.locator, note.score) == ("A", "1", 0.9)

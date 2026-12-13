@@ -1,9 +1,9 @@
-"""Environment-driven configuration for the HITL support agent (Task 4.2).
+"""Environment-driven configuration for the HITL support agent.
 
 Follows the same fail-fast ``pydantic_settings.BaseSettings`` pattern as the
 root app's ``pydantic_ai_sandbox.config.Settings``: env vars are validated
 once at construction time rather than threaded through call sites as bare
-strings (Req 12.1 -- no model id is ever hardcoded in source).
+strings (no model id is ever hardcoded in source).
 """
 
 from __future__ import annotations
@@ -17,12 +17,11 @@ class HitlSettings(BaseSettings):
 
     Attributes:
         risk_threshold_usd: Amount above which ``apply_discount`` requires
-            human approval (Req 5.4) and above which the output validator
-            rejects an unapproved action plan (Req 3.5).
+            human approval and above which the output validator
+            rejects an unapproved action plan.
         model_name: Live model identifier for the gated Ollama integration
-            lane (Task 8) only; unit tests never read this (Req 12.1).
-        max_prompt_chars: Upper bound on ``POST /run``'s ``prompt`` (spec 013
-            R12); same default as the root app's ``ChatRequest.message``.
+            lane only; unit tests never read this.
+        max_prompt_chars: Upper bound on ``POST /run``'s ``prompt``; same default as the root app's ``ChatRequest.message``.
         session_ttl_seconds: Lifetime of a stored session since its last write.
         max_sessions: Maximum live sessions before the oldest is evicted.
     """

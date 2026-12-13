@@ -1,6 +1,6 @@
 # pydantic-ai-sandbox
 
-A sandbox repository for experimenting with **Pydantic AI V2 (Beta) + FastAPI + multi-provider LLM routing**. The design lives in [specs/inputs/idea0.md](specs/inputs/idea0.md). Local SDD governance lives in `.sdd/memory/constitution.md`; enforceable repository rules live in tests, `mise.toml`, CI configuration, and `AGENTS.md`.
+A sandbox repository for experimenting with **Pydantic AI V2 (Beta) + FastAPI + multi-provider LLM routing**. Local SDD governance lives in `.sdd/memory/constitution.md`; enforceable repository rules live in tests, `mise.toml`, CI configuration, and `AGENTS.md`.
 
 ## Role: the Python beta-verification lane
 
@@ -11,9 +11,9 @@ lane (hub ADR-0007). New Python versions (3.15), pydantic-ai beta features, and 
 majors the hub holds back are tried **here first**. Results reach the hub only through the
 intake procedure in the hub's `docs/dependency-policy.md` §8 — never by copying files over.
 
-- Current verification: [spec 014](specs/014-hub-python-beta-lane/spec.md) (Python 3.15 for the hub lane; the hub is
+- Current verification: (Python 3.15 for the hub lane; the hub is
   on 3.14, and 3.15 waits for `onnxruntime` / `torch` cp315 wheels) and
-  [spec 015](specs/015-harness-design-verification/spec.md) (harness design verification).
+   (harness design verification).
   History: [docs/slowapi-replacement-plan.md](docs/slowapi-replacement-plan.md) (2026-10-03; the slowapi / Python 3.13
   holds it targeted are already lifted in the hub).
 - The pattern catalog under [`patterns/`](patterns/README.md) stays here as reference material.
@@ -78,7 +78,7 @@ FALLBACK_ORDER=ollama     # required when LLM_PROVIDER=fallback
 ```
 
 `Settings` (loaded by `pydantic-settings`) validates env at startup and
-fail-fasts on missing required variables (Req 1.2 / Req 4.5). Model IDs are
+fail-fasts on missing required variables. Model IDs are
 **never** hardcoded in `src/` — see `CLAUDE.md` "Model-ID hygiene"
 and the `forbid-hardcoded-model-ids` pre-commit hook for the enforced rule.
 
@@ -184,6 +184,6 @@ Non-trivial features flow through the SDD pipeline:
          → /sdd-validate-impl → /sdd-reflect
 ```
 
-Specifications live under `specs/{feature}/`; reviews under `.sdd/reviews/`;
-the latest features are [014](specs/014-hub-python-beta-lane/) and [015](specs/015-harness-design-verification/); [001-agentic-platform](specs/001-agentic-platform/) is the founding spec. For
+Reviews live under `.sdd/reviews/`;
+the latest features are 014 and 015; 001-agentic-platform is the founding spec. For
 small, contained changes use `/dev` instead.

@@ -1,4 +1,4 @@
-"""FastAPI ``Depends`` factories (plan.md §2.7 / §4.1).
+"""FastAPI ``Depends`` factories.
 
 Two dependencies are exposed:
 
@@ -13,7 +13,7 @@ Two dependencies are exposed:
   observable to the route handler from the test layer: a fresh agent per
   request would discard the override the test entered before the request.
 
-Boundary contract from plan.md §4.1: this file owns ``Depends`` factories
+Boundary contract from its module contract: this file owns ``Depends`` factories
 and only ``Depends`` factories. The chat route imports both functions; the
 health route imports :func:`get_settings_dep` only. T10.2 may add
 ``get_observability_dep`` (or similar) here when the lifespan grows
@@ -64,7 +64,7 @@ def get_chat_agent() -> Agent[None, ChatResponse]:
 
     2. **Lazy I/O** — :func:`build_chat_agent` calls
        :func:`pydantic_ai_sandbox.llm.get_model`, which constructs the
-       model adapter without performing HTTP I/O (Req 2.6). Caching the
+       model adapter without performing HTTP I/O. Caching the
        result means we pay the (cheap) construction cost once per
        process, matching the framework's "build once, override many"
        testing recipe.

@@ -1,6 +1,6 @@
-"""Span attribute test for ``Agent.run`` (Task 7.4 / Req 5.3).
+"""Span attribute test for ``Agent.run``.
 
-Req 5.3 (verbatim): "WHEN an LLM call is dispatched through any provider
+(verbatim): "WHEN an LLM call is dispatched through any provider
 the system SHALL emit at least one trace span attributed to the agent
 run; span attributes SHALL include the active provider name and model
 ID."
@@ -21,7 +21,7 @@ convention attributes pydantic-ai V2's ``instrument_pydantic_ai`` emits:
 Asserting the canonical OTel keys (rather than only ``model_name``)
 makes the test fail loudly if the upstream library renames or drops the
 GenAI semantic-convention surface. That breakage is exactly what Req
-6.4 / Req 6.5 want surfaced early — drift in the V2 instrumentation
+6.4 / want surfaced early — drift in the V2 instrumentation
 contract MUST not silently bypass observability tests.
 
 Failure modes covered by sibling tests (T5.3 ``test_fallback_failover``)
@@ -54,7 +54,7 @@ if TYPE_CHECKING:
 def captured_spans() -> Iterator[TestExporter]:
     """Wire logfire to an in-memory exporter and instrument pydantic-ai.
 
-    Mirrors ``test_fallback_failover``'s fixture (T5.3) — same
+    Mirrors ``test_fallback_failover``'s fixture — same
     ``send_to_logfire=False`` + ``IncrementalIdGenerator`` recipe so the
     span graph stays deterministic across runs and can be diffed without
     timestamp / random-ID noise.
@@ -118,7 +118,7 @@ def test_agent_run_emits_span_with_provider_and_model_id(
     )
 
     chat_attrs = chat_spans[0]["attributes"]
-    # Provider half of Req 5.3: OTel GenAI semantic convention.
+    # Provider half of: OTel GenAI semantic convention.
     # ``gen_ai.provider.name`` is the new key (>=v1.30) and
     # ``gen_ai.system`` is the legacy alias both keys are populated by
     # pydantic-ai V2's instrumentation; checking either keeps the test
@@ -130,7 +130,7 @@ def test_agent_run_emits_span_with_provider_and_model_id(
         f"chat span missing provider attribute (provider.name / system); attrs={chat_attrs}"
     )
 
-    # Model-ID half of Req 5.3: ``gen_ai.request.model`` is the OTel
+    # Model-ID half of: ``gen_ai.request.model`` is the OTel
     # GenAI key for the model identifier the agent requested.
     request_model = chat_attrs.get("gen_ai.request.model")
     assert request_model == "test", (

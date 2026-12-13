@@ -1,27 +1,27 @@
-"""Hermetic construction tests for :class:`WatsonxSDKModel` (Task 5.1).
+"""Hermetic construction tests for :class:`WatsonxSDKModel`.
 
-Task 5.1 lands the SDK-transport **activation skeleton**: an I/O-free
+lands the SDK-transport **activation skeleton**: an I/O-free
 ``__init__`` that merely stores the validated :class:`Settings`, plus the
 ``system`` / ``model_name`` properties Pydantic AI instrumentation reads to
-derive the ``gen_ai.system`` and ``gen_ai.request.model`` span attributes
-(Req 8.1/8.3/8.4/8.6). The class itself was first introduced by Task 4 to let
+derive the ``gen_ai.system`` and ``gen_ai.request.model`` span attributes.
+The class itself was first introduced to let
 the factory return a real ``Model``; these tests are the dedicated RED→GREEN
-evidence that the skeleton meets the Task 5.1 contract and give the new branches
+evidence that the skeleton meets the contract and give the new branches
 direct coverage for the 98% ratchet (the dispatch test in
 ``test_factory_dispatch.py`` only asserts ``isinstance(..., Model)`` and never
 touches the properties or the defensive guard).
 
-Boundary note: this file is the home Task 7.1 extends with the request-path
+Boundary note: this file is the home extends with the request-path
 tests (message-mapping, ``ModelInference`` pinned to ``max_retries=0`` /
-``validate=False``, response-mapping) once Tasks 5.2/5.3 wire the lazy SDK
+``validate=False``, response-mapping) once.2/5.3 wire the lazy SDK
 client. Those depend on the live request path and are intentionally **not** here
-— Task 5.1 owns construction only.
+ owns construction only.
 
 Covered requirements:
 
 * **1.5** — construction performs no network I/O. Proven by detonating the
   ``httpx`` transport hooks (sync and async) and asserting the constructor still
-  returns; the lazy SDK client (Task 5.2) keeps ``__init__`` egress-free.
+  returns; the lazy SDK client keeps ``__init__`` egress-free.
 * **3.4** — the model id is sourced from ``Settings`` (``WATSONX_MODEL_ID``),
   never a literal in ``src/``: ``model_name`` echoes the fixture-seated value.
 * **8.6** (and via it 8.1/8.3/8.4) — ``system`` and ``model_name`` are the two
@@ -96,11 +96,11 @@ async def _explode_async(*_args: Any, **_kwargs: Any) -> Any:
 def test_system_property_returns_watsonx(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """``system`` is the constant ``"watsonx"`` → drives ``gen_ai.system`` (Req 8.6).
+    """``system`` is the constant ``"watsonx"`` → drives ``gen_ai.system``.
 
     Pydantic AI instrumentation reads ``Model.system`` to stamp the
     ``gen_ai.system`` span attribute; a wrong or empty value would surface as a
-    mislabelled (or absent) provider in observability (Req 8.1).
+    mislabelled (or absent) provider in observability.
     """
     model = WatsonxSDKModel(watsonx_settings_factory())
 
@@ -110,7 +110,7 @@ def test_system_property_returns_watsonx(
 def test_model_name_is_sourced_from_settings(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """``model_name`` echoes ``WATSONX_MODEL_ID`` from Settings (Req 3.4/8.6).
+    """``model_name`` echoes ``WATSONX_MODEL_ID`` from Settings.
 
     The id is never a literal in ``src/`` — it reaches the Model through
     :class:`Settings`, so the property must return exactly the env-seated value
@@ -126,12 +126,12 @@ def test_construction_is_io_free(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """Constructing the Model performs no network I/O (Req 1.5).
+    """Constructing the Model performs no network I/O.
 
     Both ``httpx`` transport hooks are replaced with detonators, so any
     inadvertent probe during ``__init__`` surfaces as ``_NetworkAccessError``
     rather than slipping past as a swallowed timeout. The SDK client is built
-    lazily on the first request (Task 5.2), so a stopped or unreachable watsonx
+    lazily on the first request, so a stopped or unreachable watsonx
     endpoint cannot break process start.
     """
     settings = watsonx_settings_factory()
@@ -149,7 +149,7 @@ def test_construction_is_io_free(
 def test_model_name_none_guard_raises_typeerror() -> None:
     """The defensive ``model_name`` guard fires when the id drifts to ``None``.
 
-    The credential gate (config Task 2.2) rejects a missing ``WATSONX_MODEL_ID``
+    The credential gate (config) rejects a missing ``WATSONX_MODEL_ID``
     at boot, so production never reaches this branch — but the guard defends
     against a *future* validator change that loosens the invariant. We simulate
     that post-drift state with Pydantic v2's :meth:`Settings.model_construct`
@@ -165,12 +165,12 @@ def test_model_name_none_guard_raises_typeerror() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Task 5.2 — lazy ``_build_client`` (SDK client construction)
+# — lazy ``_build_client`` (SDK client construction)
 #
-# ``_build_client`` is the lazily-invoked builder ``request`` (Task 5.3) calls
+# ``_build_client`` is the lazily-invoked builder ``request`` calls
 # on the first inference: it wires the ``ibm-watsonx-ai`` SDK client with the
-# configured timeouts (Req 5.4) and ``max_retries=0`` (Req 6.1 / ADR-2), and
-# pins ``validate=False`` (plan.md §Entity 2) so neither construction nor the
+# configured timeouts and ``max_retries=0``, and
+# pins ``validate=False`` so neither construction nor the
 # first call fires an extra network validation round-trip. Because the SDK's
 # ``APIClient`` authenticates over the network at construction, these tests
 # stay hermetic by detonating-by-substitution: every SDK/transport constructor
@@ -245,7 +245,7 @@ def test_build_client_wires_credentials_no_retry_and_no_validate(
 ) -> None:
     """``_build_client`` wires the full SDK chain with no-retry / no-validate.
 
-    Pins the load-bearing construction contract (Req 6.1 / ADR-2 + plan.md
+    Pins the load-bearing construction contract (
     §Entity 2): ``ModelInference`` is built with ``max_retries=0`` and
     ``validate=False``, sourced ``model_id``, and the ``APIClient`` carrying the
     sourced ``project_id`` and the credential object; ``Credentials`` receives
@@ -270,7 +270,7 @@ def test_build_client_wires_credentials_no_retry_and_no_validate(
     assert model_inference.kwargs["api_client"] is api_client
     assert model_inference.kwargs["max_retries"] == 0
     assert model_inference.kwargs["validate"] is False
-    # The built client is returned for ``request`` (Task 5.3) to drive.
+    # The built client is returned for ``request`` to drive.
     assert client is model_inference
 
 
@@ -278,7 +278,7 @@ def test_build_client_applies_default_timeouts(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """The async httpx client carries the 30s/120s connect/read defaults (Req 5.4).
+    """The async httpx client carries the 30s/120s connect/read defaults.
 
     ``httpx.Timeout`` rejects a partial (connect, read) spec, so the provider
     seeds the read value as the overall default and overrides ``connect``; this
@@ -299,7 +299,7 @@ def test_build_client_applies_overridden_timeouts(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """Env overrides for connect/read timeouts reach the httpx client (Req 5.4)."""
+    """Env overrides for connect/read timeouts reach the httpx client."""
     spies = _install_sdk_spies(monkeypatch)
     settings = watsonx_settings_factory(
         WATSONX_TIMEOUT_CONNECT="15",
@@ -318,7 +318,7 @@ def test_build_client_is_lazily_cached(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """The SDK client is built once and reused (Req 1.5 lazy-client contract).
+    """The SDK client is built once and reused (lazy-client contract).
 
     The first ``_build_client`` constructs the ``ModelInference``; subsequent
     calls return the cached instance without re-authenticating — proven by the
@@ -339,7 +339,7 @@ def test_build_client_missing_apikey_raises_typeerror(
 ) -> None:
     """A drifted ``None`` api key fails loud before any SDK construction.
 
-    The credential gate (config Task 2.2) makes this unreachable in production;
+    The credential gate (config) makes this unreachable in production;
     the guard defends against a future validator loosening and keeps the
     ``SecretStr`` unwrap total. Simulated via ``model_construct`` (no validators)
     with the other three creds present so only the api-key branch fires.
@@ -358,18 +358,18 @@ def test_build_client_missing_apikey_raises_typeerror(
 
 
 # ---------------------------------------------------------------------------
-# Task 5.3 — ``request``: message mapping → ``achat`` → ``ModelResponse``
+# — ``request``: message mapping → ``achat`` → ``ModelResponse``
 #
 # ``request`` is the live inference path. It maps the pydantic_ai
 # ``list[ModelMessage]`` history (rendered instructions / system / user / tool
 # parts and prior assistant tool-calls) to OpenAI-shaped dicts, hands them to
-# the async ``ModelInference.achat`` built by ``_build_client`` (Task 5.2), and
+# the async ``ModelInference.achat`` built by ``_build_client``, and
 # rebuilds a ``ModelResponse`` from the returned dict — text parts, tool-call
-# parts, ``usage``, ``finish_reason`` and the provider response id (Req 2.7 /
+# parts, ``usage``, ``finish_reason`` and the provider response id ( /
 # 9.11). These tests stay hermetic by substituting ``_build_client`` with a fake
 # whose ``achat`` records the request payload and returns a canned response, so
 # the mapping is asserted in both directions with zero egress. Error wrapping is
-# Task 5.4; these exercise the happy path only.
+# ; these exercise the happy path only.
 # ---------------------------------------------------------------------------
 
 
@@ -451,7 +451,7 @@ async def test_request_maps_text_response(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A text ``achat`` response maps to a ``ModelResponse`` text part (Req 2.7/9.11).
+    """A text ``achat`` response maps to a ``ModelResponse`` text part.
 
     Pins the response-mapping contract: the assistant ``content`` becomes a
     single :class:`TextPart`, ``usage`` maps prompt/completion → input/output
@@ -481,7 +481,7 @@ async def test_request_maps_tool_call_response(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A tool-call ``achat`` response maps to a ``ToolCallPart`` (Req 2.7/9.11).
+    """A tool-call ``achat`` response maps to a ``ToolCallPart``.
 
     The OpenAI-shaped ``tool_calls`` entry must surface as a
     :class:`ToolCallPart` carrying the function name, the raw JSON arguments
@@ -508,7 +508,7 @@ async def test_request_maps_text_and_tool_calls_together(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """Text and tool-call parts coexist, in order, with no drops (Req 2.7).
+    """Text and tool-call parts coexist, in order, with no drops.
 
     A response carrying both ``content`` and ``tool_calls`` must yield a
     :class:`TextPart` followed by a :class:`ToolCallPart` — neither is preferred
@@ -548,7 +548,7 @@ async def test_request_maps_message_history_to_openai_dicts(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """instructions / user / assistant-tool-call / tool-return map to OpenAI roles (Req 2.7).
+    """instructions / user / assistant-tool-call / tool-return map to OpenAI roles.
 
     Drives the full request-side mapping: the rendered ``instructions`` become a
     leading ``system`` message, a ``UserPromptPart`` becomes a ``user`` message,
@@ -612,7 +612,7 @@ async def test_request_forwards_tool_definitions(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """Tool definitions reach ``achat`` as OpenAI tool specs (Req 2.7).
+    """Tool definitions reach ``achat`` as OpenAI tool specs.
 
     The agent's tool-mode structured output and the ``search_kb`` tool only work
     if the tool *definitions* from ``ModelRequestParameters`` are forwarded;
@@ -656,7 +656,7 @@ async def test_request_rejects_multimodal_user_content(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """Non-text user content fails loud rather than being silently dropped (Req 2.7).
+    """Non-text user content fails loud rather than being silently dropped.
 
     Vision / multimodal input is out of scope for the SDK transport; an
     ``ImageUrl`` in the user prompt must raise ``NotImplementedError`` rather
@@ -679,7 +679,7 @@ async def test_request_maps_list_of_text_user_content(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A list of text segments is concatenated into one ``user`` message (Req 2.7).
+    """A list of text segments is concatenated into one ``user`` message.
 
     A ``UserPromptPart`` may carry its content as a *list* of items rather than a
     bare string (pydantic_ai represents multi-part user input this way). When
@@ -699,7 +699,7 @@ async def test_request_maps_list_of_text_user_content(
 
 
 # ---------------------------------------------------------------------------
-# Task 5.4 — SDK-failure wrapping into ``ModelAPIError`` (no retries)
+# — SDK-failure wrapping into ``ModelAPIError`` (no retries)
 #
 # ``request`` MUST translate every SDK failure — the SDK base
 # ``WMLClientError`` (and its subclasses: ``ApiRequestFailure``,
@@ -707,11 +707,11 @@ async def test_request_maps_list_of_text_user_content(
 # (``TimeoutException`` / ``ConnectError`` / any ``httpx.HTTPError``) — into
 # :class:`pydantic_ai.exceptions.ModelAPIError`. ``FallbackModel``'s default
 # ``fallback_on`` is ``(ModelAPIError,)`` (pydantic_ai 2.0.0b6), so a raw SDK or
-# httpx error would *not* trigger failover and Req 7.1/7.2/9.8 would break in the
-# real chain even while passing in isolation (plan.md Entity 2 — "the single
+# httpx error would *not* trigger failover and would break in the
+# real chain even while passing in isolation
 # highest-risk correctness point in the feature"). There are **no provider-level
-# retries** (Req 6.1/6.3/6.4): the failing call is made exactly once. The error
-# wrapping covers both the lazy first-call client build (Req 4.4 — unreachable
+# retries**: the failing call is made exactly once. The error
+# wrapping covers both the lazy first-call client build (unreachable
 # endpoint / DNS failure on the first API call) and the ``achat`` call itself.
 # These tests stay hermetic by substituting ``_build_client`` / ``achat`` with
 # fakes that raise; no SDK construction or network egress occurs.
@@ -734,7 +734,7 @@ class _FailingAchatClient:
     """Stand-in for ``ModelInference`` whose ``achat`` always raises.
 
     Counts invocations so a test can prove the failing call is made exactly
-    once — the no-retry contract (Req 6.1): there is no provider-level retry
+    once — the no-retry contract: there is no provider-level retry
     loop, the first failure propagates immediately.
     """
 
@@ -776,9 +776,9 @@ async def test_request_wraps_sdk_failures_in_model_api_error(
 ) -> None:
     """Every SDK / httpx failure from ``achat`` surfaces as ``ModelAPIError``.
 
-    Pins the load-bearing failover contract (plan.md Entity 2): the SDK base
+    Pins the load-bearing failover contract: the SDK base
     ``WMLClientError`` and any subclass, plus the underlying httpx errors
-    (timeout → Req 5.6, connect → Req 4.4, and the ``HTTPError`` base covering
+    (timeout →, connect →, and the ``HTTPError`` base covering
     the rest), are all caught and re-raised as
     :class:`pydantic_ai.exceptions.ModelAPIError` so ``FallbackModel.fallback_on``
     recovers them. The original error is chained via ``__cause__`` (debugging is
@@ -801,7 +801,7 @@ async def test_request_wraps_first_call_client_build_failure(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A failure building the SDK client on the first call wraps too (Req 4.4).
+    """A failure building the SDK client on the first call wraps too.
 
     The SDK client is built lazily on the first request and its ``APIClient``
     authenticates over the network, so an unreachable endpoint or DNS failure
@@ -827,7 +827,7 @@ async def test_request_does_not_retry_on_failure(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """The failing ``achat`` is invoked exactly once — no retries (Req 6.1/6.3/6.4).
+    """The failing ``achat`` is invoked exactly once — no retries.
 
     Provider-level resilience is delegated entirely to the fallback chain (the
     Ollama-consistent decision); ``request`` must not retry the failed call. The
@@ -849,11 +849,11 @@ async def test_request_propagates_unexpected_error_unwrapped(
 ) -> None:
     """A non-SDK / non-httpx error is *not* wrapped — fail loud (boundary).
 
-    The wrapping is deliberately scoped to ``WMLClientError`` + ``httpx.HTTPError``
-    (plan.md Entity 2). An unexpected error type (here a programming-bug
-    ``RuntimeError``) must propagate unchanged rather than be masked as a
-    recoverable ``ModelAPIError``; over-catching would hide real defects and
-    silently trigger failover on bugs.
+        The wrapping is deliberately scoped to ``WMLClientError`` + ``httpx.HTTPError``.
+    An unexpected error type (here a programming-bug
+        ``RuntimeError``) must propagate unchanged rather than be masked as a
+        recoverable ``ModelAPIError``; over-catching would hide real defects and
+        silently trigger failover on bugs.
     """
     model = WatsonxSDKModel(watsonx_settings_factory())
     sentinel = RuntimeError("unexpected non-API failure")
@@ -865,13 +865,13 @@ async def test_request_propagates_unexpected_error_unwrapped(
 
 
 # ---------------------------------------------------------------------------
-# Task 5.5 — ``request_stream`` is a deliberate fail-loud (streaming out of scope)
+# — ``request_stream`` is a deliberate fail-loud (streaming out of scope)
 #
 # The ``Model`` ABC supplies a default ``request_stream`` that raises a *generic*
 # ``NotImplementedError`` ("Streamed requests not supported by this ...").
-# Task 5.5 overrides it with a watsonx-specific *out-of-scope* message so the
+# overrides it with a watsonx-specific *out-of-scope* message so the
 # refusal is an intentional design decision (streaming is out of scope for the
-# ``/chat`` single-request transport — spec.md "Out of Scope") rather than an
+# ``/chat`` single-request transport — the scope) rather than an
 # inherited accident. The match asserts on text unique to our override (absent
 # from the base message) so this is a genuine RED before the override lands.
 # ---------------------------------------------------------------------------
@@ -880,7 +880,7 @@ async def test_request_propagates_unexpected_error_unwrapped(
 async def test_request_stream_raises_out_of_scope(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """``request_stream`` fails loud as out of scope (Req 2.1).
+    """``request_stream`` fails loud as out of scope.
 
     Streaming is out of scope for the watsonx SDK transport; entering the
     ``request_stream`` async context manager must raise ``NotImplementedError``
@@ -897,15 +897,15 @@ async def test_request_stream_raises_out_of_scope(
 
 
 # ---------------------------------------------------------------------------
-# Task 5.6 — ``_build_watsonx`` transport dispatch (SDK branch)
+# — ``_build_watsonx`` transport dispatch (SDK branch)
 #
 # ``_build_watsonx`` is the factory entry point (``llm.factory.get_model`` routes
 # ``LLM_PROVIDER=watsonx`` here). It dispatches on the validated
 # ``WATSONX_TRANSPORT`` selector: ``"sdk"`` (the default) builds a
-# ``WatsonxSDKModel`` (Req 2.1). The ``"litellm"`` branch — with its dependency
-# import-guard — is Task 6's; until it lands ``_build_watsonx`` must fail loud on
+# ``WatsonxSDKModel``. The ``"litellm"`` branch — with its dependency
+# import-guard — is; until it lands ``_build_watsonx`` must fail loud on
 # that selector rather than silently returning the SDK model (which would mask
-# the unbuilt transport). Construction stays I/O-free (Req 1.5): the dispatch
+# the unbuilt transport). Construction stays I/O-free: the dispatch
 # only constructs the lazy-client Model, it issues no network call.
 # ---------------------------------------------------------------------------
 
@@ -913,7 +913,7 @@ async def test_request_stream_raises_out_of_scope(
 def test_build_watsonx_sdk_transport_returns_sdk_model(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """``transport="sdk"`` builds a :class:`WatsonxSDKModel` (Req 2.1).
+    """``transport="sdk"`` builds a :class:`WatsonxSDKModel`.
 
     The explicit selector resolves to the SDK transport — the same Model the
     factory dispatch test asserts for the default provider, here pinned to the
@@ -928,9 +928,9 @@ def test_build_watsonx_sdk_transport_returns_sdk_model(
 def test_build_watsonx_defaults_to_sdk_transport(
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """An unset ``WATSONX_TRANSPORT`` defaults to the SDK transport (Req 2.1).
+    """An unset ``WATSONX_TRANSPORT`` defaults to the SDK transport.
 
-    The config validator maps unset → ``"sdk"`` (Task 2.3), so ``_build_watsonx``
+    The config validator maps unset → ``"sdk"``, so ``_build_watsonx``
     with no transport override must still build a :class:`WatsonxSDKModel`.
     """
     model = _build_watsonx(watsonx_settings_factory())
@@ -942,10 +942,10 @@ def test_build_watsonx_is_io_free(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """``_build_watsonx`` performs no network I/O (Req 1.5).
+    """``_build_watsonx`` performs no network I/O.
 
     Dispatch constructs the lazy-client :class:`WatsonxSDKModel` only; the SDK
-    client is built on the first request (Task 5.2). Detonating both httpx
+    client is built on the first request. Detonating both httpx
     transport hooks proves the builder issues no egress at construction.
     """
     monkeypatch.setattr(httpx.Client, "send", _explode_sync)
@@ -956,33 +956,33 @@ def test_build_watsonx_is_io_free(
     assert isinstance(model, Model)
 
 
-# Task 6 lands the real ``transport="litellm"`` branch (import guard + LiteLLM
+# lands the real ``transport="litellm"`` branch (import guard + LiteLLM
 # provider construction); its dedicated tests live in
-# ``test_watsonx_litellm_construction.py``. The Task 5.6 placeholder that
+# ``test_watsonx_litellm_construction.py``. The placeholder that
 # asserted a ``NotImplementedError`` fail-loud was removed atomically with that
 # branch — keeping it would assert behaviour the implementation no longer has.
 
 
 # ---------------------------------------------------------------------------
-# Task 7.1 — exhaustive request/response-mapping coverage (Req 9.3 / 9.11)
+# — exhaustive request/response-mapping coverage
 #
-# Task 5's incremental TDD landed the *happy-path* mapping tests above (text /
+# incremental TDD landed the *happy-path* mapping tests above (text /
 # tool-call / mixed response, full history mapping, tool forwarding, multimodal
 # reject) plus the no-retry / failure-wrapping suite — between them they already
-# satisfy the literal Req 9.3 (I/O-free construction via both ``httpx`` send
+# satisfy the literal (I/O-free construction via both ``httpx`` send
 # patches: ``test_construction_is_io_free`` / ``test_build_watsonx_is_io_free``)
-# and Req 9.11 (a representative ``achat`` response → ``ModelResponse`` with text
+# and (a representative ``achat`` response → ``ModelResponse`` with text
 # parts, tool-call parts, ``usage`` and ``finish_reason``:
 # ``test_request_maps_text_response`` / ``..._tool_call_response``).
 #
-# Task 7.1 is the dedicated *hermetic unit tests* task for the SDK transport, so
-# it backfills the **defensive mapping branches** Task 5 deliberately deferred
-# here (Task 5.3 / 5.5 notes: "_build_response no-choices raise, ThinkingPart
-# skip, unsupported-part raises ... owned by Task 7.1's exhaustive tests"), plus
+# is the dedicated *hermetic unit tests* task for the SDK transport, so
+# it backfills the **defensive mapping branches** deliberately deferred
+# here (5.5 notes: "_build_response no-choices raise, ThinkingPart
+# skip, unsupported-part raises ... owned exhaustive tests"), plus
 # the remaining request/response-mapping edges (empty/absent fields, the
 # system-prompt and retry request parts, assistant-text replay). This pins every
 # branch of the OpenAI<->pydantic_ai translation so the ≥98% coverage ratchet
-# (Req 9.10, confirmed at Task 11.1) has no source gaps. All stay hermetic by
+# (confirmed at) has no source gaps. All stay hermetic by
 # substituting ``_build_client`` with a canned / recording fake — zero egress.
 # ---------------------------------------------------------------------------
 
@@ -991,7 +991,7 @@ async def test_request_raises_unexpected_behavior_on_no_choices(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A response with no ``choices`` is malformed → ``UnexpectedModelBehavior`` (Req 9.11).
+    """A response with no ``choices`` is malformed → ``UnexpectedModelBehavior``.
 
     ``_build_response`` runs *after* the SDK-error guard (mapping errors are not
     failover-recoverable), so a structurally-invalid ``achat`` payload must
@@ -1010,7 +1010,7 @@ async def test_request_maps_absent_usage_to_zeroed_usage(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A response without a ``usage`` block yields a zeroed ``RequestUsage`` (Req 9.11).
+    """A response without a ``usage`` block yields a zeroed ``RequestUsage``.
 
     Usage is observability metadata, not load-bearing output, so an absent block
     must degrade to ``RequestUsage()`` (input/output tokens ``0``) rather than
@@ -1049,7 +1049,7 @@ async def test_request_maps_unknown_finish_reason_to_none(
     watsonx_settings_factory: WatsonxSettingsFactory,
     choice_overrides: dict[str, Any],
 ) -> None:
-    """Absent / empty / unmapped ``finish_reason`` all normalise to ``None`` (Req 9.11).
+    """Absent / empty / unmapped ``finish_reason`` all normalise to ``None``.
 
     Mirrors pydantic_ai's own OpenAI Chat adapter: a missing or empty reason
     short-circuits to ``None`` and a present-but-unrecognised key falls through
@@ -1080,7 +1080,7 @@ async def test_request_maps_empty_message_to_no_parts(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """An assistant message with no content and no tool calls → empty ``parts`` (Req 9.11).
+    """An assistant message with no content and no tool calls → empty ``parts``.
 
     A response that carries ``choices`` but an empty assistant message is a
     valid (if degenerate) response — ``parts`` is the empty list rather than a
@@ -1111,7 +1111,7 @@ async def test_request_maps_system_prompt_part(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A :class:`SystemPromptPart` maps to an OpenAI ``system`` message (Req 2.7).
+    """A :class:`SystemPromptPart` maps to an OpenAI ``system`` message.
 
     The history mapper handles an explicit ``SystemPromptPart`` (distinct from
     the rendered ``instructions`` string, covered separately) by emitting a
@@ -1136,7 +1136,7 @@ async def test_request_maps_assistant_text_part(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A prior assistant :class:`TextPart` replays as an ``assistant`` message (Req 2.7).
+    """A prior assistant :class:`TextPart` replays as an ``assistant`` message.
 
     Multi-turn history must round-trip the model's own earlier *text* reply (not
     only tool calls) back into the request so the next turn keeps its context;
@@ -1163,7 +1163,7 @@ async def test_request_skips_thinking_part_in_assistant_message(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A :class:`ThinkingPart` is omitted from the replayed assistant message (Req 2.7).
+    """A :class:`ThinkingPart` is omitted from the replayed assistant message.
 
     Reasoning traces are not part of the OpenAI assistant-message contract, so
     they are deliberately not resent (documented omission, not a silent drop):
@@ -1189,7 +1189,7 @@ async def test_request_raises_on_unsupported_assistant_part(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """An unsupported assistant part fails loud rather than vanishing (Req 2.7).
+    """An unsupported assistant part fails loud rather than vanishing.
 
     The assistant-message mapper handles text / tool-call / thinking parts; any
     other :class:`ModelResponsePart` (here a :class:`FilePart`) must raise
@@ -1213,7 +1213,7 @@ async def test_request_maps_retry_prompt_without_tool_to_user(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A tool-less :class:`RetryPromptPart` maps to a ``user`` message (Req 2.7).
+    """A tool-less :class:`RetryPromptPart` maps to a ``user`` message.
 
     A retry without a ``tool_name`` is feedback on free-text / native output, so
     it re-enters the conversation as a ``user`` turn carrying the rendered
@@ -1233,7 +1233,7 @@ async def test_request_maps_retry_prompt_with_tool_to_tool(
     monkeypatch: pytest.MonkeyPatch,
     watsonx_settings_factory: WatsonxSettingsFactory,
 ) -> None:
-    """A tool-targeted :class:`RetryPromptPart` maps to a ``tool`` message (Req 2.7).
+    """A tool-targeted :class:`RetryPromptPart` maps to a ``tool`` message.
 
     A retry carrying a ``tool_name`` is feedback on a specific tool call, so it
     re-enters as a ``tool`` message keyed by ``tool_call_id`` with the rendered

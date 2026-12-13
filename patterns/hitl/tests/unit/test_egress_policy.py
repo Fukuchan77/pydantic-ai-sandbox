@@ -1,15 +1,15 @@
-"""Guard tests for the SSRF / egress policy (Task 5.1, spec 013 R4.4/R5.1-5.3).
+"""Guard tests for the SSRF / egress policy.
 
 The HITL lane has no URL-fetching tool today, so `allow-local` and
 `force_download` cannot yet appear in `src/` -- the first assertion below
-passes by construction. It exists as a sentinel (research.md WHERE-clause
+passes by construction. It exists as a sentinel
 guard) for whoever adds the first such tool: introducing an egress bypass
 trips this test red instead of landing silently.
 
 The remaining two tests are existence checks against the lane README: a
-dedicated safe_download / egress-policy section (R5.3, citing
-CVE-2026-46678) and a dedicated R4 design-rationale section (R4.4, citing
-CVE-2026-25580). Neither section exists yet -- both are RED until Task 5.2
+dedicated safe_download / egress-policy section (citing
+CVE-2026-46678) and a dedicated R4 design-rationale section (citing
+CVE-2026-25580). Neither section exists yet -- both are RED until
 extends the README's security section.
 """
 
@@ -52,7 +52,7 @@ def _section_body(markdown: str, heading_pattern: str) -> str | None:
 
 
 def test_no_egress_bypass_literals_in_src() -> None:
-    """No tool wires an `allow-local` / `force_download` bypass into src/ (R5.1/R5.2)."""
+    """No tool wires an `allow-local` / `force_download` bypass into src/."""
     offenders: list[str] = []
     for path in _iter_src_py_files():
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
@@ -63,29 +63,26 @@ def test_no_egress_bypass_literals_in_src() -> None:
 
     assert not offenders, (
         "Egress bypass literal detected in src/ -- route URL fetches through "
-        "pydantic-ai v2's safe_download path instead (R5.1/R5.2). Offenders:\n  "
-        + "\n  ".join(offenders)
+        "pydantic-ai v2's safe_download path instead. Offenders:\n  " + "\n  ".join(offenders)
     )
 
 
 def test_readme_documents_safe_download_egress_policy() -> None:
-    """README carries a dedicated safe_download / egress-policy section (R5.3)."""
+    """README carries a dedicated safe_download / egress-policy section."""
     body = _section_body(README.read_text(encoding="utf-8"), r"safe_download|egress")
 
-    assert body is not None, (
-        "README is missing a dedicated safe_download / egress-policy section (R5.3)"
-    )
-    assert "allow-local" in body, "egress-policy section must forbid `allow-local` (R5.2/R5.3)"
+    assert body is not None, "README is missing a dedicated safe_download / egress-policy section"
+    assert "allow-local" in body, "egress-policy section must forbid `allow-local`"
     assert "CVE-2026-46678" in body, (
-        "egress-policy section must cite CVE-2026-46678 as the rationale (R5.3)"
+        "egress-policy section must cite CVE-2026-46678 as the rationale"
     )
 
 
 def test_readme_documents_r4_design_rationale() -> None:
-    """README carries a dedicated R4 design-rationale section (R4.4)."""
+    """README carries a dedicated R4 design-rationale section."""
     body = _section_body(README.read_text(encoding="utf-8"), r"\bR4\b")
 
-    assert body is not None, "README is missing a dedicated R4 design-rationale section (R4.4)"
+    assert body is not None, "README is missing a dedicated R4 design-rationale section"
     assert "CVE-2026-25580" in body, (
-        "R4 design-rationale section must cite CVE-2026-25580 as the mitigated advisory (R4.4)"
+        "R4 design-rationale section must cite CVE-2026-25580 as the mitigated advisory"
     )

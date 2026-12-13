@@ -16,7 +16,7 @@ orchestrator-workers の動的計画＋並列実行、parallelization の fan-ou
 検索は **`SearchProvider` DI seam**（`@runtime_checkable` Protocol）で受け取り、レーン src は
 検索プロバイダ・フレームワークに非結合。オフライン unit は決定論フェイク（`FakeSearchProvider`）で
 **ネットワークゼロ**に完走し、ライブ検索（DuckDuckGo / Tavily / SearXNG）は env フラグで遅延 import する
-（NFR-3 / 兄弟レーン非 import）。フレームワーク横断比較・ハイブリッド活用方針は [COMPARISON.md](COMPARISON.md)。
+（兄弟レーン非 import）。フレームワーク横断比較・ハイブリッド活用方針は [COMPARISON.md](COMPARISON.md)。
 
 ## パターン契約（正本）
 
@@ -24,12 +24,12 @@ orchestrator-workers の動的計画＋並列実行、parallelization の fan-ou
 （[`deep_research.py`](../contracts/src/patterns_contracts/deep_research.py)）。下記の Python コードブロックが
 その**正本**であり、
 [`patterns/contracts/tests/unit/test_contract_drift.py`](../contracts/tests/unit/test_contract_drift.py)
-が両者（クラス集合・フィールド集合・`Literal` 語彙）の一致を1点で検証する（006-2a NFR-5）。
+が両者（クラス集合・フィールド集合・`Literal` 語彙）の一致を1点で検証する（006-2a）。
 `Citation` は RAG レーンが所有する契約（[`rag.py`](../contracts/src/patterns_contracts/rag.py)）を
 **再利用**するため（研究クレームの grounding は RAG の引用と同型）、本レーンは import して用いるだけで
 **ここに再掲しない**（ドリフトテストの「1クラス＝1README」所有則）。判別共用体 `ProgressEvent` は
 `Annotated` エイリアスでありモデルクラスでも `Literal` でもないため、parser は `SseEvent` 同様に
-両側で対称スキップする。本レーンはこれらをパス依存で import し、レーン内で再定義しない（NFR-3）。
+両側で対称スキップする。本レーンはこれらをパス依存で import し、レーン内で再定義しない。
 
 ```python
 class ResearchBrief(BaseModel):        # lead エージェントによるクエリのスコープ化（Anthropic lead-agent brief）
@@ -102,19 +102,19 @@ ProgressEvent = Annotated[BriefReadyEvent | PlanReadyEvent | ResearcherStartedEv
 
 | 段 | 実装 | 決定論シーム / 不変条件 |
 |---|---|---|
-| DI seam（検索） | `SearchProvider` Protocol（[`search.py`](src/patterns_deep_research/search.py)） | `async def search(query, *, top_k) -> list[SearchResult]` を構造適合で注入（fake / ライブ env）。レーン src は検索プロバイダ非結合（NFR-3） |
+| DI seam（検索） | `SearchProvider` Protocol（[`search.py`](src/patterns_deep_research/search.py)） | `async def search(query, *, top_k) -> list[SearchResult]` を構造適合で注入（fake / ライブ env）。レーン src は検索プロバイダ非結合 |
 | lead / 計画 | `build_brief_and_plan`（[`orchestrator.py`](src/patterns_deep_research/orchestrator.py)） | planner `Agent[None, ResearchPlan]` が分解を決める（コードではなく LLM）。subquestion は自己完結・非重複（orchestrator-workers の planner 流儀＋Anthropic brief） |
 | fan-out cap | `run_deep_research`（[`research.py`](src/patterns_deep_research/research.py)） | `plan.subquestions[:max_researchers]` ＋ `ResearchReport.truncated`。無制限 plan を無制限 LLM 呼び出しに変換しない（OWASP excessive-agency / unbounded-consumption） |
 | 並列実行 | `asyncio.gather`（[`research.py`](src/patterns_deep_research/research.py)） | researcher を plan 順で並列実行（gather が入力順を保持） |
 | researcher | `run_subquestion`（[`researcher.py`](src/patterns_deep_research/researcher.py)） | search→read→reflect の**有界ループ**（`max_iterations`）。`Finding.truncated`/`iterations` で cap を可視化（autonomous-agent の停止規律を移植）。reflect digest は `digest_fn` seam（既定 `_results_digest` byte 互換、`compact_digest` opt-in。下記「コンテキストエンジニアリング」節） |
 | 引用 grounding | `compression`（[`compression.py`](src/patterns_deep_research/compression.py)） | 各 `Citation` は実際に見た `SearchResult` に対応。空引用 `EmptyCitationError` / dangling `DanglingCitationError` で loud-fail（RAG の引用健全性を移植） |
 | 統合 | `write_report`（[`report.py`](src/patterns_deep_research/report.py)） | synthesizer `Agent[None, str]` が引用付きレポートを合成。引用は重複排除和集合、`truncated` を伝播 |
-| 進捗（任意） | `on_event` コールバック seam（[`research.py`](src/patterns_deep_research/research.py)） | `ProgressEvent` を emit。sse への橋渡しはレーン外でアダプト（兄弟レーン非 import、NFR-3） |
+| 進捗（任意） | `on_event` コールバック seam（[`research.py`](src/patterns_deep_research/research.py)） | `ProgressEvent` を emit。sse への橋渡しはレーン外でアダプト（兄弟レーン非 import） |
 
 ## コンテキストエンジニアリング（compaction / structured note-taking の本線昇格）
 
 Anthropic「Effective context engineering for AI agents」の **compaction** と
-**structured note-taking** を本線へ配線済み（Spec 010）。解説と注入手順は
+**structured note-taking** を本線へ配線済み。解説と注入手順は
 [../../docs/context-engineering.md](../../docs/context-engineering.md)。
 
 - **`digest_fn` DI seam（reflect ループ）**: `run_subquestion` / `run_deep_research` が
@@ -140,7 +140,7 @@ Anthropic「Effective context engineering for AI agents」の **compaction** と
 
 - 契約 `ResearchBrief` / `SubQuestion` / `ResearchPlan` / `SearchQuery` / `SearchResult` / `Finding` /
   `ResearchReport` と判別共用体 `ProgressEvent` は `patterns_contracts` の単一実体。`Citation` は RAG レーン
-  所有の契約をパス依存で再利用する。レーンはいずれも再定義しない（NFR-3）。pyright **strict**（Python 3.14）。
+  所有の契約をパス依存で再利用する。レーンはいずれも再定義しない。pyright **strict**（Python 3.14）。
 - `SearchProvider` は `@runtime_checkable` な DI seam。検索プロバイダは構造適合で注入し、レーン src は
   プロバイダ・兄弟レーンに非結合。全 entry は `async def run_*(..., *, model: Model, ...caps...,
   instrumentation=None)` 形で、`instrument_model(model, instrumentation) if instrumentation else model` を適用。
@@ -164,9 +164,9 @@ Anthropic「Effective context engineering for AI agents」の **compaction** と
   citation≥1 / span≥1）だけアサートし、正確な文言は禁止（非決定的な実モデルゆえ、決定論はフェイクの所掌）。
 - **オフライン多軸 eval（outcome+behavior グレーダ）**: `ResearchReport`（`Finding.notes` 含む）を
   outcome+behavior の多軸 `GradeReport` で採点するオフライン eval を `tests/` が決定論フェイク
-  `Judge[ResearchReport]` でネットワークゼロ検証する（Spec 011）。`ResearchNote.key_point` が空/低信号の
+  `Judge[ResearchReport]` でネットワークゼロ検証する。`ResearchNote.key_point` が空/低信号の
   とき faithfulness 軸を silent にスコアせず `"unknown"`（証拠不足）へマップする規律は純粋ヘルパ
-  `faithfulness_rating_for` に閉じ、空/非空の両分岐を直接テストする（R2.4、台本焼き込みによる同義反復を回避）。
+  `faithfulness_rating_for` に閉じ、空/非空の両分岐を直接テストする（台本焼き込みによる同義反復を回避）。
   共有グレーダ契約の正本・rating rubric・独立 judge 規律は横断 README
   [EVAL-GRADERS.md](../EVAL-GRADERS.md) が所有し、本パターンは**参照のみ**
   （`GradeReport` 系をここに再宣言しない＝one-README 不変条件）。
@@ -195,11 +195,11 @@ Anthropic「Effective context engineering for AI agents」の **compaction** と
 
 | ライブラリ | バージョン | 役割 / 注記 |
 |---|---|---|
-| `patterns-contracts` | path dep | 契約の単一実体（`deep_research.py`＋再利用する `rag.Citation`）。レーンは再定義しない（NFR-3） |
+| `patterns-contracts` | path dep | 契約の単一実体（`deep_research.py`＋再利用する `rag.Citation`）。レーンは再定義しない |
 | `pydantic-ai-slim[openai]` | 2.0.0b6 系（**beta**） | オーケストレーション本体（lead / researcher / report の各 `Agent`）。**ランタイム依存** |
 | `pydantic` | >=2,<2.14 | 契約モデル基底。runtime 閉包を **stable** に固定（pydantic-ai beta が引く alpha を遮断） |
 | `opentelemetry-sdk` / `-exporter-otlp-proto-http` | 最新 | `configure_tracing` の span sink（OTLP 既定 / no-op フォールバック） |
-| `ddgs` / `tavily-python` 等（任意・結合のみ） | — | ライブ検索プロバイダ。`load_search_provider()` が env で遅延 import。unit には漏らさない（NFR-3） |
+| `ddgs` / `tavily-python` 等（任意・結合のみ） | — | ライブ検索プロバイダ。`load_search_provider()` が env で遅延 import。unit には漏らさない |
 
 > **ベータ注記**: `pydantic-ai-slim` は **V2 ベータ**で `pydantic-graph` を pre-release にピンするため
 > `[tool.uv] prerelease = "allow"` が解決に必須だが、runtime の pydantic は `<2.14` 上限で stable に固定し

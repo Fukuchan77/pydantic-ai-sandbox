@@ -1,6 +1,6 @@
-"""Tests for ``create_app()`` lifespan fallback dry-run (Task 10.1).
+"""Tests for ``create_app()`` lifespan fallback dry-run.
 
-Locks plan.md §2.9 / Req 4.5: when ``LLM_PROVIDER=fallback`` is selected
+Locks the contract: when ``LLM_PROVIDER=fallback`` is selected
 the FastAPI lifespan must construct the fallback chain eagerly so a
 misconfigured deployment fails at boot rather than at the first
 ``/chat`` request. Three branches matter:
@@ -44,19 +44,19 @@ def test_lifespan_fails_fast_when_fallback_order_is_all_stub(
 ) -> None:
     """All-stub ``FALLBACK_ORDER`` aborts startup before requests flow.
 
-    Req 4.5 構成段 mandates that ``LLM_PROVIDER=fallback`` with every
-    member in ``_MVP_STUB_PROVIDERS`` raises at boot, not at the first
-    ``/chat`` call. Entering ``with TestClient(app)`` triggers the
-    lifespan startup phase; the propagated ``RuntimeError`` surfaces
-    from ``__enter__`` and the inner ``pass`` body never executes.
+    構成段 mandates that ``LLM_PROVIDER=fallback`` with every
+       member in ``_MVP_STUB_PROVIDERS`` raises at boot, not at the first
+       ``/chat`` call. Entering ``with TestClient(app)`` triggers the
+       lifespan startup phase; the propagated ``RuntimeError`` surfaces
+       from ``__enter__`` and the inner ``pass`` body never executes.
 
-    The error message must mention ``FALLBACK_ORDER`` so operators can
-    grep logs for the offending env var (mirrored from the
-    ``test_factory_fallback`` contract).
+       The error message must mention ``FALLBACK_ORDER`` so operators can
+       grep logs for the offending env var (mirrored from the
+       ``test_factory_fallback`` contract).
 
-    Uses ``anthropic,bedrock`` — the providers that remain stubs after
-    002-watsonx-provider promotes watsonx — so the all-stub scenario does
-    not trip the new watsonx credential gate (config Task 2.2).
+       Uses ``anthropic,bedrock`` — the providers that remain stubs after
+       002-watsonx-provider promotes watsonx — so the all-stub scenario does
+       not trip the new watsonx credential gate (config).
     """
     settings_factory(
         LLM_PROVIDER="fallback",

@@ -1,4 +1,4 @@
-"""Test authenticators for the HITL app (spec 013 R10).
+"""Test authenticators for the HITL app.
 
 ``route_authenticator`` is a *test double*: it identifies the caller by the
 route they hit (``/run`` -> a plain requester, ``/resume`` -> a distinct

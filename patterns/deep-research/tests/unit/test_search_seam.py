@@ -1,4 +1,4 @@
-"""Search DI seam tests for the Deep Research lane (Spec 009 Req 4.2).
+"""Search DI seam tests for the Deep Research lane.
 
 The ``FakeSearchProvider`` must structurally satisfy the ``SearchProvider``
 Protocol and return results in a deterministic order (descending score, ascending

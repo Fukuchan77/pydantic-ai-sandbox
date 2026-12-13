@@ -32,11 +32,11 @@ hub `main`@`6c3416fe3d92a69634e3ca893862b16d0ed787f2`（PR #88 の merge）を�
 |---|---|---|---|
 | H1 | slowapi を `limits` 直結の自前実装へ置換 | `landed` | hub `3646b47` の `services/api/app/middleware/rate_limit.py` と `services/api/pyproject.toml`。PR #76 で反映済み |
 | H2 | starlette の audit suppression 5 件を版上げで解消 | `landed` | hub `3646b47` は `starlette>=1.3.1,<2.0` / resolved 1.7.0、旧 starlette 5 件の suppression を削除済み |
-| H3 | hub `services/api` を Python 3.14 へ移行 | `landed` | **2026-10-07**: hub PR #88（merge `6c3416f`、2026-10-06）で `.python-version`・`requires-python`・Ruff target・`_EXPECTED_SERIES` が 3.14 になり、`uv.lock` を `uv lock` で再生成済み（§9）。hub spec `009` Task 7、hub 憲法 2.3.0。**2026-10-06**: hub `main`@`e26f6fe` に対する同じ runner が 3.14 で green、§8.1 satisfied で `verified`（§8）。**2026-10-04 までの経緯**: §6（`3646b47`）と §7.1（`afbe6eb`）は failed、§7.2 の候補 commit `966becc` は 3.14 で §8.1 satisfied。3.15 は下記 blocker が全て wheel-ready になるまで待つ |
+| H3 | hub `services/api` を Python 3.14 へ移行 | `landed` | **2026-10-07**: hub PR #88（merge `6c3416f`、2026-10-06）で `.python-version`・`requires-python`・Ruff target・`_EXPECTED_SERIES` が 3.14 になり、`uv.lock` を `uv lock` で再生成済み（§9）。hub spec `009`、hub 憲法 2.3.0。**2026-10-06**: hub `main`@`e26f6fe` に対する同じ runner が 3.14 で green、§8.1 satisfied で `verified`（§8）。**2026-10-04 までの経緯**: §6（`3646b47`）と §7.1（`afbe6eb`）は failed、§7.2 の候補 commit `966becc` は 3.14 で §8.1 satisfied。3.15 は下記 blocker が全て wheel-ready になるまで待つ |
 | L1 | `UsageLimits` と request / stream timeout | `already-present` | hub `3646b47` の `services/api/app/api/v1/agent.py` と `_stream.py` に `UsageLimits`、request timeout、stream event timeout が存在 |
-| L2 | 生成された `sources` を実ツール結果と照合 | `already-present` | **2026-10-06**: hub spec `009` R6 の audit（hub `services/api/docs/python-beta-intake-2026-10.md` L2）で既充足。hub は `RetrievedHit.chunk_id` から引用を組み、`app/workflows/citation.py::validate_citations` が集合外の ID を `DanglingCitationError` → 502 で拒否する。sandbox の `_grounded_sources`（集合外を捨てて続行）より厳しい fail-closed で、取り込む差分は無い。旧条件: hub spec `009` R6 の確認結果待ち |
-| L3 | tool docstring をモデル向け説明だけに限定 | `landed` | **2026-10-06**: hub `d07a8b8`（PR #80）で `app/agents/chat_agent.py` の `ChatOutput` docstring をモデル向けの 1 文にし、開発者向けの注記をコメントへ移した。`tests/unit/agents/test_chat_output_description.py` を追加。`mock_web_search` は hub `a3ca95e`（2026-09-24）で対応済みで `test_tools_mock.py::TestMockToolDescriptionSentToModel` が固定。旧条件: hub spec `009` R6 の tool docstring audit 結果待ち |
-| L4 | direct `Model.request()` loop の tool contract | `rejected` | **2026-10-06**: hub spec `009` R6 の inventory で、direct call は `app/api/health.py::_probe_llm_provider`（readiness probe、`max_tokens: 1`、ツールを意図的に渡さない）の 1 件だけで agent tool loop ではなく、影響なし。hub `tests/unit/test_model_request_inventory.py` が新しい direct call の追加を検出する。下記の旧判断どおり `rejected` へ移した。**旧判断**: 「取り込まない（確認だけする）」。hub spec `009` R6 で direct call を確認後、影響なしなら行を残したまま `rejected` へ移す。`3646b47` では health probe に direct call が 1 件あるが agent tool loop ではない |
+| L2 | 生成された `sources` を実ツール結果と照合 | `already-present` | **2026-10-06**: hub の audit（hub `services/api/docs/python-beta-intake-2026-10.md` L2）で既充足。hub は `RetrievedHit.chunk_id` から引用を組み、`app/workflows/citation.py::validate_citations` が集合外の ID を `DanglingCitationError` → 502 で拒否する。sandbox の `_grounded_sources`（集合外を捨てて続行）より厳しい fail-closed で、取り込む差分は無い。旧条件: hub の確認結果待ち |
+| L3 | tool docstring をモデル向け説明だけに限定 | `landed` | **2026-10-06**: hub `d07a8b8`（PR #80）で `app/agents/chat_agent.py` の `ChatOutput` docstring をモデル向けの 1 文にし、開発者向けの注記をコメントへ移した。`tests/unit/agents/test_chat_output_description.py` を追加。`mock_web_search` は hub `a3ca95e`（2026-09-24）で対応済みで `test_tools_mock.py::TestMockToolDescriptionSentToModel` が固定。旧条件: hub の tool docstring audit 結果待ち |
+| L4 | direct `Model.request()` loop の tool contract | `rejected` | **2026-10-06**: hub の inventory で、direct call は `app/api/health.py::_probe_llm_provider`（readiness probe、`max_tokens: 1`、ツールを意図的に渡さない）の 1 件だけで agent tool loop ではなく、影響なし。hub `tests/unit/test_model_request_inventory.py` が新しい direct call の追加を検出する。下記の旧判断どおり `rejected` へ移した。**旧判断**: 「取り込まない（確認だけする）」。hub で direct call を確認後、影響なしなら行を残したまま `rejected` へ移す。`3646b47` では health probe に direct call が 1 件あるが agent tool loop ではない |
 | L5 | deep-research の sub-researcher brief | `rejected` | hub intake 対象外の pattern-lane 固有変更。相当機能が将来できる場合だけ新規 trial として再評価 |
 | L6 | sandbox 固有 test fixture | `rejected` | hub へコピーしない。sandbox の fixture 専用 |
 
@@ -60,11 +60,11 @@ hub `main`@`6c3416fe3d92a69634e3ca893862b16d0ed787f2`（PR #88 の merge）を�
    3 package がすべて必要 platform の `cp315` wheel-ready になった場合だけ、§6 と同じ runner を `--python 3.15` で反復する。
 3. PyPI の最新 LiteLLM release metadata で OpenAI SDK 3.x support 宣言を確認する。2026-10-04 の最新
    `litellm 1.104.0` は `openai>=2.20.0,<3.0.0` のため未対応。
-4. LiteLLM が `openai>=3` を宣言した月は、R2.3 に従い root の direct `openai>=2.47.0,<3.0.0` と cap を撤去し、
+4. LiteLLM が `openai>=3` を宣言した月は、 に従い root の direct `openai>=2.47.0,<3.0.0` と cap を撤去し、
    `pydantic-ai-slim` の `openai` extra へ戻す trial を行う。`tests/unit/test_ollama_openai_compat.py`、
    `tests/unit/test_litellm_dependency_floor.py`、`mise run check`、`mise run cov`、`uv run pip-audit` の結果、
    blocker、再試行条件を日付付きで本 ledger と Root baseline run に残す。失敗時は cap を保持し、暗黙に別構成へ移行しない。
-5. L2–L4 は hub spec `009` R6 の受領結果を確認し、行を削除せず status と根拠を更新する。
+5. L2–L4 は hub の受領結果を確認し、行を削除せず status と根拠を更新する。
 
 ### 1.3 pydantic-ai beta trial ledger
 
@@ -249,7 +249,7 @@ chromadb 3 件と nltk 1 件はこの変更と無関係なので残す。
 | 1 | ~~§7.3 の前段修正を hub `main` へ入れる~~ — **完了**（hub PR #81、2026-10-06） | ハブ |
 | 2 | ~~1 が入った hub `main` の commit を §6 と同じ runner で再検証する~~ — **完了**（§8、hub `e26f6fe` で green。H3 を `verified` へ） | sandbox |
 | 3 | ~~H3 本体（§6.3 の migration diff と `uv lock` の再生成）を hub で別 PR にする。入ったら H3 を `landed` へ移す~~ — **完了**（hub PR #88、2026-10-06。§9、H3 を `landed` へ） | ハブ |
-| 4 | ~~hub spec `009` R6 の L2–L4 確認結果を受領し、ledger の status を更新する~~ — **完了**（2026-10-06、§1） | ハブ → sandbox |
+| 4 | ~~hub の L2–L4 確認結果を受領し、ledger の status を更新する~~ — **完了**（2026-10-06、§1） | ハブ → sandbox |
 | 5 | 月次 refresh で LiteLLM OpenAI 3 metadata と cp315 blocker を §1.2 の手順で再確認する | sandbox |
 
 ---
@@ -261,15 +261,15 @@ chromadb 3 件と nltk 1 件はこの変更と無関係なので残す。
 
 | 日付 | Python | 主な resolved versions | `uv lock` | `uv sync` | `mise run check` | `mise run cov` | `uv run pip-audit` | `mise run patterns:check` |
 |---|---|---|---|---|---|---|---|---|
-| 2026-10-04 | 3.14（3.14.5 interpreter / mise 3.14.8 tool） | `ibm-watsonx-ai` 1.8.0+ 系（ModelInference import 済み green、ADR-1 再測定）、`pydantic-ai-slim` 2.31.1、`pydantic-core` 2.46.5 | 変更なし（既存 lock を再利用、`uv sync` のみ実施） | exit 0（`uv sync --all-groups`） | exit 0（lint/format/typecheck/test: 323 passed, 4 skipped） | exit 0（98.51% ≥ 98% ratchet） | exit 0（No known vulnerabilities found） | exit 0（deep-research 3.13.7 / hitl 3.14.5 / rate-limit 3.15.0rc2、各レーン green、root 変更の影響なし） |
-| 2026-10-04（spec 014 task 2.2, option (c)） | 3.14（3.14.5 interpreter / mise 3.14.8 tool） | `pydantic-ai-slim` 2.31.1→2.54.0（hub-verified floor、`afbe6eb`/2026-10-03 確認）、`openai` を `pydantic-ai-slim[openai]` extra 経由から root 直接依存 `>=2.47.0,<3.0.0`（当初は `>=2.20.0,<3.0.0` としたが、独立 VDD review を契機に httpx2 対応下限へ訂正——下記参照）へ変更（resolve 後 2.54.0、変化なし）、`litellm` 1.103.2（resolve 結果は変化なし。ただし 3rd pass VDD review を契機に `litellm>=1.96.2` という明示的な version floor を `[project.optional-dependencies] litellm` と `[dependency-groups] dev` の両方に追加——root `openai` 下限だけでは litellm 1.83.0 の rollback を拒否できない（1.83.0 は `openai>=2.8.0` を無上限で宣言し、訂正後の root range 内でも trivially 満たされてしまう）ため、`tests/unit/test_litellm_dependency_floor.py` で manifest 宣言・installed 版の両方を contract 化した）。副次発見: この floor から `OpenAICompatibleProvider`（Ollama 含む）が既定で `httpx2.AsyncClient` を使うようになり、`respx` では mock できないため `tests/unit/test_ollama_openai_compat.py` の request-path テストを `httpx2.MockTransport` へ移行（`respx` dev 依存は task 2.1 の respx 版が唯一の消費者で、task 2.2 の書き換えでゼロになった——削除はせず pyproject.toml にコメントで記録）。**訂正（2026-10-04、独立 VDD review）**: 当初 `openai>=2.20.0,<3.0.0` を宣言したが、`openai` が `httpx2.AsyncClient` を `http_client=` として受理できるのは `2.47.0` 以降のみ（2.46.0 以前は provider 構築時に `TypeError`、連番 venv install で実測確認）。litellm の一部 patch release（1.83.2→`openai==2.30.0`、1.83.14→`openai==2.24.0`、いずれも PyPI JSON API で確認）はこの安全下限より古い openai を exact pin しており、当初の下限ではこれらへの resolve を防げなかった。`>=2.47.0,<3.0.0` へ訂正し、`test_installed_openai_sdk_meets_httpx2_transport_floor` を追加（PROVE evidence 済み）。`httpx2` は dev 依存として明示宣言（test が直接 import するため、PyYAML と同じ理由）。 | 変更あり（`mise exec -- uv lock`: Resolved 138 packages、pydantic-ai-slim/pydantic-graph を 2.31.1→2.54.0 に更新。`httpx2`/`httpcore2` 2.13.1 は本 task 以前から既に lock に存在——`genai-prices` 経由——していたことを `git show HEAD:uv.lock` で確認済み。新規に resolve されたのではなく、`pydantic-ai-slim` の provider 実装が既存の httpx2 を実際に使い始めた。`litellm>=1.96.2` floor 追加後も resolve 結果は 1.103.2 のまま不変） | exit 0（`uv sync --all-groups --all-extras`: 3 packages 入れ替え。openai floor 訂正後の再 sync でも resolve 結果は不変） | exit 0（lint/format/typecheck/test: 328 passed, 4 skipped → `litellm>=1.96.2` floor の contract test（`tests/unit/test_litellm_dependency_floor.py`、3 件）追加後、最終的に **332 passed, 4 skipped**） | exit 0（98.51% ≥ 98% ratchet） | exit 0（No known vulnerabilities found） | exit 0（deep-research（68 passed, 1 skipped, coverage 100%） / hitl（73 passed, 2 skipped, coverage 100%） / rate-limit（27 passed, 3 skipped, coverage 100%）各レーン green、root 変更の影響なし） |
+| 2026-10-04 | 3.14（3.14.5 interpreter / mise 3.14.8 tool） | `ibm-watsonx-ai` 1.8.0+ 系（ModelInference import 済み green、 再測定）、`pydantic-ai-slim` 2.31.1、`pydantic-core` 2.46.5 | 変更なし（既存 lock を再利用、`uv sync` のみ実施） | exit 0（`uv sync --all-groups`） | exit 0（lint/format/typecheck/test: 323 passed, 4 skipped） | exit 0（98.51% ≥ 98% ratchet） | exit 0（No known vulnerabilities found） | exit 0（deep-research 3.13.7 / hitl 3.14.5 / rate-limit 3.15.0rc2、各レーン green、root 変更の影響なし） |
+| 2026-10-04（option (c)） | 3.14（3.14.5 interpreter / mise 3.14.8 tool） | `pydantic-ai-slim` 2.31.1→2.54.0（hub-verified floor、`afbe6eb`/2026-10-03 確認）、`openai` を `pydantic-ai-slim[openai]` extra 経由から root 直接依存 `>=2.47.0,<3.0.0`（当初は `>=2.20.0,<3.0.0` としたが、独立 VDD review を契機に httpx2 対応下限へ訂正——下記参照）へ変更（resolve 後 2.54.0、変化なし）、`litellm` 1.103.2（resolve 結果は変化なし。ただし 3rd pass VDD review を契機に `litellm>=1.96.2` という明示的な version floor を `[project.optional-dependencies] litellm` と `[dependency-groups] dev` の両方に追加——root `openai` 下限だけでは litellm 1.83.0 の rollback を拒否できない（1.83.0 は `openai>=2.8.0` を無上限で宣言し、訂正後の root range 内でも trivially 満たされてしまう）ため、`tests/unit/test_litellm_dependency_floor.py` で manifest 宣言・installed 版の両方を contract 化した）。副次発見: この floor から `OpenAICompatibleProvider`（Ollama 含む）が既定で `httpx2.AsyncClient` を使うようになり、`respx` では mock できないため `tests/unit/test_ollama_openai_compat.py` の request-path テストを `httpx2.MockTransport` へ移行（`respx` dev 依存は task 2.1 の respx 版が唯一の消費者で、task 2.2 の書き換えでゼロになった——削除はせず pyproject.toml にコメントで記録）。**訂正（2026-10-04、独立 VDD review）**: 当初 `openai>=2.20.0,<3.0.0` を宣言したが、`openai` が `httpx2.AsyncClient` を `http_client=` として受理できるのは `2.47.0` 以降のみ（2.46.0 以前は provider 構築時に `TypeError`、連番 venv install で実測確認）。litellm の一部 patch release（1.83.2→`openai==2.30.0`、1.83.14→`openai==2.24.0`、いずれも PyPI JSON API で確認）はこの安全下限より古い openai を exact pin しており、当初の下限ではこれらへの resolve を防げなかった。`>=2.47.0,<3.0.0` へ訂正し、`test_installed_openai_sdk_meets_httpx2_transport_floor` を追加（PROVE evidence 済み）。`httpx2` は dev 依存として明示宣言（test が直接 import するため、PyYAML と同じ理由）。 | 変更あり（`mise exec -- uv lock`: Resolved 138 packages、pydantic-ai-slim/pydantic-graph を 2.31.1→2.54.0 に更新。`httpx2`/`httpcore2` 2.13.1 は本 task 以前から既に lock に存在——`genai-prices` 経由——していたことを `git show HEAD:uv.lock` で確認済み。新規に resolve されたのではなく、`pydantic-ai-slim` の provider 実装が既存の httpx2 を実際に使い始めた。`litellm>=1.96.2` floor 追加後も resolve 結果は 1.103.2 のまま不変） | exit 0（`uv sync --all-groups --all-extras`: 3 packages 入れ替え。openai floor 訂正後の再 sync でも resolve 結果は不変） | exit 0（lint/format/typecheck/test: 328 passed, 4 skipped → `litellm>=1.96.2` floor の contract test（`tests/unit/test_litellm_dependency_floor.py`、3 件）追加後、最終的に **332 passed, 4 skipped**） | exit 0（98.51% ≥ 98% ratchet） | exit 0（No known vulnerabilities found） | exit 0（deep-research（68 passed, 1 skipped, coverage 100%） / hitl（73 passed, 2 skipped, coverage 100%） / rate-limit（27 passed, 3 skipped, coverage 100%）各レーン green、root 変更の影響なし） |
 
 ---
 
 ## 6. Immutable hub commit verification（Python 3.14）
 
 artifact は一時的な参照物であり正本ではない。以下は
-`/private/tmp/spec014-hub-3646b47-py314-20261004-v3` の `summary.md` 冒頭と
+`/private/tmp/hub-3646b47-py314-20261004-v3` の `summary.md` 冒頭と
 `migration.diff` を本 ledger へ転記したもの。artifact path は再確認の便宜だけに記す。
 
 ### 6.1 Ledger essentials
@@ -354,7 +354,7 @@ required phases と blocker を別 record として残す。
 - **migration**: runner の scratch migration は §6.3 と同じ 4 行（`.python-version`、`requires-python`、Ruff target、
   `_EXPECTED_SERIES`）。
 
-### 7.1 hub `main`@`afbe6eb`（依存更新 #77、spec 009 #78 の後）— failed、§6 と同じ
+### 7.1 hub `main`@`afbe6eb`（依存更新 #77、#78 の後）— failed、§6 と同じ
 
 | stage | role | exit | 結果 |
 |---|---|---:|---|
@@ -464,7 +464,7 @@ H3 の次の段は hub 側の版上げ PR（§4 の 3）。sandbox で 3.15 を�
 
 ## 9. H3 landed on hub `main`@`6c3416f`（Python 3.14、2026-10-07 確認）
 
-§4 の 3 が完了した。hub PR #88（`spec 009 Task 7: move services/api to Python 3.14 (constitution 2.3.0)`）が
+§4 の 3 が完了した。hub PR #88（`move services/api to Python 3.14 (constitution 2.3.0)`）が
 2026-10-06 に `main` へ merge され（merge commit `6c3416fe3d92a69634e3ca893862b16d0ed787f2`）、H3 を `landed` へ移した。
 
 - **migration**: §6.3 と同じ 4 行が hub `main` に入っている。`services/api/.python-version` は `3.14`、

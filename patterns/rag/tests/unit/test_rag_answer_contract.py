@@ -1,4 +1,4 @@
-"""``run_rag`` orchestration contract tests for the RAG lane (Spec 007-2b Req 4.1, 4.2, 4.3).
+"""``run_rag`` orchestration contract tests for the RAG lane (-2b).
 
 ``run_rag`` is the lane's only public entry: it retrieves, builds a chunk-labelled prompt,
 asks the injected LLM for a structured ``RagAnswer``, and validates the answer's citations
@@ -6,11 +6,10 @@ before returning. These tests pin that control flow offline with the scripted LL
 stub retriever -- no index, no embeddings, no network:
 
 * the happy path returns a ``RagAnswer`` whose citations are all grounded in the retrieved
-  set and respects ``top_k`` (Req 4.1);
-* an empty index (zero retrieved chunks) loud-fails as ``EmptyCitationError`` (Req 4.2,
-  plan §Error Handling);
+  set and respects ``top_k``;
+* an empty index (zero retrieved chunks) loud-fails as ``EmptyCitationError``;
 * a hallucinated citation loud-fails as ``DanglingCitationError``, proving the
-  ``validate_citations`` call is load-bearing rather than decorative (Req 4.3 / R9.3);
+  ``validate_citations`` call is load-bearing rather than decorative;
 * a non-positive ``top_k`` is rejected at the boundary (inherited from ``retrieve``).
 """
 
@@ -66,7 +65,7 @@ def _two_chunk_retriever() -> _StubRetriever:
 
 
 async def test_run_rag_returns_rag_answer_grounded_in_retrieved_chunks() -> None:
-    # Every citation must name a chunk the retriever actually returned (grounding, Req 4.1).
+    # Every citation must name a chunk the retriever actually returned (grounding).
     retriever = _two_chunk_retriever()
     result = await run_rag("q", llm=ScriptedLLM(answer="the answer"), retriever=retriever)
 
@@ -102,14 +101,14 @@ async def test_run_rag_honors_top_k() -> None:
 
 
 async def test_run_rag_empty_index_loud_fails_as_empty_citation_error() -> None:
-    # Zero retrieved chunks -> nothing to cite -> EmptyCitationError (plan §Error Handling).
+    # Zero retrieved chunks -> nothing to cite -> EmptyCitationError.
     retriever = _StubRetriever([])
     with pytest.raises(EmptyCitationError):
         await run_rag("q", llm=ScriptedLLM(), retriever=retriever)
 
 
 async def test_run_rag_loud_fails_on_dangling_citation() -> None:
-    # A hallucinated chunk_id must be caught by run_rag's validate_citations (Req 4.3 / R9.3).
+    # A hallucinated chunk_id must be caught by run_rag's validate_citations.
     retriever = _two_chunk_retriever()
     llm = ScriptedLLM(dangling_chunk_id="doc::9999")
     with pytest.raises(DanglingCitationError, match="doc::9999"):

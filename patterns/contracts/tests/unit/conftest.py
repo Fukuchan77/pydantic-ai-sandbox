@@ -1,7 +1,7 @@
 """Hermetic-guard fixture for the contracts unit suite (X-2).
 
 ``patterns_contracts`` is pure ``pydantic`` models plus typing primitives
-(Principle III / NFR-5) with no I/O of any kind, so this suite should never
+(Principle III) with no I/O of any kind, so this suite should never
 touch the network. The autouse ``block_network`` fixture makes that an
 enforced invariant rather than an assumption: any accidental internet reach
 turns into a loud ``NetworkReachError`` instead of silent I/O.

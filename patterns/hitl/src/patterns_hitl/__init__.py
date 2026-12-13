@@ -1,4 +1,4 @@
-"""Human-in-the-Loop stop/approve/resume harness lane (Spec 012-agentic-ai-design).
+"""Human-in-the-Loop stop/approve/resume harness lane.
 
 This package implements the pydantic-ai-v2-only deferred-tools flow
 (``ApprovalRequired`` -> ``DeferredToolRequests`` -> ``ToolApproved``/

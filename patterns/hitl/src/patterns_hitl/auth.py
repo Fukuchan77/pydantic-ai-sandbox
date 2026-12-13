@@ -1,4 +1,4 @@
-"""Caller identity seam for requester/approver separation (spec 013 R10).
+"""Caller identity seam for requester/approver separation.
 
 The lane does not authenticate anyone itself -- it has no user store, token
 format or IdP. Instead :func:`patterns_hitl.app.create_app` requires an

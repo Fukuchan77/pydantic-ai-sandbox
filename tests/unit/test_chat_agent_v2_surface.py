@@ -1,7 +1,7 @@
-"""V2 Beta API surface lock (Task 6.2 / Req 6.4).
+"""V2 Beta API surface lock.
 
-Pins the four Pydantic AI V2 Beta surfaces enumerated in plan.md §2.5
-and research.md R-1 against direct, full-path imports so that any
+Pins the four Pydantic AI V2 Beta surfaces enumerated in
+and the original research against direct, full-path imports so that any
 ``2.0.0bN`` release that renames or removes one of them fires the test
 at dependency-update time rather than at first-request time:
 
@@ -12,7 +12,7 @@ at dependency-update time rather than at first-request time:
 3. ``agent.override(model=...)`` returns a context manager that swaps
    the model for the duration of the ``with`` block.
 4. ``result.output`` is the canonical accessor for the validated agent
-   output (V1's ``result.data`` is intentionally unsupported — research.md
+   output (V1's ``result.data`` is intentionally unsupported — the original research
    R-1 records the migration).
 
 These tests are deliberately decoupled from
@@ -122,7 +122,7 @@ def test_agent_override_context_manager_swaps_model_for_block_only() -> None:
 
 
 def test_result_output_returns_validated_output_type_instance() -> None:
-    """``result.output`` (not ``result.data``) is the V2 accessor (R-1)."""
+    """``result.output`` (not ``result.data``) is the V2 accessor."""
     test_model = TestModel()
     agent = Agent[None, ChatResponse](
         model=test_model,

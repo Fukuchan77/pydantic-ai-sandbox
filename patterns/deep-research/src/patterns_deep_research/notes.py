@@ -28,8 +28,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 # ``ResearchNote`` is the promoted single-source contract (patterns_contracts),
-# instantiated at runtime in ``distill_notes`` — not a local redefinition
-# (Spec 010 Req 2.1). The shape and frozen immutability live in the contract.
+# instantiated at runtime in ``distill_notes`` — not a local redefinition.
+# The shape and frozen immutability live in the contract.
 from patterns_contracts import ResearchNote
 
 if TYPE_CHECKING:
@@ -62,7 +62,7 @@ def _key_point(snippet: str, limit: int) -> str:
     stripped so the key point reads cleanly. An empty or whitespace-only snippet
     yields an empty key point by design — the note still carries its
     ``(source, locator, score)`` anchor for dedup/ranking, and downstream eval
-    maps an empty key point to ``Unknown`` (insufficient evidence; spec 011 Req 2.3).
+    maps an empty key point to ``Unknown`` (insufficient evidence).
     """
     head = snippet.strip().split(". ", 1)[0].strip().rstrip(".")
     if len(head) <= limit:

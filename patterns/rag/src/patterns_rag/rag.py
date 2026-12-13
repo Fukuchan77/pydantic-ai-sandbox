@@ -1,4 +1,4 @@
-"""The ``run_rag`` orchestration entry for the RAG lane (Spec 007-2b Req 4.1, 4.2, 4.3).
+"""The ``run_rag`` orchestration entry for the RAG lane (-2b).
 
 This is the lane's single public entry. It composes the modules that own each step --
 deterministic retrieval (:mod:`patterns_rag.retrieval`), the injected LLM, and citation
@@ -16,7 +16,7 @@ validation (:mod:`patterns_rag.citation`) -- into one control flow:
 
 An empty index falls out of this flow without a special case: zero retrieved chunks means an
 empty prompt context, the model cites nothing, and ``validate_citations`` raises
-``EmptyCitationError`` (plan §Error Handling). ``top_k < 1`` is rejected by ``retrieve``.
+``EmptyCitationError``. ``top_k < 1`` is rejected by ``retrieve``.
 
 This module owns only the orchestration; it does not own chunking, indexing/embedding,
 retrieval ordering, citation rules, or tracing wiring -- those live in their own modules.
@@ -62,8 +62,7 @@ def _format_context(chunks: Sequence[RetrievedChunk]) -> str:
     A chunk's ``text`` is untrusted input (it originates from the indexed corpus): citation
     grounding (:func:`patterns_rag.citation.validate_citations`) defends the cited *ids*, not
     the answer prose, so content manipulation via a poisoned chunk is out of this surface's
-    scope and is mitigated upstream by fixed fixtures + golden regression (Spec 007 §Security
-    / OWASP LLM08).
+    scope and is mitigated upstream by fixed fixtures + golden regression (OWASP LLM08).
     """
     return "\n".join(
         f"- chunk_id={chunk.chunk_id} | source={chunk.source} | "
@@ -87,8 +86,8 @@ async def run_rag(query: str, *, llm: LLM, retriever: BaseRetriever, top_k: int 
 
     Raises:
         ValueError: If ``top_k`` is less than 1 (raised by :func:`patterns_rag.retrieval.retrieve`).
-        EmptyCitationError: If the answer carries no citations (e.g. an empty index, Req 4.2).
-        DanglingCitationError: If a citation names a chunk that was not retrieved (Req 4.3 / R9.3).
+        EmptyCitationError: If the answer carries no citations (e.g. an empty index).
+        DanglingCitationError: If a citation names a chunk that was not retrieved.
     """
     retrieved = retrieve(retriever, query, top_k=top_k)
     context = _format_context(retrieved)

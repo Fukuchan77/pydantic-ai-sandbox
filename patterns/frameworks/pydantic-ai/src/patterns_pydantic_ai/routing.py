@@ -1,12 +1,11 @@
-"""Routing pattern — PydanticAI implementation (Spec 005 Req 2).
+"""Routing pattern — PydanticAI implementation.
 
 Two-stage flow (Anthropic "Building Effective Agents" routing workflow):
 
 1. A classifier ``Agent`` with ``output_type=RouteDecision`` assigns the
    query to one of the closed ``Route`` vocabulary values. Anything
    outside the ``Literal`` fails Pydantic validation — PydanticAI then
-   retries and ultimately raises instead of silently falling back
-   (Req 2.3).
+   retries and ultimately raises instead of silently falling back.
 2. A per-route specialist ``Agent`` (plain ``str`` output) answers the
    query under route-specific instructions.
 
@@ -91,8 +90,8 @@ async def run_routing(
     Args:
         query: End-user question to triage and answer.
         model: PydanticAI model powering both stages. Tests pass
-            ``TestModel``/``FunctionModel`` (network-free, Req 4.1); the
-            integration lane passes an Ollama-backed model (Req 5.3).
+            ``TestModel``/``FunctionModel`` (network-free); the
+            integration lane passes an Ollama-backed model.
         instrumentation: Optional ``InstrumentationSettings`` built from
             :func:`patterns_pydantic_ai.observability.configure_tracing`.
             When set, the model is wrapped via ``instrument_model`` (the

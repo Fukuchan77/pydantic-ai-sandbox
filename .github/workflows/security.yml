@@ -1,4 +1,3 @@
-# Spec Req 9.1, 9.3, 9.4, 9.5 / Plan §4.3 / tasks.md T12.2 — schedule surface
 # since expanded (CI optimization: scheduled jobs focus on security).
 #
 # Two-tool security lane:
@@ -7,10 +6,10 @@
 #     project; see the patterns-pip-audit job).
 #   * gitleaks: secret scanning across the working tree + commit history.
 #
-# Python static security scanning (Req 9.2) is satisfied elsewhere — ruff's
+# Python static security scanning is satisfied elsewhere — ruff's
 # `S` rule set (flake8-bandit Py3 superset) runs every CI lane via
 # `mise run check`. Keeping bandit out of this workflow honours the
-# Spec Q3 amendment (research.md "bandit 非導入の根拠"): standalone bandit
+# Design review: standalone bandit
 # would be duplicate detection cost without coverage gain.
 #
 # Deeper, whole-program taint/data-flow SAST (beyond ruff's lint-level `S`
@@ -92,8 +91,8 @@ jobs:
         run: uv sync --all-groups
 
       # ----------------------------------------------------------------------
-      # Spec Req 9.1: pip-audit on every push and weekly cron.
-      # Spec Req 9.4: HIGH/CRITICAL findings MUST fail the job.
+      # pip-audit on every push and weekly cron.
+      # HIGH/CRITICAL findings MUST fail the job.
       #
       # pip-audit's default exit code is 1 on any reported vulnerability, so
       # the job failing is the "block PR auto-merge" mechanism. We use
@@ -147,7 +146,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       # ----------------------------------------------------------------------
-      # Spec Req 9.5 — supply-chain-watch reminder, folded into this job.
+      # supply-chain-watch reminder, folded into this job.
       # It used to be a standalone `supply-chain-summary` job with no `if:`,
       # so every event (PR, both crons, every dispatch) spun up a whole extra
       # runner just to echo static text. As a step here it costs nothing and
@@ -158,7 +157,7 @@ jobs:
         if: always()
         run: |
           {
-            echo '## Supply-chain watch (Req 9.5)'
+            echo '## Supply-chain watch'
             echo ''
             echo 'Dependencies tagged `supply-chain-watch` in '
             echo '`.github/dependabot.yml` MUST NOT be auto-merged. A human'
@@ -166,7 +165,7 @@ jobs:
             echo 'watchlist (idea0.md §14):'
             echo ''
             echo '- `litellm` (2026-03 yank incident)'
-            echo '- `ibm-watsonx-ai` (1.5.12 py3.14 import break, ADR-1)'
+            echo '- `ibm-watsonx-ai` (1.5.12 py3.14 import break)'
             echo ''
             echo 'See [README.md](../README.md) and `.github/dependabot.yml`'
             echo 'for the operational rule.'
@@ -204,7 +203,7 @@ jobs:
           # ranges, not reachability. beeai-framework caps json-repair<0.40.0
           # (==0.1.39 pin); the latest 0.1.85 needs >=0.60.1,<0.61.0 (already
           # fixed), so no reachable version enters 0.56.0-0.60.0.
-          # SECURITY-NOTES.md runbook (Spec 013 R8.1/8.2); re-evaluate only if
+          # SECURITY-NOTES.md runbook; re-evaluate only if
           # locked json-repair enters 0.56.0-0.60.0. Review by 2027-01-14.
           # Tracking: #30.
           - { lane: beeai,         dir: patterns/frameworks/beeai, audit_args: '--ignore-vuln GHSA-xf7x-x43h-rpqh' }
@@ -225,7 +224,7 @@ jobs:
           persist-credentials: false
 
       # uv reads each lane's .python-version and provisions the matching
-      # interpreter — same step shape as patterns-ci.yml (plan AD-5).
+      # interpreter — same step shape as patterns-ci.yml.
       - name: Install uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
@@ -265,14 +264,14 @@ jobs:
           fetch-depth: 0
 
       # ----------------------------------------------------------------------
-      # Spec Req 9.3: gitleaks runs on every push.
-      # Spec Req 9.4: gitleaks-action exits non-zero on findings, failing the
+      # gitleaks runs on every push.
+      # gitleaks-action exits non-zero on findings, failing the
       # job and blocking auto-merge.
       #
       # Action version is the official gitleaks/gitleaks-action; see
       # .pre-commit-config.yaml's gitleaks rev for the matching local binary
       # version (currently v8.21.x). The action consumes .gitleaks.toml at
-      # the repo root if present (T12.4) for false-positive allowlists.
+      # the repo root if present for false-positive allowlists.
       # ----------------------------------------------------------------------
       - name: Run gitleaks
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0

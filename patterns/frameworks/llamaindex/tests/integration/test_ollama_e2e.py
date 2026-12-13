@@ -1,11 +1,11 @@
-"""Gated Ollama integration tests (Spec 005 Req 5; Spec 006-2a Req 8.1-8.3).
+"""Gated Ollama integration tests (-2a).
 
 Skipped unless ``RUN_INTEGRATION_PATTERNS=1``. Assertions stay at the
 contract level — route within vocabulary, >=1 worker result, non-empty
 summary, ``steps>=1``, ``branches==n`` with a non-empty ``aggregate``,
-``stop_reason`` within its closed vocabulary — never exact text (Req 5.2 /
-Req 8.2). Model identity comes exclusively from ``OLLAMA_BASE_URL`` /
-``OLLAMA_MODEL_NAME`` (Req 5.3 / Req 1.5 / Req 8.3).
+``stop_reason`` within its closed vocabulary — never exact text.
+Model identity comes exclusively from ``OLLAMA_BASE_URL`` /
+``OLLAMA_MODEL_NAME``.
 """
 
 from __future__ import annotations
@@ -84,7 +84,7 @@ class _NoopTool:
 
     The autonomous pattern registers no model-side tool schema, so a real model
     returns a final answer rather than a tool call; the tool exists only to
-    satisfy the required least-privilege allow-list (Req 6.4).
+    satisfy the required least-privilege allow-list.
     """
 
     name: str = "noop"
@@ -117,7 +117,7 @@ async def test_orchestrator_against_live_ollama() -> None:
 
 
 async def test_prompt_chain_against_live_ollama() -> None:
-    # Req 8.2 contract level: the chain records >=1 pre-gate step, each with a
+    # contract level: the chain records >=1 pre-gate step, each with a
     # non-empty output; final_output is left to the gate (text not asserted).
     result = await run_prompt_chain(
         "Write a short paragraph explaining what a local LLM is.",
@@ -129,7 +129,7 @@ async def test_prompt_chain_against_live_ollama() -> None:
 
 
 async def test_parallelization_against_live_ollama() -> None:
-    # Req 8.2 contract level: fan-out restores exactly n branches and produces a
+    # contract level: fan-out restores exactly n branches and produces a
     # non-empty aggregate, regardless of the branch text the model returns.
     n = 2
     result = await run_parallelization(
@@ -144,7 +144,7 @@ async def test_parallelization_against_live_ollama() -> None:
 
 
 async def test_evaluator_optimizer_against_live_ollama() -> None:
-    # Req 8.2 contract level: stop_reason stays inside its closed vocabulary
+    # contract level: stop_reason stays inside its closed vocabulary
     # (derived from the contract, not hardcoded) and final_output is non-empty.
     result = await run_evaluator_optimizer(
         "Write a one-sentence definition of edge computing.",
@@ -156,7 +156,7 @@ async def test_evaluator_optimizer_against_live_ollama() -> None:
 
 
 async def test_autonomous_agent_against_live_ollama() -> None:
-    # Req 8.2 contract level: the guardrail loop returns a stop_reason inside its
+    # contract level: the guardrail loop returns a stop_reason inside its
     # closed vocabulary and a non-negative cumulative budget.
     result = await run_autonomous_agent(
         "Answer concisely: what is 2 + 2?",

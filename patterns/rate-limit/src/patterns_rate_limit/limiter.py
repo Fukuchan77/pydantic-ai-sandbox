@@ -1,4 +1,4 @@
-"""Storage selection, counting, and the single 429 implementation (plan §3 A).
+"""Storage selection, counting, and the single 429 implementation.
 
 `RateLimiter` owns everything slowapi used to: which `limits` storage counts
 the hits (Redis, degrading to memory — B4), the fixed-window strategy slowapi

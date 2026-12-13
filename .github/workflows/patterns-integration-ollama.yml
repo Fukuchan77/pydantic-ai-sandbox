@@ -1,5 +1,4 @@
-# Spec 005 Req 8.2 / plan §6 — redesigned per the CI-strategy improvement plan
-# (specs/ci-strategy-review/improvement-plan.md, items P1 + P2), then narrowed
+# Redesigned after the CI-strategy review, then narrowed
 # further to manual-only (CI optimization: Actions usage-limit control).
 #
 # WHY THIS IS NOT AUTOMATIC AT ALL (supersedes P1's nightly + main-push
@@ -30,7 +29,7 @@
 #
 # Each lane's mise task (`patterns:test:integration:<lane>`) runs that lane's
 # whole tests/integration/ suite — six contract-level e2e cases per framework
-# lane (Spec 006-2a Req 12.2) — and is the single source of truth for how the
+# lane (-2a) — and is the single source of truth for how the
 # lane is exercised live (Constitution V).
 
 name: patterns-integration-ollama
@@ -43,7 +42,7 @@ permissions:
 
 env:
   OLLAMA_MODEL_NAME: granite4.1:8b
-  # RAG lane (Spec 007-2b Req 11.2 / Q-2): the gated e2e builds the index with a
+  # RAG lane: the gated e2e builds the index with a
   # real Ollama embedding model, supplied here as a sibling to the generation
   # LLM. Pinned to an explicit tag (model-ID hygiene — never `:latest`); the
   # granite-embedding family keeps parity with the granite4.1 generation model.
@@ -65,7 +64,7 @@ jobs:
       group: patterns-integration-ollama-${{ github.ref }}-${{ matrix.lane }}
       cancel-in-progress: true
     strategy:
-      # One lane's breakage must not cancel the others (plan §6 / P2 isolation).
+      # One lane's breakage must not cancel the others.
       fail-fast: false
       matrix:
         include:
@@ -178,8 +177,7 @@ jobs:
             docker exec ollama ollama pull "${OLLAMA_MODEL_NAME}"
           fi
 
-      # Only the rag lane embeds with a real Ollama model (Spec 007-2b Req 11.2
-      # / Q-2). Per-lane isolation (P2) means the other jobs never pay the
+      # Only the rag lane embeds with a real Ollama model . Per-lane isolation (P2) means the other jobs never pay the
       # ~563MB embedding-model warm-up.
       - name: Pull embedding model (skip if cached)
         if: ${{ matrix.embed }}

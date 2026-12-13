@@ -21,21 +21,21 @@ Human-in-the-Loop ハーネスの単一レーン（`patterns/hitl/`）。Anthrop
 その**正本**であり、
 [`patterns/contracts/tests/unit/test_contract_drift.py`](../contracts/tests/unit/test_contract_drift.py)
 が両者（クラス集合・フィールド集合・`Literal` 語彙）の一致を 1 点で検証する
-（Req 2.4 / 006-2a NFR-5）。`ActionType` は 011 の drift parser 制約に合わせた
+（006-2a）。`ActionType` は 011 の drift parser 制約に合わせた
 **col-0 名前付きエイリアス**で記述し、`action_type` フィールドはこのエイリアスを参照する
 （README 側の alias 解決とパッケージ側の `Literal` 展開が対称に一致する）。HITL レーンは
 3 名（`ActionType` / `ResolutionAction` / `SupportOutput`）をここからパス依存で import し、
-レーン内で再定義しない（NFR-3 / Req 1.3）。
+レーン内で再定義しない。
 
 ```python
-ActionType = Literal["DISCOUNT", "UPGRADE", "ESCALATE"]   # 是正の閉語彙（col-0 名前付きエイリアス、R2.2）
+ActionType = Literal["DISCOUNT", "UPGRADE", "ESCALATE"]   # 是正の閉語彙（col-0 名前付きエイリアス）
 
 class ResolutionAction(BaseModel):          # エージェントが提案する単一の是正ステップ
-    action_type: ActionType                 # 是正の種類。閉語彙 = ActionType（R2.2）
+    action_type: ActionType                 # 是正の種類。閉語彙 = ActionType
     target_id: str                          # アクション適用対象エンティティの識別子
-    amount_usd: float = Field(ge=0)         # 関与金額（USD）。負値禁止 = ポリシー検査対象（R3.5）
+    amount_usd: float = Field(ge=0)         # 関与金額（USD）。負値禁止 = ポリシー検査対象
 
-class SupportOutput(BaseModel):             # HITL サポートエージェントの終端構造化出力（R2.1）
+class SupportOutput(BaseModel):             # HITL サポートエージェントの終端構造化出力
     summary_of_issue: str                   # 顧客課題の簡潔な再述
     reasoning: str                          # 提案アクションプランの根拠
     requires_human_approval: bool           # action_plan のいずれかが人間承認を要したか
@@ -61,35 +61,35 @@ run は `result.output` に `DeferredToolRequests`（`approvals: list[ToolCallPa
 ツールは実行され（`override_args` で引数上書き可）、拒否は `ToolDenied(message=...)` の理由を
 モデルへ返して代替終端を促す。再開後は終端 `SupportOutput`（`TerminalResult`）か、さらに承認が
 必要な場合の再 defer（`PendingResult`）のいずれかを返す — この 2 分岐を
-`isinstance(result.output, DeferredToolRequests)` の明示分岐で型安全に確定する（R6.1）。
+`isinstance(result.output, DeferredToolRequests)` の明示分岐で型安全に確定する。
 
 | 段 | 実装 | 決定論シーム / 不変条件 |
 |---|---|---|
-| DI seam | `create_app(*, agent, store=None, instrument=True)`（[`app.py`](src/patterns_hitl/app.py)） | sse の keyword-only 注入を鏡映。テストは `FunctionModel` / `TestModel` 製 agent と素の `SessionStore()` を注入し実 I/O ゼロで全経路駆動（R8.6 / R10.4） |
-| エージェント | `build_agent(model)`（[`agent.py`](src/patterns_hitl/agent.py)） | `output_type=[SupportOutput, DeferredToolRequests]`、`instructions=...`（`system_prompt` 不使用）、`instrument=True` は渡さない（v2 で `TypeError`、R3.2） |
-| 停止・再開 | `start` / `resume`（[`harness.py`](src/patterns_hitl/harness.py)） | `usage_limits=LIMITS`、resume は `message_history` + `deferred_tool_results` + `usage=stored.usage` を再注入し予算を run 間通算（R7.1/7.2）。`UsageLimitExceeded` は専用例外へ変換（R7.3） |
-| 状態保持 | `SessionStore`（[`store.py`](src/patterns_hitl/store.py)） | `session_id → (message_history, RunUsage)` のインメモリ正本（R8.4）。Protocol が 013 / Durable 差し替え点 |
-| ポリシー検査 | `@output_validator`（[`agent.py`](src/patterns_hitl/agent.py)） | `action_plan` 内に閾値超過額 + `requires_human_approval=False` があれば `ModelRetry`（R3.5） |
+| DI seam | `create_app(*, agent, store=None, instrument=True)`（[`app.py`](src/patterns_hitl/app.py)） | sse の keyword-only 注入を鏡映。テストは `FunctionModel` / `TestModel` 製 agent と素の `SessionStore()` を注入し実 I/O ゼロで全経路駆動 |
+| エージェント | `build_agent(model)`（[`agent.py`](src/patterns_hitl/agent.py)） | `output_type=[SupportOutput, DeferredToolRequests]`、`instructions=...`（`system_prompt` 不使用）、`instrument=True` は渡さない（v2 で `TypeError`） |
+| 停止・再開 | `start` / `resume`（[`harness.py`](src/patterns_hitl/harness.py)） | `usage_limits=LIMITS`、resume は `message_history` + `deferred_tool_results` + `usage=stored.usage` を再注入し予算を run 間通算。`UsageLimitExceeded` は専用例外へ変換 |
+| 状態保持 | `SessionStore`（[`store.py`](src/patterns_hitl/store.py)） | `session_id → (message_history, RunUsage)` のインメモリ正本。Protocol が 013 / Durable 差し替え点 |
+| ポリシー検査 | `@output_validator`（[`agent.py`](src/patterns_hitl/agent.py)） | `action_plan` 内に閾値超過額 + `requires_human_approval=False` があれば `ModelRetry` |
 
 ## 型安全
 
 - 契約 `ActionType` / `ResolutionAction` / `SupportOutput` は `patterns_contracts` の単一実体。
-  レーンはパス依存で import し再定義しない（NFR-3）。pyright **strict**（Python 3.14）で検査。
+  レーンはパス依存で import し再定義しない。pyright **strict**（Python 3.14）で検査。
 - 承認判断は pydantic-ai の `ToolApproved` / `ToolDenied` をそのまま用い、API スキーマ
   （`Decision`）→ これらへの写像は `app.py` が所有する。`Any` は API 境界（`args` 写像）に留め、
   内側へは Pydantic モデルへ narrow してから流す。
 - 再開後も `DeferredToolRequests` が返り得る点を `isinstance` 分岐で型分割し、
-  `TerminalResult | PendingResult` として呼び出し側へ返す（R6.1）。
+  `TerminalResult | PendingResult` として呼び出し側へ返す。
 
 ## テスト
 
 - **オフライン hermetic**（NFR）: 全 unit がネットワーク I/O ゼロで完走。conftest で
   `pydantic_ai.models.ALLOW_MODEL_REQUESTS = False` を強制する。
 - **FunctionModel 台本**: 終端応答は `ToolCallPart("final_result", ...)`（出力ツール呼び出し）
-  必須（テキスト終端は出力リトライ枯渇で失敗、R10.2）。1 メッセージ目 → 承認必須ツール呼び出し、
+  必須（テキスト終端は出力リトライ枯渇で失敗）。1 メッセージ目 → 承認必須ツール呼び出し、
   以降 → `final_result` 終端の 2 フェーズ台本で 停止 → 承認 → 再開 → `SupportOutput` を検証する。
 - **TestModel(call_tools=[...])**: 既定 `'all'` は `requires_approval` ツールも呼ぶため、
-  承認不要経路の検証では対象を絞る（R10.3）。
+  承認不要経路の検証では対象を絞る。
 - **カバレッジゲート**: 兄弟レーン parity で `fail_under = 98`（NFR）。追加した `patterns_contracts`
   形状は contracts パッケージのゲートで別途カバーする。
 
@@ -97,10 +97,10 @@ run は `result.output` に `DeferredToolRequests`（`approvals: list[ToolCallPa
 
 - [`observability.py`](src/patterns_hitl/observability.py) の `enable_observability(app)` が
   `logfire.configure()` + `logfire.instrument_pydantic_ai()` + `instrument_fastapi(app)` を
-  try/except で包む **fail-soft ブートストラップ**（R9.1）。exporter 未設定・失敗時は `False` を
+  try/except で包む **fail-soft ブートストラップ**。exporter 未設定・失敗時は `False` を
   返して起動を継続する（テストは未設定環境で `create_app()` が成功することを検証）。
 - `Agent(instrument=True)` は v2 に存在しない（`TypeError`）ため計装は
-  `logfire.instrument_pydantic_ai()` に統一する（レビュー修正 ①、R3.2）。
+  `logfire.instrument_pydantic_ai()` に統一する（レビュー修正 ①）。
 
 ## セキュリティ
 
@@ -109,8 +109,8 @@ run は `result.output` に `DeferredToolRequests`（`approvals: list[ToolCallPa
   backing test）が `patterns/hitl/src/` を走査する（R12）。
 - **v1 併用時の下限（記述のみ）**: pydantic-ai v1 を併用する場合、SSRF/XSS 系アドバイザリの
   修正を含む **`>=1.99.0`** をフロアとする。本 HITL レーンは既知アドバイザリのない v2 ライン
-  （`pydantic-ai-slim>=2.9.0`）上に構築するため、この下限は v1 相互運用時の要件（R13.2）。
-- **authn/authz 設計ノート(Spec 013 Req 10、2026-12-10 改訂)**: レーンは認証そのもの
+  （`pydantic-ai-slim>=2.9.0`）上に構築するため、この下限は v1 相互運用時の要件。
+- **authn/authz 設計ノート (2026-12-10 改訂)**: レーンは認証そのもの
   (トークン検証・IdP)を持たない。代わりに `create_app(authenticate=...)` で**認証済み主体を返す
   `Authenticator` の注入を必須**とする(既定なし — 未指定で起動すると自己承認が黙って通るため)。
   `Authenticator` は `Request` から検証済みの `Principal(subject, roles)` を返すか `401` を送出する
@@ -138,7 +138,7 @@ CVE-2026-25580（<1.56.0、信頼できない `message_history` 経由の SSRF�
 `422` で拒絶する — `message_history` / `usage` / `model` フィールドをこれらのモデルに
 **そもそも定義しないこと自体が要件**（定義されていない以上、拒絶対象フィールドの列挙も
 不要）。この二重（サーバー正本 + スキーマ遮断）により CVE-2026-25580 系の注入経路は
-ネットワーク到達前に遮断される（R4.1–R4.4）。
+ネットワーク到達前に遮断される。
 
 ### 受信者 allow-list とスティッキー taint（X-9）
 
@@ -162,7 +162,7 @@ CVE-2026-25580（<1.56.0、信頼できない `message_history` 経由の SSRF�
   `"no record on file"` という固定文字列（顧客入力ではない）を返す miss はラッチしない。
 
 `HitlHarness` / `create_app` は `deps_factory` を受け取り、run ごとの `HitlDeps`
-（`customer_directory` = recipient allow-list と taint の発生源）を組み立てる（Spec 013 Req 13）。
+（`customer_directory` = recipient allow-list と taint の発生源）を組み立てる。
 `deps_factory` は `authenticate` と同じく**必須引数**（既定なし）。`HitlDeps` そのもの（空ディレクトリ）を渡すと両ゲートは無効になるが、それは呼び出し側の明示的な選択として残る。
 `tainted` は停止点ごとに `SessionRecord` へ保存し、resume 時に復元する（stop/resume 境界で
 フラグが消えない）。agent 層は
@@ -175,13 +175,13 @@ CVE-2026-25580（<1.56.0、信頼できない `message_history` 経由の SSRF�
 その fetch は pydantic-ai v2 の **`safe_download` 経路**（またはプライベートアドレス範囲・
 クラウドメタデータエンドポイントを遮断する同等の egress ガード。IPv6 遷移形式のアドレスも
 対象）を必ず経由しなければならず、`force_download='allow-local'` のようなバイパスを本番
-コードパスで有効化してはならない（R5.1/R5.2）。根拠は **CVE-2026-46678**（IPv6 遷移形式を
+コードパスで有効化してはならない。根拠は **CVE-2026-46678**（IPv6 遷移形式を
 利用した SSRF ガードのバイパス）— このアドバイザリが埋め込み IPv4 アドレスの検査を要求する
-理由になっている（R5.3）。この禁止は
+理由になっている。この禁止は
 [`tests/unit/test_egress_policy.py`](tests/unit/test_egress_policy.py) がレーン `src/` 全体を
 走査して回帰的に固定する（将来 URL 取得ツールを追加する実装者への red シグナル）。
 
-> **検証基準版（R6.3 / R13.3 再掲）**: 上記の設計根拠・ポリシーが前提とする挙動は
+> **検証基準版（ 再掲）**: 上記の設計根拠・ポリシーが前提とする挙動は
 > **pydantic-ai-slim 2.9.0 / 2026-07-11** の実行検証を基準とする（詳細は下記
 > 「使用ライブラリと検証基準版」）。
 
@@ -207,10 +207,10 @@ pydantic-ai が**公式に統合をドキュメント化**している先は次�
 | `pydantic-ai-slim[openai]` | `>=2.9.0` | deferred-tools（`ApprovalRequired` / `DeferredToolRequests` / `ToolApproved` / `ToolDenied`）と `UsageLimits`。`openai` extra は Ollama 結合用 |
 | `fastapi` | `>=0.136` | `POST /run` / `POST /resume` app-factory（`requires-python>=3.14`、sse レーンと同床） |
 | `pydantic` | `>=2,<2.14` | 契約モデル基底。runtime 閉包を stable に固定 |
-| `logfire` | 最新 | `instrument_pydantic_ai` / `instrument_fastapi` の fail-soft 計装（R9.1） |
+| `logfire` | 最新 | `instrument_pydantic_ai` / `instrument_fastapi` の fail-soft 計装 |
 | `pytest` / `pytest-asyncio` / `pytest-cov` / `pyright` / `ruff` / `pip-audit` / `httpx` | dev | `asyncio_mode = "auto"`、`fail_under = 98`、pyright strict、レーン lockfile の pip-audit |
 
-> **検証基準版（R13.3）**: 本レーンの pydantic-ai v2 HITL API 使用（停止・再開フロー、
+> **検証基準版**: 本レーンの pydantic-ai v2 HITL API 使用（停止・再開フロー、
 > `output_type=[SupportOutput, DeferredToolRequests]`、`UsageLimits` の run 間通算、
 > `TestModel(call_tools=...)`）は **pydantic-ai-slim 2.9.0 / 2026-07-11** の実行検証を基準とする。
 > pyproject のフロア `>=2.9.0` はこの基準に固定する。モデル ID は版に追従して 3〜6 か月で

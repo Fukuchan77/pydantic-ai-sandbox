@@ -94,7 +94,7 @@ class AuthzDecision(_StrictModel):
 
 
 class ApprovalGateResult(_StrictModel):
-    """Independent human-approval gate decision (R1.4)."""
+    """Independent human-approval gate decision."""
 
     needs_approval: bool
     status: Literal["approved", "pending_approval", "not_required"]

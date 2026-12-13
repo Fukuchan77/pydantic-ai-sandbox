@@ -1,4 +1,4 @@
-"""Two-stage PII masking with fail-closed residual scanning (H-4, R4.3)."""
+"""Two-stage PII masking with fail-closed residual scanning (H-4)."""
 
 from __future__ import annotations
 

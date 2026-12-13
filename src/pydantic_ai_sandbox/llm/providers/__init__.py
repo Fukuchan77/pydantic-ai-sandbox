@@ -1,4 +1,4 @@
-"""Per-provider Model builders (plan.md §2.3 / §2.4).
+"""Per-provider Model builders.
 
 Each module in this package owns the construction recipe for one LLM
 backend and nothing else. The factory in :mod:`pydantic_ai_sandbox.llm.factory`

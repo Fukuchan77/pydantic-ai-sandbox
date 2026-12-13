@@ -1,4 +1,4 @@
-"""Evaluator-optimizer pattern — LlamaIndex implementation (Spec 006-2a Req 5).
+"""Evaluator-optimizer pattern — LlamaIndex implementation (-2a).
 
 Generator→evaluator loop (Anthropic "Building Effective Agents"): a generator
 produces a candidate, an evaluator judges it as ``pass`` or ``revise``, and the
@@ -11,11 +11,11 @@ input — until the evaluator passes or ``max_iterations`` is reached.
   LLM's capability (tool-call structured output for function-calling models, the
   text-completion + JSON-parser program for the plain completion fake); both
   paths land on a Pydantic-validated :class:`_Evaluation`, so an out-of-vocabulary
-  verdict raises instead of silently passing (mirrors routing's Req 2.3
+  verdict raises instead of silently passing (mirrors routing's
   guarantee). The schema embeds a ``verdict`` property, which is the seam the
-  offline ``VerdictSequencedLLM`` fake (Task 4.3) keys off — the quoted
+  offline ``VerdictSequencedLLM`` fake keys off — the quoted
   ``"verdict"`` token in a structured-predict prompt selects its verdict cursor,
-  so a ``revise → … → pass`` transition replays deterministically (Req 5.3/5.4).
+  so a ``revise → … → pass`` transition replays deterministically.
 
 Unlike the routing / prompt-chaining / parallelization lanes this pattern is a
 plain ``for`` loop rather than a LlamaIndex ``Workflow``: the loop is inherently
@@ -26,10 +26,10 @@ Workflow is not mandatory here).
 ``iterations`` records every generate/evaluate round; ``final_output`` carries
 the accepted candidate on ``passed`` or the last candidate on
 ``max_iterations``; ``stop_reason`` is fixed to the
-:class:`~patterns_contracts.OptimizationResult` vocabulary (Req 5.4).
+:class:`~patterns_contracts.OptimizationResult` vocabulary.
 
 Observability is OpenInference's process-global ``LlamaIndexInstrumentor``
-(plan §9, Req 9.1): callers install it via
+: callers install it via
 :func:`patterns_llamaindex.observability.instrument_llamaindex`, which captures
 the leaf ``acomplete`` / ``astructured_predict`` spans. This module embeds no
 instrumentation hook, matching the other LlamaIndex lanes.
@@ -81,7 +81,7 @@ class _Evaluation(BaseModel):
 
 
 def _generator_prompt(task: str, previous_candidate: str, feedback: str) -> str:
-    """Build the generator input, folding in prior feedback on a revise (Req 5.3).
+    """Build the generator input, folding in prior feedback on a revise.
 
     Args:
         task: The original user task seeding every iteration.
@@ -126,7 +126,7 @@ async def run_evaluator_optimizer(
         An :class:`~patterns_contracts.OptimizationResult` whose ``iterations``
         record every round, whose ``final_output`` is the accepted candidate
         (``passed``) or the last candidate (``max_iterations``), and whose
-        ``stop_reason`` is fixed to that two-value vocabulary (Req 5.4).
+        ``stop_reason`` is fixed to that two-value vocabulary.
 
     Raises:
         ValueError: If ``max_iterations`` is not positive — a zero/negative cap

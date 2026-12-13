@@ -1,4 +1,4 @@
-"""``ModelFactory`` dispatch (plan.md §2.2).
+"""``ModelFactory`` dispatch.
 
 Single window from ``LLM_PROVIDER`` (or an explicit override) to a
 ``pydantic_ai.models.Model`` instance. The mapping is hard-coded against
@@ -6,14 +6,14 @@ the :data:`pydantic_ai_sandbox.config.LLMProvider` Literal alphabet and
 guarded by ``tests/unit/test_factory_dispatch.py`` so silent drift between
 ``Settings`` and the dispatch table fires the suite.
 
-Boundary rules (plan.md §2.2 境界規則):
+Boundary rules:
 
 * ``get_model`` itself does **no** network I/O. The Ollama branch
   delegates to :func:`_build_ollama`, which constructs the OpenAI
   client lazily; the first HTTP call is the eventual ``agent.run(...)``
   invocation. Locked by ``tests/unit/test_factory_ollama_no_io.py``.
 * The ``"fallback"`` branch delegates to
-  :func:`pydantic_ai_sandbox.llm.fallback._build_fallback` (T5.4). That
+  :func:`pydantic_ai_sandbox.llm.fallback._build_fallback`. That
   module imports ``_MVP_STUB_PROVIDERS`` and ``get_model`` from here,
   so the dispatch import is performed lazily inside the branch to keep
   the otherwise-circular module graph initialisable.
@@ -24,7 +24,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 # The provider-specific builders below are spec-mandated underscore-prefixed
-# names (plan.md §2.3 / §2.4) signalling "package-internal helpers, callable
+# names signalling "package-internal helpers, callable
 # only via :func:`get_model`". Each provider module exports the helper through
 # ``__all__``; the leading underscore is communicating intent to humans rather
 # than module-private semantics, and the pyright suppressions on each line
@@ -47,7 +47,7 @@ if TYPE_CHECKING:
     from pydantic_ai.models import Model
 
 # Public from the package's perspective even though the leading
-# underscore matches the spec wording (plan.md §2.4); listed in
+# underscore matches the spec wording; listed in
 # ``__all__`` so consumers (`_build_fallback` in T5.4, the dispatch
 # contract test) can import it without tripping ``reportPrivateUsage``.
 __all__ = ["_MVP_STUB_PROVIDERS", "get_model"]
@@ -56,10 +56,10 @@ _MVP_STUB_PROVIDERS: frozenset[str] = frozenset({"anthropic", "bedrock"})
 """Provider names whose builder is a NotImplementedError stub in MVP.
 
 watsonx was promoted out of this set in feature ``002-watsonx-provider``
-(Task 4.2): it now resolves to a real :func:`_build_watsonx` Model. Only
+: it now resolves to a real :func:`_build_watsonx` Model. Only
 ``anthropic`` and ``bedrock`` remain stubs.
 
-Public so :func:`pydantic_ai_sandbox.llm.fallback._build_fallback` (T5.4)
+Public so :func:`pydantic_ai_sandbox.llm.fallback._build_fallback`
 can detect "every member of FALLBACK_ORDER is a stub" configurations and
 fail-fast at startup rather than at first ``/chat`` call. Drift between
 this set and the actual stub modules is caught by
@@ -89,7 +89,7 @@ def get_model(provider: str | None = None) -> Model:
         RuntimeError: Surfaced from :func:`_build_fallback` when
             ``provider == "fallback"`` and every member of
             ``Settings.fallback_order`` is itself a stub provider
-            (Req 4.5 構成段).
+            ( 構成段).
         ValueError: When ``provider`` is not a member of the
             :data:`pydantic_ai_sandbox.config.LLMProvider` alphabet.
     """

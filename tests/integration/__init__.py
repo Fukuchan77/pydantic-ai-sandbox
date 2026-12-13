@@ -3,7 +3,7 @@
 Tests in this package exercise the full V2 Beta stack against a *real*
 external backend (currently Ollama on ``OLLAMA_BASE_URL``). They are
 gated by the ``RUN_INTEGRATION_OLLAMA=1`` environment variable so the
-default ``mise run test`` lane stays network-free (plan.md AD-5).
+default ``mise run test`` lane stays network-free.
 
 Run them explicitly with::
 
@@ -11,9 +11,9 @@ Run them explicitly with::
 
 The lane is intentionally separate from ``tests/unit`` because:
 
-* CI runs unit and integration on different jobs (Plan §4.3 →
+* CI runs unit and integration on different jobs
   ``.github/workflows/ci.yml`` vs ``integration-ollama.yml``);
-* unit tests assume zero outbound traffic (Req 10.2), and accidentally
+* unit tests assume zero outbound traffic, and accidentally
   importing an integration helper into a unit test would break that
   invariant. Keeping the package separate makes the boundary literal.
 """

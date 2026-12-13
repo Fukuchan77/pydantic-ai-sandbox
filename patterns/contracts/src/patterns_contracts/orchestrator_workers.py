@@ -1,10 +1,10 @@
-"""Orchestrator-workers pattern contracts (Spec 006-2a Req 1.3).
+"""Orchestrator-workers pattern contracts (-2a).
 
 This module is the single source of truth for the orchestrator-workers pattern's
 planner/worker/synthesizer Pydantic models; the normative copy also lives in
 ``patterns/orchestrator-workers/README.md`` fenced block, asserted equal by the
-single-point drift test (Task 2.3). Ported unchanged from the per-lane
-``contracts.py`` duplicates of Spec 005 (NFR-3).
+single-point drift test. Ported unchanged from the per-lane
+``contracts.py`` duplicates in the earlier per-lane layout.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ class OrchestratedResult(BaseModel):
 
     ``plan`` keeps the planner's *full* subtask list while ``results`` is
     capped at ``max_workers`` — together with ``truncated`` this makes any
-    cap enforcement discernible from the result alone (Req 3.2).
+    cap enforcement discernible from the result alone.
     """
 
     plan: TaskPlan

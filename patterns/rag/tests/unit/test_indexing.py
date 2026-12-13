@@ -1,10 +1,10 @@
-"""Index-build + embedding-seam tests for the RAG lane (Req 3.1, 3.2, 6.3).
+"""Index-build + embedding-seam tests for the RAG lane.
 
 ``build_index`` is the embedding dependency-injection seam: the offline unit lane injects
 the deterministic ``HashEmbedding`` fake (content -> sha256 -> fixed-dimension vector) so no
-embedding service is contacted (R3.2 / R6.3), while the gated integration lane injects real
+embedding service is contacted, while the gated integration lane injects real
 Ollama embeddings. The default storage is an in-memory ``SimpleVectorStore`` -- external
-vector-store integrations (CVE-2025-1793 SQLi) stay out of scope (R9.1), pinned here so an
+vector-store integrations (CVE-2025-1793 SQLi) stay out of scope, pinned here so an
 upstream default change is caught.
 """
 
@@ -24,7 +24,7 @@ _CHUNKS = [
 ]
 
 
-# --- HashEmbedding fake (Req 3.2, 6.3): deterministic, offline, fixed dimension ---
+# --- HashEmbedding fake: deterministic, offline, fixed dimension ---
 
 
 def test_hash_embedding_is_deterministic_across_instances() -> None:
@@ -54,7 +54,7 @@ def test_hash_embedding_distinguishes_distinct_texts() -> None:
     )
 
 
-# --- build_index (Req 3.1, 3.2): ChunkRecord -> TextNode, injected embeddings, in-memory store ---
+# --- build_index: ChunkRecord -> TextNode, injected embeddings, in-memory store ---
 
 
 def test_build_index_creates_one_node_per_chunk_keyed_by_chunk_id() -> None:
@@ -71,14 +71,14 @@ def test_build_index_preserves_source_and_locator_metadata() -> None:
 
 
 def test_build_index_uses_in_memory_simple_vector_store() -> None:
-    # CVE-2025-1793 avoidance: the lane owns an in-memory SimpleVectorStore default (R9.1).
+    # CVE-2025-1793 avoidance: the lane owns an in-memory SimpleVectorStore default.
     index = build_index(_CHUNKS, embed_model=HashEmbedding())
     assert isinstance(index.vector_store, SimpleVectorStore)
 
 
 def test_build_index_embeds_every_chunk_with_injected_model() -> None:
     # The injected model's fixed dimension must appear on every stored vector -- proof the DI
-    # seam (not some library default) produced the embeddings (R3.2).
+    # seam (not some library default) produced the embeddings.
     embed = HashEmbedding(dim=16)
     index = build_index(_CHUNKS, embed_model=embed)
     vector_store = index.vector_store
@@ -90,6 +90,6 @@ def test_build_index_embeds_every_chunk_with_injected_model() -> None:
 
 def test_build_index_handles_empty_chunk_sequence() -> None:
     # An empty corpus must build cleanly (run_rag turns the empty retrieval into an
-    # EmptyCitationError downstream, Task 7) rather than crash here.
+    # EmptyCitationError downstream) rather than crash here.
     index = build_index([], embed_model=HashEmbedding())
     assert len(index.docstore.docs) == 0

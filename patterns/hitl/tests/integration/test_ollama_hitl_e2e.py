@@ -1,10 +1,10 @@
-"""Gated Ollama integration tests for the HITL stop/approve/resume flow (Task 8.1).
+"""Gated Ollama integration tests for the HITL stop/approve/resume flow.
 
 Skipped unless ``RUN_INTEGRATION_PATTERNS=1``. Drives the real ``create_app``
-app-factory (the same DI seam Task 6's hermetic tests use, plan.md HitlApp)
+app-factory
 with a live Ollama model behind ``build_agent``, over ``httpx.ASGITransport``
 -- no real network hop, but a real model completion. Two cases, matching this
-lane's ``EXPECT_LIVE_TESTS=2`` (mise.toml, Task 7.1):
+lane's ``EXPECT_LIVE_TESTS=2`` (mise.toml):
 
 * an approval path: ``/run`` stops on an approval-gated tool call, ``/resume``
   approves it, and the run reaches a terminal ``SupportOutput``.
@@ -46,7 +46,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 # A resumed run whose tool remains approval-gated can re-defer under the same
-# session (plan.md R6.1); this bounds how many /resume round-trips a test
+# session; this bounds how many /resume round-trips a test
 # drives before treating a still-pending run as a failure.
 _MAX_RESUME_ROUND_TRIPS = 5
 
@@ -56,7 +56,7 @@ _DISCOUNT_PROMPT = (
 
 
 def _ollama_model() -> Model:
-    """Build the Ollama-backed model from the environment (Req 12.1 / model-ID hygiene)."""
+    """Build the Ollama-backed model from the environment (model-ID hygiene)."""
     from pydantic_ai.models.openai import OpenAIChatModel
     from pydantic_ai.providers.ollama import OllamaProvider
 

@@ -1,7 +1,7 @@
-"""Hermetic timeout-passthrough tests for ``LiteLLMModel.request`` (Tasks 2.2 → 3.5).
+"""Hermetic timeout-passthrough tests for ``LiteLLMModel.request`` ( → 3.5).
 
 Pins that both configured timeout phases reach :func:`litellm.acompletion` shaped
-as ``httpx.Timeout(read, connect=connect)`` (Req 5.1 / 10.1) — the **same** shaping
+as ``httpx.Timeout(read, connect=connect)`` — the **same** shaping
 the SDK transport applies to its ``httpx`` client
 (``WatsonxSDKModel._build_client``, ``watsonx.py``: ``httpx.Timeout(read,
 connect=connect)``), so timeout behaviour is parity-equivalent across transports.
@@ -96,7 +96,7 @@ async def test_timeout_passed_as_httpx_timeout_instance(
     """The ``timeout`` kwarg reaches ``acompletion`` as a structured ``httpx.Timeout``.
 
     Not a bare ``float``: a single scalar would collapse the connect and read
-    phases into one budget, dropping the distinct connect timeout (Req 5.1). The
+    phases into one budget, dropping the distinct connect timeout. The
     structured object is what carries both phases through to the backend.
     """
     timeout = await _capture_timeout(monkeypatch, _model())
@@ -118,7 +118,7 @@ async def test_both_connect_and_read_phases_reach_acompletion(
     connect: float,
     read: float,
 ) -> None:
-    """Both configured phases reach ``acompletion``, correctly mapped (Req 5.1 / 10.1).
+    """Both configured phases reach ``acompletion``, correctly mapped.
 
     ``connect`` lands on ``httpx.Timeout.connect`` and ``read`` on
     ``httpx.Timeout.read`` — proving the configured values flow through verbatim
@@ -146,7 +146,7 @@ async def test_timeout_shape_matches_sdk_read_seeds_overall_default(
     (and ``connect`` distinct) proves the exact documented shape — distinguishing it
     from an ``httpx.Timeout(connect=..., read=...)`` spelling that would leave
     write / pool unset — so the LiteLLM path stays parity-equivalent to the SDK
-    ``httpx`` client (Req 5.1).
+    ``httpx`` client.
     """
     timeout = await _capture_timeout(monkeypatch, _model())
 

@@ -1,4 +1,4 @@
-"""Provider-agnostic ``LiteLLMModel`` routing chat via ``litellm.acompletion()`` (plan.md C2).
+"""Provider-agnostic ``LiteLLMModel`` routing chat via ``litellm.acompletion()``.
 
 A :class:`pydantic_ai.models.Model` subclass that executes one non-streaming chat
 through ``litellm.acompletion()`` and adapts it to the Pydantic AI **V2 (Beta)**
@@ -9,7 +9,7 @@ is **not** a new factory dispatch entry (watsonx still dispatches to
 ``_build_watsonx``, which internally selects the litellm transport).
 
 The OpenAI-shaped message / tool / response mapping is delegated to the shared
-``llm._openai_mapping`` module (Req 11 / ADR-1) so this transport and
+``llm._openai_mapping`` module so this transport and
 ``WatsonxSDKModel`` consume one implementation and cannot drift.
 
 Boundary contract — what this module does **NOT** own:
@@ -26,9 +26,9 @@ Boundary contract — what this module does **NOT** own:
   :class:`pydantic_ai.models.fallback.FallbackModel` chain belongs to
   ``llm.fallback``; this model's obligation is only that request failures surface
   as :class:`pydantic_ai.exceptions.ModelAPIError` so ``fallback_on`` can recover
-  them (Task 2.3).
+  them.
 
-Construction is I/O-free (Req 1.3): the first network call is the first
+Construction is I/O-free: the first network call is the first
 :meth:`request`.
 
 ---------------------------------------------------------------------------
@@ -66,7 +66,7 @@ from pydantic_ai.exceptions import ModelAPIError
 from pydantic_ai.models import Model
 from pydantic_ai.profiles import DEFAULT_PROFILE, ModelProfile, merge_profile
 
-# Shared OpenAI-shaped mapping (Req 11 / ADR-1): the same helpers and
+# Shared OpenAI-shaped mapping: the same helpers and
 # ``build_response`` the watsonx SDK transport consumes. The ``_map_*`` names are
 # spec-mandated underscore helpers imported across the module boundary; the scoped
 # pyright suppressions acknowledge that hop without weakening the strict ruleset
@@ -89,11 +89,11 @@ if TYPE_CHECKING:
 class LiteLLMModel(Model):
     """Pydantic AI ``Model`` executing one non-streaming chat via ``litellm.acompletion()``.
 
-    Task 2.1 lands the I/O-free constructor and the ``model_name`` / ``system`` /
+    lands the I/O-free constructor and the ``model_name`` / ``system`` /
     ``profile`` properties that drive instrumentation and output-mode selection;
-    Task 2.2 lands :meth:`request`. The ``system`` value is derived once from the
+    lands :meth:`request`. The ``system`` value is derived once from the
     route provider segment and is the *same* value stamped onto the response
-    ``provider_name`` (Req 1.4 parity).
+    ``provider_name`` (parity).
     """
 
     def __init__(
@@ -106,7 +106,7 @@ class LiteLLMModel(Model):
         timeout_connect: float,
         timeout_read: float,
     ) -> None:
-        """Store the route + transport config; perform no network I/O (Req 1.3).
+        """Store the route + transport config; perform no network I/O.
 
         Args:
             model_name: The LiteLLM route ``<provider>/<model_id>`` (e.g.
@@ -118,7 +118,7 @@ class LiteLLMModel(Model):
             api_base: Backend base URL (e.g. the watsonx URL).
             custom_llm_provider: Optional explicit LiteLLM provider override.
                 Not set by ``_build_litellm`` (always ``None`` on the watsonx
-                route); reserved for future generic-model wiring (Req 1.2).
+                route); reserved for future generic-model wiring.
             timeout_connect: Connect-phase timeout (seconds) → ``acompletion``.
             timeout_read: Read-phase timeout (seconds) → ``acompletion``.
         """
@@ -132,17 +132,17 @@ class LiteLLMModel(Model):
         # Derived once from the route provider segment (``<provider>/`` prefix),
         # falling back to ``"litellm"`` for a prefix-less route. The same value is
         # passed to ``build_response(provider_name=...)`` so ``gen_ai.system`` and
-        # the response provider agree and match the SDK path (Req 1.4).
+        # the response provider agree and match the SDK path.
         self._system = model_name.split("/", 1)[0] if "/" in model_name else "litellm"
 
     @property
     def model_name(self) -> str:
-        """Return the LiteLLM route → ``gen_ai.request.model`` (Req 1.2)."""
+        """Return the LiteLLM route → ``gen_ai.request.model``."""
         return self._model_name
 
     @property
     def system(self) -> str:
-        """Return the route provider segment → ``gen_ai.system`` (Req 1.4).
+        """Return the route provider segment → ``gen_ai.system``.
 
         ``"watsonx"`` for a ``watsonx/<id>`` route; ``"litellm"`` for a
         prefix-less route. Matches the SDK transport for the watsonx route so
@@ -152,7 +152,7 @@ class LiteLLMModel(Model):
 
     @cached_property
     def profile(self) -> ModelProfile:
-        """Keep ``supports_json_schema_output`` falsy for tool-mode parity (Req 1.5).
+        """Keep ``supports_json_schema_output`` falsy for tool-mode parity.
 
         ``build_chat_agent`` wraps output in :class:`pydantic_ai.NativeOutput` /
         forces ``response_format`` only when the resolved profile reports
@@ -170,17 +170,17 @@ class LiteLLMModel(Model):
         model_settings: ModelSettings | None,
         model_request_parameters: ModelRequestParameters,
     ) -> ModelResponse:
-        """Execute one non-streaming inference via ``litellm.acompletion()`` (Req 1.1).
+        """Execute one non-streaming inference via ``litellm.acompletion()``.
 
         Maps the history and tool definitions to the OpenAI-shaped payload via the
         shared ``_openai_mapping`` helpers, calls ``acompletion`` with
-        ``num_retries=0`` (Req 4.2 / ADR-2 — the fallback chain is the sole
+        ``num_retries=0`` (the fallback chain is the sole
         resilience layer) and both timeout phases shaped as
-        ``httpx.Timeout(read, connect=connect)`` (Req 5.1), then normalises the
+        ``httpx.Timeout(read, connect=connect)``, then normalises the
         returned ``litellm.ModelResponse`` object into the OpenAI-shaped ``dict``
         the shared :func:`build_response` consumes.
 
-        The ``.model_dump()`` normalization is load-bearing for Req 2.4: it
+        The ``.model_dump()`` normalization is load-bearing: it
         preserves ``tool_calls[].function.arguments`` as the raw JSON string the
         backend sent (Granite double-encodes its args), where attribute access or
         a re-parsing variant would corrupt them. ``build_response`` is then stamped
@@ -207,22 +207,22 @@ class LiteLLMModel(Model):
         Raises:
             ModelAPIError: For any failure raised by ``acompletion()`` — wrapped
                 and chained via ``raise ... from`` so ``FallbackModel.fallback_on``
-                (default ``(ModelAPIError,)``) can recover it (Req 4.1).
+                (default ``(ModelAPIError)``) can recover it.
             NotImplementedError: For an unsupported (e.g. multimodal) message part
                 — surfaced unwrapped from the mapping layer (fail loud); the map
                 runs before the wrapped call, so it is never reached by the
-                broad ``except`` (Req 4.3).
+                broad ``except``.
             UnexpectedModelBehavior: For a choiceless completion — surfaced
                 unwrapped from :func:`build_response`, which sits outside the
                 ``try`` so it is never misclassified as ``ModelAPIError`` (fail
-                loud, Req 3.3 / 4.3).
+                loud).
         """
         del model_settings  # not mapped to acompletion params (see docstring)
-        # Function-local import of the optional ``litellm`` dependency (Req 6.2):
+        # Function-local import of the optional ``litellm`` dependency:
         # ``llm.factory`` imports the watsonx module (and thus this one) eagerly, so
         # a module-level import would force the heavy ``litellm`` package on every
         # deployment — including SDK-only ones. The builder's import guard
-        # (``_build_litellm``, Task 4.2) has already failed loud with a ``ValueError``
+        # (``_build_litellm``) has already failed loud with a ``ValueError``
         # if the package is absent, so by request time it is present.
         import litellm
 
@@ -231,12 +231,12 @@ class LiteLLMModel(Model):
         # ``litellm``'s stubs type ``acompletion``'s ``messages`` / ``tools`` as
         # ``List[Unknown]`` (hence ``reportUnknownMemberType`` on the reference) and
         # ``timeout`` as ``float | int | None`` even though it forwards an
-        # ``httpx.Timeout`` to the backend at runtime (research.md: both connect and
-        # read phases reach the backend — Req 5.1). The scoped suppressions
+        # ``httpx.Timeout`` to the backend at runtime
+        # read phases reach the backend). The scoped suppressions
         # acknowledge the loose stubs without weakening the strict ruleset.
         timeout = httpx.Timeout(self._timeout_read, connect=self._timeout_connect)
         # The broad ``except`` is deliberate and scoped to **only** the
-        # ``acompletion`` call (Req 4.1). LiteLLM multiplexes many backends, each
+        # ``acompletion`` call. LiteLLM multiplexes many backends, each
         # raising its own provider-specific exception hierarchy (``litellm.*Error``,
         # ``httpx.*``, provider-SDK errors) with no shared base we could narrowly
         # name; so unlike the SDK transport's specific tuple, every transport
@@ -244,8 +244,8 @@ class LiteLLMModel(Model):
         # so ``FallbackModel.fallback_on`` (default ``(ModelAPIError,)``) can
         # recover it. ``.model_dump()`` and ``build_response`` sit **below** this
         # block precisely so a post-call mapping/response error
-        # (``UnexpectedModelBehavior`` for a choiceless completion, Req 3.3) is
-        # never misclassified as a recoverable ``ModelAPIError`` (Req 4.3).
+        # (``UnexpectedModelBehavior`` for a choiceless completion) is
+        # never misclassified as a recoverable ``ModelAPIError``.
         try:
             response = await litellm.acompletion(  # pyright: ignore[reportUnknownMemberType]
                 model=self._model_name,
@@ -257,7 +257,7 @@ class LiteLLMModel(Model):
                 num_retries=0,
                 timeout=timeout,  # pyright: ignore[reportArgumentType]
             )
-        except Exception as exc:  # Req 4.1: every acompletion failure → ModelAPIError for fallback
+        except Exception as exc:  # every acompletion failure → ModelAPIError for fallback
             # BLE001 is intentionally not suppressed here: ruff's blind-except lane
             # flags only excepts that *swallow*; this one re-raises (``from exc``),
             # so it is already compliant. The breadth rationale is documented in the
@@ -267,7 +267,7 @@ class LiteLLMModel(Model):
         # ``acompletion`` returns ``ModelResponse | CustomStreamWrapper`` per its
         # stubs; we never stream, so it is the non-streaming ``ModelResponse``.
         # ``.model_dump()`` yields the OpenAI-shaped dict ``build_response`` consumes,
-        # preserving raw tool-call arg strings (Req 2.4). The suppression covers the
+        # preserving raw tool-call arg strings. The suppression covers the
         # union member ``CustomStreamWrapper`` (which has no ``model_dump``) and the
         # stub's partially-unknown ``model_dump`` signature.
         raw = cast("dict[str, Any]", response.model_dump())  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]
@@ -281,13 +281,13 @@ class LiteLLMModel(Model):
         model_request_parameters: ModelRequestParameters,
         run_context: RunContext[Any] | None = None,
     ) -> AsyncGenerator[StreamedResponse]:
-        """Reject streaming — deferred to future work (Req 8.1-8.3).
+        """Reject streaming — deferred to future work.
 
-        Streaming is out of scope for this transport (spec.md "Out of Scope"): the
+        Streaming is out of scope for this transport: the
         ``/chat`` endpoint issues a single non-streaming :meth:`request`. This
         override raises a greppable, model-named ``NotImplementedError`` **before
         any yield** rather than silently downgrading to a non-streaming request
-        (Req 8.2) or inheriting the base ABC's generic message — so a future caller
+        or inheriting the base ABC's generic message — so a future caller
         wiring streaming gets an explicit, actionable signal. The signature mirrors
         the base exactly so the override stays Liskov-compatible; the unreachable
         ``yield`` keeps it an async generator for the ``@asynccontextmanager``
@@ -295,7 +295,7 @@ class LiteLLMModel(Model):
 
         Raises:
             NotImplementedError: Always — streaming support is deferred. The message
-                names the model so the refusal is greppable (Req 8.3).
+                names the model so the refusal is greppable.
         """
         del messages, model_settings, model_request_parameters, run_context
         msg = f"LiteLLM streaming support deferred to future work (model: {self.model_name})"

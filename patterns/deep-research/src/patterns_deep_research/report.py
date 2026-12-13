@@ -1,4 +1,4 @@
-"""Report writer for the Deep Research lane (Spec 009 Req 6).
+"""Report writer for the Deep Research lane.
 
 The final stage merges the parallel sub-researchers' findings into one coherent,
 citation-grounded report — the synthesizer role of the orchestrator-workers
@@ -57,7 +57,7 @@ async def write_report(
     truncated: bool = False,
     instrumentation: InstrumentationSettings | None = None,
 ) -> ResearchReport:
-    """Synthesise the findings into a citation-grounded ``ResearchReport`` (Req 6).
+    """Synthesise the findings into a citation-grounded ``ResearchReport``.
 
     Args:
         brief: The scoped brief the report must address.

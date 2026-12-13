@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 class FakeClock:
-    """Deterministic injectable clock for unit tests (R2.2)."""
+    """Deterministic injectable clock for unit tests."""
 
     def __init__(self, initial: datetime | None = None) -> None:
         self._now = initial if initial is not None else datetime(2026, 12, 6, 0, 0, 0, tzinfo=UTC)

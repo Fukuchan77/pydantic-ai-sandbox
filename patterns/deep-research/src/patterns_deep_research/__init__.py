@@ -1,7 +1,7 @@
 """Deep Research multi-agent application lane of the cross-framework patterns.
 
 This package implements the Anthropic orchestrator/sub-researcher architecture on
-PydanticAI primitives (Spec 009): a lead agent scopes a query into a brief/plan,
+PydanticAI primitives: a lead agent scopes a query into a brief/plan,
 bounded parallel sub-researchers run search→read→reflect loops over an injected
 ``SearchProvider``, and a report writer synthesises a citation-grounded report.
 The public surface is flattened here so callers import the entry, the search seam,

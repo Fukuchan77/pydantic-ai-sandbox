@@ -1,4 +1,4 @@
-"""Tool-registration contract tests for ``build_chat_agent`` (Task 6.1).
+"""Tool-registration contract tests for ``build_chat_agent``.
 
 Locks two facts about :func:`pydantic_ai_sandbox.agents.chat_agent.build_chat_agent`:
 
@@ -35,7 +35,7 @@ from pydantic_ai_sandbox.agents.chat_agent import build_chat_agent, search_kb
 def test_build_chat_agent_registers_at_least_one_tool() -> None:
     """The agent built by ``build_chat_agent`` carries ≥ 1 tool.
 
-    Using ``TestModel`` keeps the test network-free (Req 10.2) while
+    Using ``TestModel`` keeps the test network-free while
     threading through the same registration path the production code
     uses. ``run_sync`` populates ``last_model_request_parameters`` with
     the toolset that was visible to the model on this turn.
@@ -65,7 +65,7 @@ def test_search_kb_tool_is_named_search_kb() -> None:
 
 
 def test_search_kb_signature_first_param_is_runcontext() -> None:
-    """The first positional parameter is a :class:`RunContext` (Req 6.3).
+    """The first positional parameter is a :class:`RunContext`.
 
     ``@agent.tool`` (vs ``@agent.tool_plain``) is the V2 form that
     receives ``RunContext`` as the first argument. We check the source
@@ -101,7 +101,7 @@ def test_search_kb_signature_first_param_is_runcontext() -> None:
 
 
 def test_search_kb_signature_returns_list_of_str() -> None:
-    """The return annotation is ``list[str]`` (Req 6.3 wording)."""
+    """The return annotation is ``list[str]`` (wording)."""
     hints = get_type_hints(search_kb)
     assert "return" in hints, "search_kb must declare a return annotation"
     return_annotation = hints["return"]
@@ -132,7 +132,7 @@ def test_search_kb_description_sent_to_model_carries_no_developer_commentary() -
     assert params is not None
     (tool,) = [t for t in params.function_tools if t.name == "search_kb"]
     schema_text = f"{tool.description}\n{tool.parameters_json_schema}"
-    for banned in ("MVP", "spec.md", "T11.1", "T6.1", "stub", "test_chat_agent_tool"):
+    for banned in ("MVP", "stub", "test_chat_agent_tool"):
         assert banned.lower() not in schema_text.lower(), (
             f"{banned!r} found in model-facing tool schema: {schema_text}"
         )

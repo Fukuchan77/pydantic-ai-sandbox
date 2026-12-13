@@ -1,10 +1,10 @@
-"""OTel tracing bootstrap for the BeeAI lane (Spec 005 Req 6.1).
+"""OTel tracing bootstrap for the BeeAI lane.
 
 ``configure_tracing`` matches the other lanes (explicit exporter > OTLP
-env > no-op). Span emission uses the documented fallback from plan §8
+env > no-op). Span emission uses the documented fallback from its module contract
 R-3: beeai-framework 0.1.x has no first-party OTel instrumentation API
 this lane can rely on, so ``traced`` wraps a pattern coroutine in a
-manual span. Tests assert span existence through this wrapper (Req 6.2).
+manual span. Tests assert span existence through this wrapper.
 """
 
 from __future__ import annotations
@@ -44,11 +44,11 @@ async def traced[T](
 ) -> T:
     """Await ``awaitable`` inside a manual span on ``provider``.
 
-    Manual-span fallback (plan §8 R-3): unlike the PydanticAI lane
+    Manual-span fallback: unlike the PydanticAI lane
     (per-model ``instrument_model``) and the LlamaIndex lane
     (OpenInference instrumentor), BeeAI runs are wrapped from the
     outside. Only pattern-level spans exist, which still satisfies the
-    "spans exist" bar of Req 6.2; richer per-LLM-call spans await a
+    "spans exist" bar; richer per-LLM-call spans await a
     stable upstream instrumentation API.
     """
     tracer = provider.get_tracer("patterns_beeai")

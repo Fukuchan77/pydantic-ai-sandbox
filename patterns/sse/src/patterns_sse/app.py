@@ -1,8 +1,8 @@
-"""FastAPI app and SSE delivery for the SSE lane (Spec 008-2c Req 3/4/6/7).
+"""FastAPI app and SSE delivery for the SSE lane (-2c).
 
-``create_app`` is the DI seam (ADR-2): it builds the FastAPI app with an
-``EventSource`` injected, so the lane src stays framework-agnostic (NFR-3 /
-R3.3) -- offline tests inject a scripted fake, the gated Ollama integration
+``create_app`` is the DI seam: it builds the FastAPI app with an
+``EventSource`` injected, so the lane src stays framework-agnostic
+-- offline tests inject a scripted fake, the gated Ollama integration
 injects a pydantic-ai ``run_stream_events`` adapter. The single endpoint
 ``POST /sse/runs`` drives that producer and streams each ``SseEvent`` over
 ``text/event-stream`` via sse-starlette's ``EventSourceResponse``.
@@ -10,15 +10,15 @@ injects a pydantic-ai ``run_stream_events`` adapter. The single endpoint
 The body generator owns the delivery invariants:
 
 * it forwards events in source order ``step_started -> tool_called* -> token* ->
-  completed`` (R4.1) -- the producer owns the ordering, the app preserves it;
+  completed`` -- the producer owns the ordering, the app preserves it;
 * a run-time error becomes a terminal ``error`` event and is never silently
-  swallowed (R4.3); ``completed`` / ``error`` always end the stream (R4.4);
+  swallowed; ``completed`` / ``error`` always end the stream;
 * client disconnect surfaces as ``asyncio.CancelledError`` from sse-starlette's
   task group -- re-raised after cleanup, with the producer released in
-  ``finally`` (R6.1/6.3). ``request.is_disconnected()`` is the cooperative
+  ``finally``. ``request.is_disconnected()`` is the cooperative
   active-break the clarifications adopted on top of that;
 * one app span is opened per request from the injected ``tracer_provider``
-  (R7.1, ADR-5); with no provider the span is a no-op.
+; with no provider the span is a no-op.
 
 A safety cap and a per-send timeout (R-2) keep a non-terminating or stalled
 producer from wedging ``ASGITransport``, which buffers the whole finite stream
@@ -64,7 +64,7 @@ _GENERIC_ERROR_MESSAGE = "run failed"
 
 # R-2 backstop: a producer that forgets its terminal marker must never hang
 # ASGITransport (which buffers the whole finite stream, ADR-4a). Real runs end
-# far below this via the contract's `completed` / `error` markers (R4.4).
+# far below this via the contract's `completed` / `error` markers.
 _MAX_EVENTS = 1000
 
 # R-2: bound a single `send` so a stalled client cannot wedge the body task.
@@ -78,14 +78,14 @@ class RunRequest(BaseModel):
     """Request body for ``POST /sse/runs``."""
 
     # Non-empty after stripping: an empty / whitespace-only query is invalid input
-    # rejected with 422 before any streaming begins (R3.1; plan.md "空クエリ -> 4xx").
+    # rejected with 422 before any streaming begins.
     query: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUERY_CHARS)
     ] = Field(description="The query that drives the agent run; non-empty, at most 8192 chars.")
 
 
 def _open_span(tracer_provider: TracerProvider | None) -> AbstractContextManager[object]:
-    """Open one app span per request (R7.1, ADR-5); a no-op when no provider is injected."""
+    """Open one app span per request; a no-op when no provider is injected."""
     if tracer_provider is None:
         return nullcontext()
     return tracer_provider.get_tracer(_TRACER_NAME).start_as_current_span(_SPAN_NAME)
@@ -112,7 +112,7 @@ async def _event_stream(
     Order, termination, disconnect and span handling follow the module docstring.
 
     Args:
-        request: The live request, polled for client disconnect (R6.1).
+        request: The live request, polled for client disconnect.
         source: The injected ``EventSource`` producing the run's events.
         query: The query forwarded to ``source.stream``.
         tracer_provider: Provider for the per-request span, or ``None`` for no-op.
@@ -127,23 +127,23 @@ async def _event_stream(
                 sent = 0
                 async for event in agen:
                     if await request.is_disconnected():
-                        break  # cooperative active-break on client disconnect (R6.1)
+                        break  # cooperative active-break on client disconnect
                     yield to_sse(event)
                     sent += 1
                     if sent >= _MAX_EVENTS:
                         # R-2 backstop against a non-terminating producer: terminate
                         # explicitly with an `error` marker rather than truncating
-                        # silently, so the stream always ends on a marker (R4.3/R4.4).
+                        # silently, so the stream always ends on a marker.
                         yield to_sse(ErrorEvent(message=f"stream exceeded {_MAX_EVENTS} events"))
                         break
             except asyncio.CancelledError:
-                raise  # client went away mid-stream; never swallow it (R6.3)
-            except Exception as exc:  # noqa: BLE001 - any run-time error must terminate the stream as `error`, not crash it (R4.3)
+                raise  # client went away mid-stream; never swallow it
+            except Exception as exc:  # noqa: BLE001 - any run-time error must terminate the stream as `error`, not crash it
                 yield to_sse(ErrorEvent(message=_report_failure(exc)))
     finally:
         aclose = getattr(agen, "aclose", None)
         if aclose is not None:
-            await aclose()  # release the producer generator (R6.1)
+            await aclose()  # release the producer generator
 
 
 def create_app(
@@ -151,12 +151,12 @@ def create_app(
     event_source: EventSource,
     tracer_provider: TracerProvider | None = None,
 ) -> FastAPI:
-    """Build the SSE FastAPI app with the event producer injected (DI seam, R3.3/NFR-3).
+    """Build the SSE FastAPI app with the event producer injected (DI seam).
 
     Args:
         event_source: The producer driven per request (scripted fake offline, a
             pydantic-ai adapter in the gated integration).
-        tracer_provider: Provider opening one span per request (R7.1); ``None``
+        tracer_provider: Provider opening one span per request; ``None``
             disables tracing.
 
     Returns:
@@ -171,7 +171,7 @@ def create_app(
     async def run_stream(  # pyright: ignore[reportUnusedFunction]
         body: RunRequest, request: Request
     ) -> EventSourceResponse:
-        """Stream the injected producer's events for ``body.query`` (R3.1)."""
+        """Stream the injected producer's events for ``body.query``."""
         return EventSourceResponse(
             _event_stream(request, event_source, body.query, tracer_provider),
             send_timeout=_SEND_TIMEOUT_SECONDS,

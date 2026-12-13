@@ -1,4 +1,4 @@
-"""Routing pattern — BeeAI Framework implementation (Spec 005 Req 2).
+"""Routing pattern — BeeAI Framework implementation.
 
 BeeAI Workflows are state machines: each step receives the shared
 Pydantic state, mutates it, and returns the next step name (or
@@ -10,7 +10,7 @@ Structured output goes through ``ChatModel.create_structure``; the result
 dict is then explicitly re-validated with ``RouteDecision.model_validate``
 in *our* code, so an out-of-vocabulary route raises ``ValidationError``
 regardless of how a given backend implements structure generation
-(Req 2.3 — no silent fallback).
+(no silent fallback).
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ def _build_workflow(llm: ChatModel) -> Workflow[_RoutingState, str]:
             schema=RouteDecision,
             messages=[UserMessage(_CLASSIFY_PROMPT.format(query=state.query))],
         )
-        # Explicit contract validation in lane code (Req 2.3): backends may
+        # Explicit contract validation in lane code: backends may
         # or may not validate internally; this line is the guarantee.
         state.decision = RouteDecision.model_validate(output.object)
         return "answer"
@@ -99,8 +99,8 @@ async def run_routing(query: str, *, llm: ChatModel) -> RoutedAnswer:
     Args:
         query: End-user question to triage and answer.
         llm: BeeAI ``ChatModel``. Tests pass the scripted fake
-            (network-free, Req 4.1); the integration lane passes
-            ``OllamaChatModel`` (Req 5.3).
+            (network-free); the integration lane passes
+            ``OllamaChatModel``.
 
     Returns:
         The contract-level :class:`RoutedAnswer`.

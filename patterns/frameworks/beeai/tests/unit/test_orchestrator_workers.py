@@ -1,4 +1,4 @@
-"""Orchestrator-workers unit tests (Spec 005 Req 3 / 4.3)."""
+"""Orchestrator-workers unit tests."""
 
 from __future__ import annotations
 

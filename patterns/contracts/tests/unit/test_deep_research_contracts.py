@@ -1,4 +1,4 @@
-"""Behavioral shape contract for the Deep Research models (Spec 009 Req 2.1).
+"""Behavioral shape contract for the Deep Research models.
 
 Complements the AST/introspection parity in ``test_contract_drift.py`` by
 exercising the Deep Research contracts at runtime: that they re-export from the

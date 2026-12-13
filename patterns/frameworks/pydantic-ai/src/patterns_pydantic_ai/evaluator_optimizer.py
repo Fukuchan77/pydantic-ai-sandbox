@@ -1,4 +1,4 @@
-"""Evaluator-optimizer pattern — PydanticAI implementation (Spec 006-2a Req 5).
+"""Evaluator-optimizer pattern — PydanticAI implementation (-2a).
 
 Generator→evaluator loop (Anthropic "Building Effective Agents"): a generator
 produces a candidate, an evaluator judges it as ``pass`` or ``revise``, and the
@@ -9,12 +9,12 @@ input — until the evaluator passes or ``max_iterations`` is reached.
 * The evaluator is a structured ``agent.run`` whose output exposes a ``verdict``
   property, so the offline ``verdict_sequenced_model`` fake can dispatch
   generator vs. evaluator calls by schema and replay a ``revise → … → pass``
-  transition deterministically (Task 4.1 seam, Req 5.3/5.4).
+  transition deterministically (seam).
 
 ``iterations`` records every generate/evaluate round; ``final_output`` carries
 the accepted candidate on ``passed`` or the last candidate on
 ``max_iterations``; ``stop_reason`` is fixed to the
-:class:`~patterns_contracts.OptimizationResult` vocabulary (Req 5.4).
+:class:`~patterns_contracts.OptimizationResult` vocabulary.
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ def _evaluator_agent(model: Model) -> Agent[None, _Evaluation]:
 
 
 def _generator_prompt(task: str, previous_candidate: str, feedback: str) -> str:
-    """Build the generator input, folding in prior feedback on a revise (Req 5.3).
+    """Build the generator input, folding in prior feedback on a revise.
 
     Args:
         task: The original user task seeding every iteration.
@@ -133,7 +133,7 @@ async def run_evaluator_optimizer(
         An :class:`~patterns_contracts.OptimizationResult` whose ``iterations``
         record every round, whose ``final_output`` is the accepted candidate
         (``passed``) or the last candidate (``max_iterations``), and whose
-        ``stop_reason`` is fixed to that two-value vocabulary (Req 5.4).
+        ``stop_reason`` is fixed to that two-value vocabulary.
 
     Raises:
         ValueError: If ``max_iterations`` is not positive — a zero/negative cap

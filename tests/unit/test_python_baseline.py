@@ -1,17 +1,17 @@
-"""Rules-as-tests contract for the root Python 3.14 baseline (Spec 014 R2.4/R2.5).
+"""Rules-as-tests contract for the root Python 3.14 baseline.
 
 Every tool/config pin that must track the root's target Python series —
 ``pyproject.toml`` ``requires-python``, ``mise.toml``, Ruff ``target-version``,
 Pyright ``pythonVersion``, the pre-commit ``pyright`` hook name, and the CI
 workflow's onboarding comment — is fixed here as one executable contract
 (Constitution Principle 1), with ``EXPECTED_SERIES`` as the single place the
-target series is declared. Task 1.2 raises every pinned file to match
+target series is declared. raises every pinned file to match
 ``EXPECTED_SERIES`` in the same change that turns this module green.
 
 Two checks are included for completeness but are deliberately NOT the basis
 for this module's red state on the current 3.13 baseline: the running
 interpreter already matches ``.python-version`` and ``ibm-watsonx-ai``'s
-``ModelInference`` already imports cleanly under 3.13 (ADR-1), so both stay
+``ModelInference`` already imports cleanly under 3.13, so both stay
 green regardless of ``EXPECTED_SERIES``. The red evidence comes from the six
 pin-matching tests below, each of which still names a 3.13 pin.
 """
@@ -95,7 +95,7 @@ def _ci_workflow_series() -> str:
 
 
 def _watsonx_import_succeeds() -> bool:
-    # The import itself is the contract under test (ADR-1); referencing the
+    # The import itself is the contract under test; referencing the
     # class afterwards (rather than a bare `noqa: F401`) keeps both ruff and
     # pyright strict satisfied without an ignore comment.
     try:
@@ -119,7 +119,7 @@ def test_interpreter_matches_python_version_file() -> None:
 
 
 def test_watsonx_import_succeeds() -> None:
-    """`ibm-watsonx-ai`'s ModelInference must import on the running interpreter (ADR-1)."""
+    """`ibm-watsonx-ai`'s ModelInference must import on the running interpreter."""
     assert _watsonx_import_succeeds(), (
         "ibm_watsonx_ai.foundation_models.ModelInference failed to import "
         f"on Python {_interpreter_series()}"

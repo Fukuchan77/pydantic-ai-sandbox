@@ -1,4 +1,4 @@
-"""Bounded-iteration guardrail tests for the Deep Research lane (Spec 009 Req 4.3, 7).
+"""Bounded-iteration guardrail tests for the Deep Research lane.
 
 A sub-researcher's search→read→reflect loop must stop at ``max_iterations`` even
 when the model never judges the evidence sufficient, flagging ``Finding.truncated``

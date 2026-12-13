@@ -1,12 +1,12 @@
-"""``GET /healthz`` route (plan.md §2.7 / Req 1.3).
+"""``GET /healthz`` route.
 
 Returns ``{"status": "ok", "provider": <settings.llm_provider>}`` with
 HTTP 200. The provider field is sourced from :class:`Settings` via the
 :func:`get_settings_dep` ``Depends`` factory so flipping ``LLM_PROVIDER``
-flips the response with no code change — an explicit Req 1.3 requirement
+flips the response with no code change — an explicit requirement
 exercised by ``tests/unit/test_health.py``.
 
-Boundary rules from plan.md §2.7:
+Boundary rules from its module contract:
 
 * the handler does not touch ``ModelFactory`` or any agent — health
   must not depend on a reachable LLM backend (Ollama may be down while

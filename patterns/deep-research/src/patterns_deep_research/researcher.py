@@ -1,4 +1,4 @@
-"""Sub-researcher agent for the Deep Research lane (Spec 009 Req 4).
+"""Sub-researcher agent for the Deep Research lane.
 
 One sub-researcher owns one ``SubQuestion`` in its own context window (the
 Anthropic separate-context principle that stops parallel researchers from
@@ -122,23 +122,23 @@ async def run_subquestion(
     digest_fn: Callable[[Sequence[SearchResult]], str] = _results_digest,
     brief: ResearchBrief | None = None,
 ) -> Finding:
-    """Run the bounded search→read→reflect loop for one subquestion (Req 4.2-4.4).
+    """Run the bounded search→read→reflect loop for one subquestion.
 
     Args:
         subquestion: The self-contained subquestion to research.
         model: PydanticAI model powering the reflect and compression turns (DI seam).
         search: The injected ``SearchProvider`` — the only tool the researcher can
-            reach (least privilege, Req 7).
+            reach (least privilege).
         max_iterations: Hard cap on reflect turns; on exhaustion the finding is
-            flagged ``truncated`` (Req 4.3). Must be >= 1.
-        top_k: Per-search result cap (unbounded-consumption guard, Req 7). Must be >= 1.
+            flagged ``truncated``. Must be >= 1.
+        top_k: Per-search result cap (unbounded-consumption guard). Must be >= 1.
         instrumentation: Optional ``InstrumentationSettings``; when set every model
             call emits ``gen_ai.*`` spans. ``None`` runs uninstrumented.
         digest_fn: Seam that renders the gathered results into the **reflect** turn's
             prompt block. Defaults to ``_results_digest`` (byte-compatible current
             behaviour); inject ``notes.compact_digest`` to opt into note-based
-            compaction (Spec 010 Req 1.1-1.2). The compression turn always uses the
-            full ``_results_digest`` to preserve citation grounding (ADR-A).
+            compaction. The compression turn always uses the
+            full ``_results_digest`` to preserve citation grounding.
         brief: The lead's ``ResearchBrief`` (objective + ``out_of_scope``),
             prefixed onto both the reflect and compression prompts via
             :func:`_scope_block` so this researcher stays aligned with the
@@ -209,7 +209,7 @@ async def run_subquestion(
         subquestion=subquestion,
         summary=draft.summary,
         citations=citations,
-        # Hand off distilled notes, never the raw transcript (Spec 010 Req 2.2);
+        # Hand off distilled notes, never the raw transcript;
         # distill_notes([]) is [] so an empty gather stays the safe default.
         notes=distill_notes(collected),
         iterations=iterations,

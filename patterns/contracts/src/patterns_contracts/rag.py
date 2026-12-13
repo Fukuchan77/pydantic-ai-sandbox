@@ -1,17 +1,17 @@
-"""RAG application-layer contracts (Spec 007-2b Req 4.1, 5.1).
+"""RAG application-layer contracts (-2b).
 
 This module is the single source of truth for the RAG pattern's retrieval and
 answer Pydantic models; the normative copy also lives in
 ``patterns/rag/README.md`` fenced block, asserted equal by the single-point
 drift test once the ``rag`` README is registered. The RAG lane (``patterns_rag``)
 imports these via the ``patterns/contracts`` path dependency rather than
-duplicating them (NFR-3).
+duplicating them.
 
 RAG is the first *application layer* contract (not one of the six workflow
 patterns): a ``locator`` is a document-type-independent anchor string (e.g.
-``page=3`` / ``section=2.1`` / ``char=120-240``, ADR-4) and ``chunk_id`` is the
+``page=3`` / ``section=2.1`` / ``char=120-240``) and ``chunk_id`` is the
 deterministic key (``f"{source}::{ordinal:04d}"``) a ``Citation`` must point at.
-The >=1-citation invariant (Req 4.2) and dangling-citation loud-fail (Req 4.3)
+The >=1-citation invariant and dangling-citation loud-fail
 are enforced in the RAG pipeline (``rag.citation``), not as field constraints
 here -- the contract stays a plain, dependency-zero shape.
 """
@@ -36,22 +36,20 @@ class RetrievedChunk(BaseModel):
         description="Document-type-independent anchor (e.g. page=3 / char=120-240)."
     )
     text: str = Field(description="The chunk text used to ground an answer.")
-    score: float = Field(description="Retrieval score; ties break by ascending chunk_id (R3.3).")
+    score: float = Field(description="Retrieval score; ties break by ascending chunk_id.")
 
 
 class Citation(BaseModel):
     """A source anchor backing one claim in the answer; must point at a real chunk."""
 
     source: str = Field(description="Document identifier of the cited chunk.")
-    locator: str = Field(description="Anchor within the source the citation refers to (R4.4).")
-    chunk_id: str = Field(
-        description="chunk_id of a retrieved chunk; dangling values loud-fail (R4.3)."
-    )
+    locator: str = Field(description="Anchor within the source the citation refers to.")
+    chunk_id: str = Field(description="chunk_id of a retrieved chunk; dangling values loud-fail.")
     score: float = Field(description="Retrieval score of the backing chunk.")
 
 
 class RagAnswer(BaseModel):
-    """Final RAG output: an answer with the citations that ground it (>=1, R4.2)."""
+    """Final RAG output: an answer with the citations that ground it (>=1)."""
 
     answer: str = Field(description="Answer text generated from the retrieved chunks.")
     citations: list[Citation] = Field(

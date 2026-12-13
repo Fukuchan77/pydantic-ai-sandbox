@@ -1,4 +1,4 @@
-# Python prerelease lane: informational only, it never blocks a merge (spec 014 Requirement 6).
+# Python prerelease lane: informational only, it never blocks a merge.
 # This repository is the verification lane for CPython newer than the hub's (3.15 beta, 3.16 alpha
 # once uv can install it); the learning repos and the hub keep stable interpreters.
 #

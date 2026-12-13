@@ -1,4 +1,4 @@
-"""``FunctionModel`` fakes for fallback / failure injection (plan.md §2.10).
+"""``FunctionModel`` fakes for fallback / failure injection.
 
 Two builders are exposed:
 
@@ -87,8 +87,7 @@ def function_model_returning_json(
     Args:
         payload: Dict serialised via :func:`json.dumps`. Pass an
             unexpected shape (e.g. ``{"unexpected": "shape"}``) to
-            exercise the ``ChatResponse`` validation failure path
-            (T9.2 / Req 3.4).
+            exercise the ``ChatResponse`` validation failure path.
         model_name: Identifier surfaced in instrumentation spans.
 
     Returns:
@@ -113,27 +112,27 @@ def watsonx_function_model_failing(
 ) -> FunctionModel:
     """Build a watsonx-flavoured ``FunctionModel`` that always raises ``ModelAPIError``.
 
-    A thin specialisation of :func:`function_model_raising` for the watsonx
-    failover lane (Task 3.2, consumed by Task 7.6). The double stands in for a
-    failing ``WatsonxSDKModel`` *without* importing the SDK or touching the
-    network: it raises :class:`pydantic_ai.exceptions.ModelAPIError`, which is
-    the exact class ``FallbackModel`` recovers by default
-    (``fallback_on=(ModelAPIError,)``). A real ``WatsonxSDKModel`` is required
-    to wrap every SDK failure into ``ModelAPIError`` for this same reason
-    (plan.md Entity 2); this fake encodes that contract on the test side so
-    fallback tests stay hermetic.
+        A thin specialisation of :func:`function_model_raising` for the watsonx
+        failover lane (consumed). The double stands in for a
+        failing ``WatsonxSDKModel`` *without* importing the SDK or touching the
+        network: it raises :class:`pydantic_ai.exceptions.ModelAPIError`, which is
+        the exact class ``FallbackModel`` recovers by default
+        (``fallback_on=(ModelAPIError)``). A real ``WatsonxSDKModel`` is required
+        to wrap every SDK failure into ``ModelAPIError`` for this same reason
+    ; this fake encodes that contract on the test side so
+        fallback tests stay hermetic.
 
-    Args:
-        message: Error text carried by the raised ``ModelAPIError`` — vary it
-            to distinguish multiple failing members in one chain.
-        model_name: Identifier surfaced in the ``FallbackModel`` chain span
-            (``"fallback:...,watsonx"``); defaults to ``"watsonx"`` so failover
-            tests can assert watsonx participated in (and failed out of) the
-            chain.
+        Args:
+            message: Error text carried by the raised ``ModelAPIError`` — vary it
+                to distinguish multiple failing members in one chain.
+            model_name: Identifier surfaced in the ``FallbackModel`` chain span
+                (``"fallback:...,watsonx"``); defaults to ``"watsonx"`` so failover
+                tests can assert watsonx participated in (and failed out of) the
+                chain.
 
-    Returns:
-        A ``FunctionModel`` ready to seat as a ``FallbackModel`` member or to
-        drive a direct ``Agent(model=...)`` failure path.
+        Returns:
+            A ``FunctionModel`` ready to seat as a ``FallbackModel`` member or to
+            drive a direct ``Agent(model=...)`` failure path.
     """
     return function_model_raising(
         ModelAPIError(model_name=model_name, message=message),

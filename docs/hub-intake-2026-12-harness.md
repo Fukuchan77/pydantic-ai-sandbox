@@ -2,12 +2,12 @@
 
 - **作成日**: 2026-12-06
 - **宛先**: `vaz-agentic-ai-next`（差分レビュー・採否の正本はハブ側 `docs/agentic-harness-design-review.md` および `docs/adr/0011-harness-design-intake.md`）
-- **検証レーン**: [`patterns/harness/`](../patterns/harness/README.md)（Spec `015-harness-design-verification`、独立 `uv` プロジェクト、Python 3.14 / CPython 3.14.5）
+- **検証レーン**: [`patterns/harness/`](../patterns/harness/README.md)
 - **取り込み手順**: ハブ `docs/dependency-policy.md` §8.2 に従う（**1 項目 1 PR**、本検証記録へのリンク付き、**設定ファイル・実装ファイルのコピー禁止**、ハブ側で再実装する）
 
 散文は日本語、識別子・パス・コードは英語。
 
-**未検証の外部事実に関する注意（`spec.md` 前提）**: 承認者 `Fukuchan77` が持ち込んだハーネス設計書が挙げる外部事実（CVE 番号、ツールの版、各社の導入事例）は本検証では未検証である。ハブへ取り込む各 PR では、必要に応じて一次情報で再検証すること。また、設計書の版指定（Python 3.12、pydantic-ai 0.1、LiteLLM 1.65 など）には従わず、現行の `patterns/harness/uv.lock`（Python 3.14.5）で検証した。DBOS から Inngest（ハブ ADR-0005）への置き換え、Kata/gVisor/MinIO WORM アーカイブ、TypeScript 版（`@cedar-policy/cedar-wasm` 等）は Out of Scope としている。
+**未検証の外部事実に関する注意（ 前提）**: 承認者 `Fukuchan77` が持ち込んだハーネス設計書が挙げる外部事実（CVE 番号、ツールの版、各社の導入事例）は本検証では未検証である。ハブへ取り込む各 PR では、必要に応じて一次情報で再検証すること。また、設計書の版指定（Python 3.12、pydantic-ai 0.1、LiteLLM 1.65 など）には従わず、現行の `patterns/harness/uv.lock`（Python 3.14.5）で検証した。DBOS から Inngest（ハブ ADR-0005）への置き換え、Kata/gVisor/MinIO WORM アーカイブ、TypeScript 版（`@cedar-policy/cedar-wasm` 等）は Out of Scope としている。
 
 ---
 
@@ -129,11 +129,11 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
   - `patterns/harness/tests/integration/test_postgres_ledger.py`（実 PostgreSQL 7 テスト、`EXPECT_LIVE_TESTS=7` ガード配線済み）
 - **閉じるギャップ**: 監査ログの追記前 PII 漏洩防止（全テキスト列＋再帰的 payload マスキング＋事後スキャン fail-closed）、既存行改ざん・中間削除・並替・末尾削除（独立 `CheckpointStore` 照合）の検知、および DB アプリロールからの `UPDATE` / `DELETE` / `TRUNCATE` 剥奪の形式検証を揃えた。
 - **実機テストに関する記録**:
-  - 初回の PR #65 CI（run `47600635144`）で実 PostgreSQL 17 に対して 7 テストを実行した際、`LOCK TABLE ... IN EXCLUSIVE MODE` はテーブルの `UPDATE`/`DELETE`/`TRUNCATE` 権限を要求する PostgreSQL 仕様のため、R4.2 で権限剥奪した `INSERT, SELECT` 専用アプリロールで `InsufficientPrivilege` になる実機特有の不具合を捕捉した。
+  - 初回の PR #65 CI（run `47600635144`）で実 PostgreSQL 17 に対して 7 テストを実行した際、`LOCK TABLE ... IN EXCLUSIVE MODE` はテーブルの `UPDATE`/`DELETE`/`TRUNCATE` 権限を要求する PostgreSQL 仕様のため、 で権限剥奪した `INSERT, SELECT` 専用アプリロールで `InsufficientPrivilege` になる実機特有の不具合を捕捉した。
   - トランザクション単位のアドバイザリロック `SELECT pg_advisory_xact_lock(<key>::bigint)`（テーブル名由来の 63-bit 非負ハッシュ、権限不要かつ `COMMIT`/`ROLLBACK` で自動解放、`UNIQUE (prev_hash)` と併用）へ切り替えたコミット `bf648ea` にて、PR #65 CI `.github/workflows/patterns-ci.yml` の `harness` ジョブ（run `47602063479` / job `145932303983`、`postgres:17-alpine`、`EXPECT_LIVE_TESTS=7`）で 7 テストすべて（`NOSUPERUSER NOCREATEDB NOCREATEROLE` アプリロールの `UPDATE`/`DELETE`/`TRUNCATE` `InsufficientPrivilege` 拒否、欠番後検証、改ざん・中間削除・別接続からの末尾削除検知）が通過したことを確認し、本表 status を `verified` へ更新した。
   - ローカルのオフラインユニット検証（SQL 識別子 SQLi/長制限拒否、`psycopg.sql.Composed` 強制、`pg_advisory_xact_lock` 直列化＋`LOCK TABLE ... EXCLUSIVE` 拒否フェイク、PII 残留時 DB 書込 0 回、`COMMIT` 後 checkpoint 保存 loud-fail、破損 checkpoint 時 `checkpoint_unavailable`）および `EXPECT_LIVE_TESTS=7` 空振り緑防止（exit 1）も併せて通過している。
 - **照合したハブ側制約と解除可否**:
-  - **ハブ single-writer 則（DB 書込は TypeScript 側のみ、R4.4）**: **解除不可（維持）**。本検証はハッシュ連鎖フォーマット・PII マスキング・ロール権限設計の形式検証に限定しており、Python サービスからハブ本番 DB へ書き込む経路は一切作らない。ハブが監査台帳を採用する場合は TypeScript single-writer 側で実装するか、ADR-0011 で明示決定する。なお、本プロトタイプは `COMMIT` 後に `checkpoint_store.save()` を呼ぶ構造のため、複数プロセス同時書込を行う構成では advisory lock 等で `(DB commit + checkpoint save)` 全体を直列化する必要がある（ハブ single-writer 則と整合）。
+  - **ハブ single-writer 則（DB 書込は TypeScript 側のみ）**: **解除不可（維持）**。本検証はハッシュ連鎖フォーマット・PII マスキング・ロール権限設計の形式検証に限定しており、Python サービスからハブ本番 DB へ書き込む経路は一切作らない。ハブが監査台帳を採用する場合は TypeScript single-writer 側で実装するか、ADR-0011 で明示決定する。なお、本プロトタイプは `COMMIT` 後に `checkpoint_store.save()` を呼ぶ構造のため、複数プロセス同時書込を行う構成では advisory lock 等で `(DB commit + checkpoint save)` 全体を直列化する必要がある（ハブ single-writer 則と整合）。
   - **ハブ ADR-0011 / Out of Scope（MinIO WORM 等）**: **解除不可（維持）**。本番 WORM アーカイブや外部 KMS 署名は本レーンの範囲外であり、ローカル `FileCheckpointStore` は台帳削除境界からの分離検証用アンカーである。
 - **ハブ PR（1 項目 1 PR）チェックリスト**:
   - [x] PR CI `patterns-ci.yml` の `harness` ジョブで `postgres:17-alpine` + `EXPECT_LIVE_TESTS=7` 7/7 passed を確認し、本表 H-4 を `verified` へ更新する（run `47602063479` / `bf648ea`）
@@ -162,7 +162,7 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
 
 ---
 
-## 7. 依存監査・ガバナンスサマリ（NFR-1 + 憲法依存規約） {#dependency-governance}
+## 7. 依存監査・ガバナンスサマリ（ + 憲法依存規約） {#dependency-governance}
 
 ### 7.1 新規依存の解決版・配布形態・`pip-audit` 結果
 
@@ -186,6 +186,6 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
 
 | Dependency | 既存 library で解けない gap・採用理由 | 影響する lane | 代替案・撤退条件 |
 |---|---|---|---|
-| `cedarpy` | R1.1 が指定する Cedar ポリシー（型付きスキーマ＋`forbid` 優先）評価エンジンは標準ライブラリや既存依存に存在しない。Rust Cedar 本体直結のバイナリ wheel かつ `py.typed` 完備で決定論評価可能 | `patterns/harness` のみ（ルートおよび他レーン無影響） | 代替: OPA/Rego（`regopy` / sidecar）または TypeScript 側 `@cedar-policy/cedar-wasm`。**撤退条件**: (1) 対象 Python 版向けバイナリ wheel が欠如し sdist ビルドが必須化、(2) 未修正 HIGH/CRITICAL CVE が `pip-audit` で露出し 30 日以内に修正版が出ない、(3) 型付きスキーマ評価 API が fail-closed 要件を満たさない、のいずれかに該当した場合は H-1 を `rejected` として記録し撤退する |
-| `psycopg[binary]` | R4.2 が要求する実 PostgreSQL への接続・`REVOKE`/`GRANT` 権限分離検証・`InsufficientPrivilege` 捕捉は標準ライブラリでは不可。3.3+ が Python 3.14 公式対応・`libpq` 同梱 wheel・`py.typed` 完備 | `patterns/harness` のみ（ルートおよび他レーン無影響） | 代替: `asyncpg` または pure-Python `psycopg`（システム `libpq` 併用）。**撤退条件**: (1) 対象 Python 版向け `psycopg-binary` wheel 欠如または `libpq` 由来 HIGH/CRITICAL CVE が未修正のまま残留、(2) R4.4 の判断でハブが TypeScript 側（Drizzle/pg）のみで監査台帳を検証・採用し Python 側 PG 検証が不要になった場合、レーンごと退役させる |
-| `import-linter` | R5.1 が指定する Python モジュール間の一方向層依存契約（`layers`, `exhaustive = true`）を Ruff 単体では強制できない | `patterns/harness` のみ（dev 依存限定） | 代替: `tach` または AST ベースの自前 import 検証ユニットテスト。**撤退条件**: Python 3.14+ 構文パース不能または未修正 CVE 発生時は AST ガードテストへ移行する |
+| `cedarpy` | が指定する Cedar ポリシー（型付きスキーマ＋`forbid` 優先）評価エンジンは標準ライブラリや既存依存に存在しない。Rust Cedar 本体直結のバイナリ wheel かつ `py.typed` 完備で決定論評価可能 | `patterns/harness` のみ（ルートおよび他レーン無影響） | 代替: OPA/Rego（`regopy` / sidecar）または TypeScript 側 `@cedar-policy/cedar-wasm`。**撤退条件**: (1) 対象 Python 版向けバイナリ wheel が欠如し sdist ビルドが必須化、(2) 未修正 HIGH/CRITICAL CVE が `pip-audit` で露出し 30 日以内に修正版が出ない、(3) 型付きスキーマ評価 API が fail-closed 要件を満たさない、のいずれかに該当した場合は H-1 を `rejected` として記録し撤退する |
+| `psycopg[binary]` | が要求する実 PostgreSQL への接続・`REVOKE`/`GRANT` 権限分離検証・`InsufficientPrivilege` 捕捉は標準ライブラリでは不可。3.3+ が Python 3.14 公式対応・`libpq` 同梱 wheel・`py.typed` 完備 | `patterns/harness` のみ（ルートおよび他レーン無影響） | 代替: `asyncpg` または pure-Python `psycopg`（システム `libpq` 併用）。**撤退条件**: (1) 対象 Python 版向け `psycopg-binary` wheel 欠如または `libpq` 由来 HIGH/CRITICAL CVE が未修正のまま残留、(2) の判断でハブが TypeScript 側（Drizzle/pg）のみで監査台帳を検証・採用し Python 側 PG 検証が不要になった場合、レーンごと退役させる |
+| `import-linter` | が指定する Python モジュール間の一方向層依存契約（`layers`, `exhaustive = true`）を Ruff 単体では強制できない | `patterns/harness` のみ（dev 依存限定） | 代替: `tach` または AST ベースの自前 import 検証ユニットテスト。**撤退条件**: Python 3.14+ 構文パース不能または未修正 CVE 発生時は AST ガードテストへ移行する |

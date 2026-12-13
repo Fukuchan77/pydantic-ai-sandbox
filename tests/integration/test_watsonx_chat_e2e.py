@@ -1,4 +1,4 @@
-"""End-to-end ``POST /chat`` test against a real watsonx.ai backend (Task 8 / Task 6).
+"""End-to-end ``POST /chat`` test against a real watsonx.ai backend.
 
 The opt-in watsonx counterpart to ``test_ollama_chat_e2e.py``. It is the
 only test in the suite that round-trips the V2 Beta ``Agent`` +
@@ -7,11 +7,11 @@ endpoint — for **both** transports the feature ships:
 
 * the ``sdk`` transport's ``ModelInference.achat`` round-trip, and
 * the ``litellm`` transport's ``litellm.acompletion()`` routing
-  (feature ``003`` / Task 6 / Req 10.3).
+  (feature ``003``).
 
 Every other watsonx test is hermetic (``FunctionModel`` / httpx
 send-patches / RESPX / mocked ``acompletion``), so this file is the
-load-bearing E2E proof point for Req 10.
+load-bearing E2E proof point for.
 
 Two lanes live here:
 
@@ -19,26 +19,26 @@ Two lanes live here:
    — **parametrized over both transports** (``sdk`` / ``litellm``). It
    forces ``WATSONX_TRANSPORT`` per parameter so a single
    ``RUN_INTEGRATION_WATSONX=1`` run exercises *both* transports through
-   the full FastAPI ``/chat`` route (Task 7.4: "confirm both ``sdk`` and
+   the full FastAPI ``/chat`` route (: "confirm both ``sdk`` and
    ``litellm`` transports work end-to-end"). It pins the 200 + structured
    :class:`ChatResponse` contract — i.e. the response transformation and
    the ``search_kb`` tool round-trip (the path through which Granite's
-   double-encoded tool-call arguments are surfaced, Req 2.4) — identically
+   double-encoded tool-call arguments are surfaced) — identically
    for each transport.
 2. :func:`test_litellm_lane_parity_env_routing_and_observability`
    — the **litellm-only** lane. It drives the agent directly with an
    in-memory span exporter so it can assert the contracts a hermetic test
-   cannot reach for the live transport (Task 6 bullets):
+   cannot reach for the live transport (bullets):
 
-   * **``WATSONX_PROJECT_ID`` env routing** (ADR-3 / Req 7.2) — the
+   * **``WATSONX_PROJECT_ID`` env routing** — the
      *builder* writes the validated project id into ``os.environ`` (the
      ``.env``-loaded-but-not-exported silent-404 class this feature exists
      to kill).
    * **observability parity** — ``gen_ai.system == "watsonx"`` (matching
-     the SDK lane, Req 1.4 parity) and ``gen_ai.request.model ==
+     the SDK lane, parity) and ``gen_ai.request.model ==
      "watsonx/<model_id>"`` (the LiteLLM route) on the ``chat`` span.
    ``num_retries=0`` honoring is **deliberately not asserted in this lane**
-   (Task 7.4 live finding, see ``do.md``). Two independent reasons make a
+   (live finding, see ``do.md``). Two independent reasons make a
    happy-path upstream-POST count unfit for the job:
 
    1. **The inference call is invisible to ``instrument_httpx``.** LiteLLM
@@ -58,14 +58,14 @@ Two lanes live here:
    assert exactly one LiteLLM attempt via a LiteLLM callback (transport-
    agnostic) — which is deferred to future work.
 
-Gating contract (Req 10.1, plan.md AD-5 mirror):
+Gating contract:
 
 * ``RUN_INTEGRATION_WATSONX=1`` MUST be set, otherwise the entire module
   is skipped via ``pytestmark``. The default ``mise run test`` lane never
-  reaches this code, keeping the suite network-free (Req 9.10 / SC-002).
+  reaches this code, keeping the suite network-free.
 * When the gate is on, the operator is committing to a live run. Missing
   credentials do **not** skip: ``get_settings()`` runs the watsonx
-  credential gate (Task 2.2) and raises ``ValueError`` naming the absent
+  credential gate and raises ``ValueError`` naming the absent
   variable, which surfaces as a test ERROR (a failure), not a skip. A
   broken integration lane must never appear green — the same fail-not-skip
   posture the Ollama lane enforces with its reachability probe.
@@ -74,7 +74,7 @@ Why no eager reachability probe (unlike the Ollama lane): Ollama is a
 *local daemon* that may simply not be running, so its lane probes
 ``/v1/models`` to convert "process down" into an explicit failure.
 watsonx.ai is a *hosted SaaS* endpoint with no equivalent unauthenticated
-liveness surface, and construction is I/O-free by contract (Req 1.5) — the
+liveness surface, and construction is I/O-free by contract — the
 first network hit is the ``/chat`` request itself. A misconfigured or
 unreachable endpoint therefore surfaces as the ``/chat`` route returning
 HTTP 500 (the wrapped ``ModelAPIError`` propagates: ``LLM_PROVIDER=watsonx``
@@ -82,7 +82,7 @@ is a *direct* selection with no fallback to recover it), which fails the
 ``status_code == 200`` assertion below. The ``/chat`` round-trip is thus
 its own liveness check — no separate probe is needed.
 
-Statelessness (Req 10.3 / SC-021): watsonx.ai chat completions in scope
+Statelessness: watsonx.ai chat completions in scope
 are stateless single requests, so there is deliberately no
 resource-cleanup logic — nothing is created that must be torn down.
 """
@@ -112,14 +112,14 @@ pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_INTEGRATION_WATSONX") != "1",
     reason=(
         "RUN_INTEGRATION_WATSONX=1 required to opt into the real-watsonx lane "
-        "(Req 10.1). Default lane stays network-free per Req 9.10."
+        ". Default lane stays network-free."
     ),
 )
 
 
 # The same tool-inviting prompt the Ollama lane uses: it explicitly asks the
 # model to call ``search_kb`` first, driving the tool-call round-trip through
-# which a Granite model's double-encoded tool arguments are surfaced (Req 2.4).
+# which a Granite model's double-encoded tool arguments are surfaced.
 _TOOL_PROMPT = (
     "search_kb ツールを呼び出して 'pydantic-ai-v2' を調べ、その結果を踏まえて簡潔に答えてください。"
 )
@@ -130,11 +130,11 @@ def test_post_chat_against_real_watsonx_returns_structured_chat_response(
     transport: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``POST /chat`` yields a valid ``ChatResponse`` for both transports (Task 7.4).
+    """``POST /chat`` yields a valid ``ChatResponse`` for both transports.
 
     Parametrized over ``WATSONX_TRANSPORT`` so one ``RUN_INTEGRATION_WATSONX=1``
     run exercises **both** the SDK and LiteLLM transports through the full chain
-    against a live watsonx.ai backend (Req 10.2 / 10.3):
+    against a live watsonx.ai backend:
 
     1. ``create_app()`` runs the lifespan, validating env + watsonx
        credentials via :class:`Settings` and bootstrapping observability.
@@ -208,7 +208,7 @@ def test_post_chat_against_real_watsonx_returns_structured_chat_response(
     )
 
     # ``ChatResponse.model_validate`` is the V2 Beta ``output_type`` contract
-    # under test (Req 10.2). Re-validating the wire payload pins both the
+    # under test. Re-validating the wire payload pins both the
     # route's ``response_model=ChatResponse`` serialisation and the agent's
     # output coercion; asserting raw JSON keys would let a refactor that drops
     # ``response_model`` silently widen the contract.
@@ -220,8 +220,8 @@ def test_post_chat_against_real_watsonx_returns_structured_chat_response(
         "and the raw watsonx response."
     )
 
-    # Structural validity of ``sources`` (Req 10.2). Like the SDK lane, this
-    # does NOT require ``sources`` to be non-empty: Req 10.2 pins the minimal
+    # Structural validity of ``sources``. Like the SDK lane, this
+    # does NOT require ``sources`` to be non-empty: pins the minimal
     # contract ("ChatResponse structure is valid"), and whether watsonx elects
     # to invoke ``search_kb`` is model-dependent. When it *does* invoke the
     # tool, a clean 200 + valid ChatResponse is the live proof that the
@@ -275,14 +275,14 @@ def test_litellm_lane_parity_env_routing_and_observability(
     monkeypatch: pytest.MonkeyPatch,
     captured_spans: TestExporter,
 ) -> None:
-    """The litellm transport: env routing + observability parity (Task 6 / 7.4).
+    """The litellm transport: env routing + observability parity (7.4).
 
     Drives the agent **directly** (not via the FastAPI route) so the in-memory
     span exporter wired by :func:`captured_spans` is not clobbered by the app's
     ``configure_observability``. It asserts the four contracts only the live
-    LiteLLM lane can prove (Req 10.3):
+    LiteLLM lane can prove:
 
-    * **``WATSONX_PROJECT_ID`` env routing (ADR-3 / Req 7.2).** The id is
+    * **``WATSONX_PROJECT_ID`` env routing.** The id is
       removed from ``os.environ`` before construction — proving the *builder*
       writes it, not that it happened to be exported (a ``.env``-loaded
       deployment leaves it unset in ``os.environ``, LiteLLM's watsonx path reads
@@ -292,7 +292,7 @@ def test_litellm_lane_parity_env_routing_and_observability(
       :class:`ChatResponse` with a non-empty ``answer`` (the
       ``acompletion`` → ``.model_dump()`` → ``build_response`` path produced a
       coercible structured output).
-    * **Observability parity (Req 1.4 / 10.6).** The ``chat`` span carries
+    * **Observability parity.** The ``chat`` span carries
       ``gen_ai.system == "watsonx"`` (the SAME value the SDK lane stamps — the
       route-derived provider segment, not a hard-coded ``"litellm"``) and
       ``gen_ai.request.model == "watsonx/<model_id>"`` (the LiteLLM route).
@@ -319,15 +319,15 @@ def test_litellm_lane_parity_env_routing_and_observability(
     assert settings.watsonx_project_id is not None
     assert settings.watsonx_model_id is not None
 
-    # WATSONX_PROJECT_ID env routing (ADR-3): delete it from os.environ first so
+    # WATSONX_PROJECT_ID env routing: delete it from os.environ first so
     # the post-build assertion proves the builder wrote it (raising=False — it
     # may live only in the operator's .env, never exported, which is exactly the
-    # case ADR-3 reconciles). monkeypatch restores the original on teardown.
+    # case reconciles). monkeypatch restores the original on teardown.
     monkeypatch.delenv("WATSONX_PROJECT_ID", raising=False)
     model = get_model("watsonx")
     assert os.environ.get("WATSONX_PROJECT_ID") == settings.watsonx_project_id, (
         "_build_litellm must reconcile WATSONX_PROJECT_ID into os.environ for "
-        "LiteLLM's watsonx path (ADR-3); it was not set after construction. A "
+        "LiteLLM's watsonx path; it was not set after construction. A "
         ".env-only project id would otherwise leave LiteLLM unable to route and "
         "produce a silent 404."
     )
@@ -352,7 +352,7 @@ def test_litellm_lane_parity_env_routing_and_observability(
         "did not see the request — the run may not have reached the model."
     )
 
-    # Observability parity (Req 1.4 / 10.6): the first chat span's identity
+    # Observability parity: the first chat span's identity
     # attributes match the SDK lane. ``gen_ai.provider.name`` is the >=1.30 key
     # and ``gen_ai.system`` the legacy alias; reading either keeps the assertion
     # tolerant of the deprecation while failing loud if BOTH vanish.
@@ -360,7 +360,7 @@ def test_litellm_lane_parity_env_routing_and_observability(
     provider_attr = chat_attrs.get("gen_ai.provider.name") or chat_attrs.get("gen_ai.system")
     assert provider_attr == "watsonx", (
         f"litellm chat span must stamp gen_ai.system == 'watsonx' (parity with "
-        f"the SDK lane, Req 1.4), not the route prefix or 'litellm'; attrs={chat_attrs}"
+        f"the SDK lane), not the route prefix or 'litellm'; attrs={chat_attrs}"
     )
     request_model = chat_attrs.get("gen_ai.request.model")
     assert request_model == f"watsonx/{settings.watsonx_model_id}", (

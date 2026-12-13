@@ -1,16 +1,16 @@
-"""Parallelization pattern — LlamaIndex Workflows implementation (Spec 006-2a Req 4).
+"""Parallelization pattern — LlamaIndex Workflows implementation (-2a).
 
 Parallel fan-out over a single contract with two variants selected by the
 ``variant`` Literal (Anthropic "Building Effective Agents"):
 
-* **sectioning** (Req 4.2) — ``n`` workers run concurrently and their outputs are
+* **sectioning** — ``n`` workers run concurrently and their outputs are
   merged into ``aggregate``. The contract carries a single ``task`` with no seam
   for caller-supplied subtasks, so every branch receives the *same* prompt and
   the split into "distinct portions" is delegated to the model via the worker
   instructions rather than performed here. Offline tests fabricate distinct
   per-branch outputs through the fake; a real model is not guaranteed to produce
   non-overlapping sections.
-* **voting** (Req 4.3) — the *same* task fans out ``n`` ways; ``aggregate`` is
+* **voting** — the *same* task fans out ``n`` ways; ``aggregate`` is
   the majority output, with ties broken deterministically toward the lowest
   branch ``index``.
 
@@ -18,15 +18,14 @@ The fan-out is the LlamaIndex-native worker-pool mechanism rather than a bare
 ``asyncio.gather`` (the lane difference vs. pydantic-ai / beeai): a ``dispatch``
 step emits ``n`` :class:`_BranchEvent` via ``ctx.send_event``; a ``run_branch``
 step declared with ``num_workers`` consumes them concurrently; and a ``collect``
-step uses ``ctx.collect_events`` to barrier until all ``n`` branch results are in
-(Req 4.4).
+step uses ``ctx.collect_events`` to barrier until all ``n`` branch results are in.
 
 Under that worker pool the order in which branches reach the model is a
 scheduler-dependent permutation. Each branch claims its ``index`` from a shared
 counter the instant its ``acomplete`` call returns (no ``await`` between the call
 and the claim), so ``index`` tracks completion order; ``collect_events`` returns
 events in completion order and the explicit sort by ``index`` always restores an
-ascending ``index`` sequence (the *order* is deterministic, Req 4.4). *Which*
+ascending ``index`` sequence (the *order* is deterministic). *Which*
 output lands at a given ``index`` follows completion order: under the synchronous
 offline fakes used in tests, completion order equals call order, so branch
 ``index`` carries the matching scripted output deterministically. Against a
@@ -35,7 +34,7 @@ assignment is not pinned — voting majority is order-insensitive, but a
 sectioning ``aggregate`` may order its sections differently across runs.
 
 Observability is OpenInference's process-global ``LlamaIndexInstrumentor``
-(plan §9, Req 9.1): callers install it via
+: callers install it via
 :func:`patterns_llamaindex.observability.instrument_llamaindex`. This module
 embeds no instrumentation hook, matching the routing / orchestrator-workers /
 prompt-chaining lanes.
@@ -84,17 +83,17 @@ _VOTING_INSTRUCTIONS = (
 
 
 def _aggregate_sectioning(branches: list[Branch]) -> str:
-    """Merge section outputs in ascending index order (Req 4.2)."""
+    """Merge section outputs in ascending index order."""
     return "\n".join(branch.output for branch in branches)
 
 
 def _aggregate_voting(branches: list[Branch]) -> str:
-    """Resolve the branch outputs to a majority vote (Req 4.3).
+    """Resolve the branch outputs to a majority vote.
 
     ``branches`` is in ascending index order, so the ``Counter`` encounters
     outputs lowest-index-first. ``most_common(1)`` returns the highest-count
     output and, on a tie, the one encountered first (lowest index) — a
-    deterministic, index-ascending tie-break (Req 4.4). ``branches`` is
+    deterministic, index-ascending tie-break. ``branches`` is
     non-empty (``n >= 1`` is enforced upstream), so the indexing is safe.
     """
     counts = Counter(branch.output for branch in branches)
@@ -142,7 +141,7 @@ class ParallelizationWorkflow(Workflow):
 
     @step
     async def dispatch(self, ev: StartEvent, ctx: Context) -> _BranchEvent | None:
-        """Emit ``n`` identical branch events for the worker pool (Req 4.4)."""
+        """Emit ``n`` identical branch events for the worker pool."""
         task = str(ev.get("task"))
         for _ in range(self._n):
             ctx.send_event(_BranchEvent(task=task))
@@ -150,7 +149,7 @@ class ParallelizationWorkflow(Workflow):
 
     @step(num_workers=_FANOUT_WORKERS)  # pyright: ignore[reportUntypedFunctionDecorator]
     async def run_branch(self, ev: _BranchEvent) -> _BranchDoneEvent:
-        """Run one branch and claim its completion-order index (Req 4.4)."""
+        """Run one branch and claim its completion-order index."""
         prompt = f"{self._instructions}\n\nUser task: {ev.task}"
         response = await self._llm.acomplete(prompt)
         # Claim the index the instant the model responds: completion order tracks

@@ -1,11 +1,11 @@
-"""Gated Ollama integration tests (Spec 005 Req 5; Spec 006-2a Req 8.1-8.3).
+"""Gated Ollama integration tests (-2a).
 
 Skipped unless ``RUN_INTEGRATION_PATTERNS=1``. Assertions stay at the
 contract level — route within vocabulary, >=1 worker result, non-empty
 summary, ``steps>=1``, ``branches==n`` with a non-empty ``aggregate``,
-``stop_reason`` within its closed vocabulary — never exact text (Req 5.2 /
-Req 8.2). Model identity comes exclusively from ``OLLAMA_BASE_URL`` /
-``OLLAMA_MODEL_NAME`` (Req 5.3 / Req 1.5 / Req 8.3).
+``stop_reason`` within its closed vocabulary — never exact text.
+Model identity comes exclusively from ``OLLAMA_BASE_URL`` /
+``OLLAMA_MODEL_NAME``.
 """
 
 from __future__ import annotations
@@ -52,15 +52,15 @@ def _approve_all(_tool: str, _args: str) -> bool:
 class _NoopTool:
     """Minimal contracts ``Tool`` for the live loop.
 
-    The loop now sends a model-side tool schema for every ``allowed_tools``
-    entry (``_tool_definitions`` in ``autonomous_agent.py``), so a real model
-    may call this tool instead of always answering directly -- this class
-    carries no ``description``/``parameters_json_schema`` of its own, so it
-    gets ``_tool_definitions``'s generic single-string-argument fallback
-    schema. Either way, the assertions below only check the closed
-    ``stop_reason`` vocabulary and a non-negative budget (Req 8.2), so this
-    tool's job is just to satisfy the required least-privilege allow-list
-    (Req 6.4), not to force one behavior or the other.
+        The loop now sends a model-side tool schema for every ``allowed_tools``
+        entry (``_tool_definitions`` in ``autonomous_agent.py``), so a real model
+        may call this tool instead of always answering directly -- this class
+        carries no ``description``/``parameters_json_schema`` of its own, so it
+        gets ``_tool_definitions``'s generic single-string-argument fallback
+        schema. Either way, the assertions below only check the closed
+        ``stop_reason`` vocabulary and a non-negative budget, so this
+        tool's job is just to satisfy the required least-privilege allow-list,
+    not to force one behavior or the other.
     """
 
     name: str = "noop"
@@ -90,7 +90,7 @@ async def test_orchestrator_against_live_ollama() -> None:
 
 
 async def test_prompt_chain_against_live_ollama() -> None:
-    # Req 8.2 contract level: the chain records >=1 pre-gate step, each with a
+    # contract level: the chain records >=1 pre-gate step, each with a
     # non-empty output; final_output is left to the gate (text not asserted).
     model = _ollama_model()
     result = await run_prompt_chain(
@@ -102,7 +102,7 @@ async def test_prompt_chain_against_live_ollama() -> None:
 
 
 async def test_parallelization_against_live_ollama() -> None:
-    # Req 8.2 contract level: fan-out restores exactly n branches and produces a
+    # contract level: fan-out restores exactly n branches and produces a
     # non-empty aggregate, regardless of the branch text the model returns.
     model = _ollama_model()
     n = 2
@@ -117,7 +117,7 @@ async def test_parallelization_against_live_ollama() -> None:
 
 
 async def test_evaluator_optimizer_against_live_ollama() -> None:
-    # Req 8.2 contract level: stop_reason stays inside its closed vocabulary
+    # contract level: stop_reason stays inside its closed vocabulary
     # (derived from the contract, not hardcoded) and final_output is non-empty.
     model = _ollama_model()
     result = await run_evaluator_optimizer(
@@ -130,7 +130,7 @@ async def test_evaluator_optimizer_against_live_ollama() -> None:
 
 
 async def test_autonomous_agent_against_live_ollama() -> None:
-    # Req 8.2 contract level: the guardrail loop returns a stop_reason inside its
+    # contract level: the guardrail loop returns a stop_reason inside its
     # closed vocabulary and a non-negative cumulative budget.
     model = _ollama_model()
     result = await run_autonomous_agent(

@@ -1,14 +1,14 @@
-"""In-process ASGI driver that injects ``http.disconnect`` (R6.2, ADR-4).
+"""In-process ASGI driver that injects ``http.disconnect``.
 
 httpx's ``ASGITransport`` fully buffers a finite response and never surfaces a
-client's early close as ``http.disconnect`` (research.md I-3), so the happy-path
+client's early close as ``http.disconnect``, so the happy-path
 transport (R5) cannot exercise the cancel/cleanup path. This helper drives the
 *same* ASGI app directly via ``await app(scope, receive, send)`` -- opening no
 real socket, so it stays within R5/R6's hermetic, network-zero intent -- with a
 custom ``receive`` that injects ``{"type": "http.disconnect"}`` once the app has
 sent ``disconnect_after`` ``data:`` frames. That fires sse-starlette's
 ``_listen_for_disconnect``, which cancels its task group and propagates
-``CancelledError`` into the streaming body generator (R6.1/6.2/6.3).
+``CancelledError`` into the streaming body generator.
 
 Pair it with ``ScriptedEventSource(block_after=N)``: the producer yields ``N``
 events then parks on an un-set gate, so the body generator is suspended
@@ -77,7 +77,7 @@ async def drive_until_disconnect(
     Builds a ``POST /sse/runs`` HTTP scope, delivers the JSON body once, then
     arms a disconnect: the custom ``receive`` blocks until the ``send`` side has
     captured ``disconnect_after`` ``data:`` frames, after which it returns an
-    ``http.disconnect`` message. Real sockets are never opened (ADR-4).
+    ``http.disconnect`` message. Real sockets are never opened.
 
     Args:
         app: The ASGI app under test (a ``create_app`` instance).

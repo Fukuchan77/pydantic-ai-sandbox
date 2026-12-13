@@ -1,15 +1,15 @@
-"""Prompt-chaining pattern — PydanticAI implementation (Spec 006-2a Req 3).
+"""Prompt-chaining pattern — PydanticAI implementation (-2a).
 
 Sequential workflow with a program-verification gate between steps (Anthropic
 "Building Effective Agents", outline -> check -> document):
 
 1. **outline** ``agent.run`` decomposes ``input_text`` into a short outline.
 2. **draft** ``agent.run`` expands that outline — its input *is* the outline
-   output, so each step's output feeds the next step's input (Req 3.2).
+   output, so each step's output feeds the next step's input.
 3. **gate** is a deterministic program check (not an LLM): the draft must reach
    :data:`GATE_MIN_WORDS` words. A failed gate ends the chain early with
    ``final_output=None`` and ``gate.passed=False`` so silent continuation is
-   impossible (Req 3.3) — the finalize step below never runs.
+   impossible — the finalize step below never runs.
 4. **finalize** ``agent.run`` polishes the gated draft into ``final_output``.
 
 ``steps`` records the pre-gate steps (outline, draft); ``final_output`` carries
@@ -35,7 +35,7 @@ __all__ = ["GATE_MIN_WORDS", "run_prompt_chain"]
 GATE_MIN_WORDS = 3
 """Minimum word count the draft must reach to clear the program-verification
 gate. A thinner draft is treated as a degenerate intermediate result and the
-chain stops before spending the finalize call on it (Req 3.3)."""
+chain stops before spending the finalize call on it."""
 
 _OUTLINE_INSTRUCTIONS = (
     "You are an outliner. Produce a short outline (a few bullet points) that "
@@ -106,8 +106,7 @@ async def run_prompt_chain(
     Returns:
         A :class:`~patterns_contracts.ChainResult` whose ``steps`` hold the
         pre-gate outline/draft steps and whose ``final_output`` is the polished
-        answer, or ``None`` when the gate failed and the chain stopped early
-        (Req 3.3).
+        answer, or ``None`` when the gate failed and the chain stopped early.
     """
     resolved = instrument_model(model, instrumentation) if instrumentation else model
 

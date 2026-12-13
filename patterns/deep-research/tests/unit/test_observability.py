@@ -1,10 +1,10 @@
-"""Observability tests for the Deep Research lane (Spec 009 Req 9).
+"""Observability tests for the Deep Research lane.
 
 ``configure_tracing`` follows the sibling-lane priority chain (injected exporter >
 OTLP env > no-op). When an ``InstrumentationSettings`` built from the returned
 provider is passed to ``run_deep_research``, every model call across the pipeline
 emits ``gen_ai.*`` spans; the test asserts span *existence* only (attributes are
-the backend's concern), mirroring the RAG / SSE lanes' R7.3 discipline.
+the backend's concern), mirroring the RAG / SSE lanes' discipline.
 """
 
 from __future__ import annotations
@@ -58,4 +58,4 @@ async def test_instrumented_run_produces_spans() -> None:
         instrumentation=instrumentation,
     )
 
-    assert exporter.get_finished_spans(), "instrumented run must produce >=1 span (Req 9)"
+    assert exporter.get_finished_spans(), "instrumented run must produce >=1 span"

@@ -1,20 +1,20 @@
-"""SSE serialization helpers and the ``EventSource`` DI seam (Spec 008-2c Req 2.3, 4.2).
+"""SSE serialization helpers and the ``EventSource`` DI seam (-2c).
 
-ADR-3 fixes the wire mapping in both directions and concentrates it in one place
+fixes the wire mapping in both directions and concentrates it in one place
 so the discriminator stays the single source of truth:
 
 * :func:`to_sse` maps an :data:`~patterns_contracts.SseEvent` to its sse-starlette
   ``ServerSentEvent`` kwargs -- ``event:`` is the ``type`` discriminator, ``data:``
-  is the member's ``model_dump_json()`` (Req 2.3). No hand-rolled newline-delimited
+  is the member's ``model_dump_json()``. No hand-rolled newline-delimited
   ``event:`` / ``data:`` formatting (which would risk SSE-framing edge cases).
 * :func:`parse_sse_events` reverses a ``text/event-stream`` body: it pulls each
   ``data:`` line and validates it through ``TypeAdapter(SseEvent).validate_json``,
-  letting the ``type`` discriminator dispatch back to the exact contract member
-  (Req 4.2). It deliberately does **not** branch on ``event:`` -- the ``data:``
+  letting the ``type`` discriminator dispatch back to the exact contract member.
+It deliberately does **not** branch on ``event:`` -- the ``data:``
   JSON is authoritative, and non-``data:`` framing (keepalive ``:`` comments,
   ``event:`` / ``id:`` / ``retry:`` lines) is ignored.
 
-The lane src stays framework-agnostic (Req 1.3 / NFR-3): this module imports only
+The lane src stays framework-agnostic: this module imports only
 the shared contract union via the ``patterns_contracts`` path dependency and the
 :class:`~typing.Protocol` seam through which the FastAPI app receives whatever
 produces the events (a scripted fake offline, a pydantic-ai adapter in the gated
@@ -54,7 +54,7 @@ _SSE_LINE_TERMINATOR_RE = re.compile(r"\r\n|\r|\n")
 
 @runtime_checkable
 class EventSource(Protocol):
-    """The DI seam that feeds the SSE app one agent run's events (Req 1.3 / NFR-3).
+    """The DI seam that feeds the SSE app one agent run's events.
 
     Declared as a plain (non-``async``) method returning an ``AsyncIterator`` so
     that an ``async def stream(...)`` async-generator implementation is a
@@ -74,7 +74,7 @@ class EventSource(Protocol):
 
 
 def to_sse(event: SseEvent) -> dict[str, str]:
-    """Map an ``SseEvent`` to sse-starlette ``ServerSentEvent`` kwargs (ADR-3, Req 2.3).
+    """Map an ``SseEvent`` to sse-starlette ``ServerSentEvent`` kwargs.
 
     Args:
         event: The contract event to put on the wire.
@@ -88,7 +88,7 @@ def to_sse(event: SseEvent) -> dict[str, str]:
 
 
 def parse_sse_events(body: str) -> list[SseEvent]:
-    """Reverse a ``text/event-stream`` body to the typed event list (ADR-3, Req 4.2).
+    """Reverse a ``text/event-stream`` body to the typed event list.
 
     Each ``data:`` line is validated through ``TypeAdapter(SseEvent).validate_json``;
     the ``type`` discriminator dispatches it back to the exact contract member.

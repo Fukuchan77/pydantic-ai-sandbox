@@ -1,9 +1,9 @@
-"""Observability tests (Spec 005 Req 6.2, Spec 006-2a Req 9.2/9.3).
+"""Observability tests (-2a).
 
 Every instrumented pattern run must emit at least one leaf ``gen_ai`` span into
-an injected ``InMemorySpanExporter``. The routing test (Spec 005) and the four
-new-pattern tests (Spec 006-2a Task 9.1) share that single assertion shape.
-Token aggregation is the backend's concern (Req 9.3), so the assertions stop at
+an injected ``InMemorySpanExporter``. The routing test and the four
+new-pattern tests (-2a) share that single assertion shape.
+Token aggregation is the backend's concern, so the assertions stop at
 span existence — asserting on token sums here would re-introduce the
 double-counting trap the design explicitly avoids.
 """
@@ -46,13 +46,13 @@ async def test_routing_emits_spans_into_injected_exporter() -> None:
 
     spans = exporter.get_finished_spans()
     assert spans, "instrumented pattern run must emit at least one span"
-    # Req 6.3: assert only that leaf LLM spans exist — aggregation across
+    # Assert only that leaf LLM spans exist — aggregation across
     # parent spans is the backend's concern (token double-counting trap).
     assert any("gen_ai" in str(span.attributes) for span in spans)
 
 
 async def test_prompt_chaining_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented chain run emits at least one (leaf gen_ai) span.
+    # An instrumented chain run emits at least one (leaf gen_ai) span.
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     settings = InstrumentationSettings(tracer_provider=provider)
@@ -63,12 +63,12 @@ async def test_prompt_chaining_emits_spans_into_injected_exporter() -> None:
 
     spans = exporter.get_finished_spans()
     assert spans, "instrumented prompt-chaining run must emit at least one span"
-    # Req 9.3: leaf LLM spans only — token aggregation is the backend's concern.
+    # Leaf LLM spans only — token aggregation is the backend's concern.
     assert any("gen_ai" in str(span.attributes) for span in spans)
 
 
 async def test_parallelization_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented fan-out emits at least one (leaf gen_ai) span.
+    # An instrumented fan-out emits at least one (leaf gen_ai) span.
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     settings = InstrumentationSettings(tracer_provider=provider)
@@ -78,12 +78,12 @@ async def test_parallelization_emits_spans_into_injected_exporter() -> None:
 
     spans = exporter.get_finished_spans()
     assert spans, "instrumented parallelization run must emit at least one span"
-    # Req 9.3: leaf LLM spans only — token aggregation is the backend's concern.
+    # Leaf LLM spans only — token aggregation is the backend's concern.
     assert any("gen_ai" in str(span.attributes) for span in spans)
 
 
 async def test_evaluator_optimizer_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented loop emits at least one (leaf gen_ai) span.
+    # An instrumented loop emits at least one (leaf gen_ai) span.
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     settings = InstrumentationSettings(tracer_provider=provider)
@@ -96,12 +96,12 @@ async def test_evaluator_optimizer_emits_spans_into_injected_exporter() -> None:
 
     spans = exporter.get_finished_spans()
     assert spans, "instrumented evaluator-optimizer run must emit at least one span"
-    # Req 9.3: leaf LLM spans only — token aggregation is the backend's concern.
+    # Leaf LLM spans only — token aggregation is the backend's concern.
     assert any("gen_ai" in str(span.attributes) for span in spans)
 
 
 async def test_autonomous_agent_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented tool loop emits at least one (leaf gen_ai) span.
+    # An instrumented tool loop emits at least one (leaf gen_ai) span.
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     settings = InstrumentationSettings(tracer_provider=provider)
@@ -119,7 +119,7 @@ async def test_autonomous_agent_emits_spans_into_injected_exporter() -> None:
 
     spans = exporter.get_finished_spans()
     assert spans, "instrumented autonomous-agent run must emit at least one span"
-    # Req 9.3: leaf LLM spans only — token aggregation is the backend's concern.
+    # Leaf LLM spans only — token aggregation is the backend's concern.
     assert any("gen_ai" in str(span.attributes) for span in spans)
 
 

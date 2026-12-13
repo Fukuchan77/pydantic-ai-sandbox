@@ -1,20 +1,20 @@
-"""Parallelization pattern — BeeAI Framework implementation (Spec 006-2a Req 4).
+"""Parallelization pattern — BeeAI Framework implementation (-2a).
 
 Parallel fan-out over a single contract with two variants selected by the
 ``variant`` Literal (Anthropic "Building Effective Agents"):
 
-* **sectioning** (Req 4.2) — ``n`` workers run concurrently and their outputs are
+* **sectioning** — ``n`` workers run concurrently and their outputs are
   merged into ``aggregate``. The contract carries a single ``task`` with no seam
   for caller-supplied subtasks, so every branch receives the *same* prompt and
   the split into "distinct portions" is delegated to the model via the worker
   instructions rather than performed here. Offline tests fabricate distinct
   per-branch outputs through the fake; a real model is not guaranteed to produce
   non-overlapping sections.
-* **voting** (Req 4.3) — the *same* task fans out ``n`` ways; ``aggregate`` is
+* **voting** — the *same* task fans out ``n`` ways; ``aggregate`` is
   the majority output, with ties broken deterministically toward the lowest
   branch ``index``.
 
-Both variants fan out with ``asyncio.gather`` (Req 4.4). Each branch claims its
+Both variants fan out with ``asyncio.gather``. Each branch claims its
 ``index`` from a shared counter the moment its ``llm.create`` call returns, so
 ``index`` tracks completion order and ``branches`` is always restored to an
 ascending ``index`` sequence (the *order* is deterministic). *Which* output
@@ -25,7 +25,7 @@ concurrent real provider completion order is not fixed, so the output-to-index
 assignment is not pinned — voting majority is order-insensitive, but a
 sectioning ``aggregate`` may order its sections differently across runs.
 
-Observability is the BeeAI manual-span fallback (plan §9, Req 9.1): callers wrap
+Observability is the BeeAI manual-span fallback: callers wrap
 the run with :func:`patterns_beeai.observability.traced`. This module embeds no
 instrumentation hook, matching the routing / orchestrator-workers / prompt-
 chaining lanes.
@@ -60,17 +60,17 @@ _VOTING_INSTRUCTIONS = (
 
 
 def _aggregate_sectioning(branches: list[Branch]) -> str:
-    """Merge section outputs in ascending index order (Req 4.2)."""
+    """Merge section outputs in ascending index order."""
     return "\n".join(branch.output for branch in branches)
 
 
 def _aggregate_voting(branches: list[Branch]) -> str:
-    """Resolve the branch outputs to a majority vote (Req 4.3).
+    """Resolve the branch outputs to a majority vote.
 
     ``branches`` is in ascending index order, so the ``Counter`` encounters
     outputs lowest-index-first. ``most_common(1)`` returns the highest-count
     output and, on a tie, the one encountered first (lowest index) — a
-    deterministic, index-ascending tie-break (Req 4.4). ``branches`` is
+    deterministic, index-ascending tie-break. ``branches`` is
     non-empty (``n >= 1`` is enforced upstream), so the indexing is safe.
     """
     counts = Counter(branch.output for branch in branches)
@@ -114,7 +114,7 @@ async def run_parallelization(
 
     async def _run_branch() -> Branch:
         # Claim the index the instant the model responds: completion order
-        # tracks the order outputs were produced (Req 4.4), independent of the
+        # tracks the order outputs were produced, independent of the
         # scheduler's fan-out interleaving.
         output = await llm.create(messages=[SystemMessage(instructions), UserMessage(task)])
         return Branch(index=next(index_counter), output=output.get_text_content())

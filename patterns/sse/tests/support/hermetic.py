@@ -14,4 +14,4 @@ __all__ = ["NetworkReachError"]
 
 
 class NetworkReachError(RuntimeError):
-    """Raised when a unit-lane code path attempts to reach the network (Req 5.1)."""
+    """Raised when a unit-lane code path attempts to reach the network."""

@@ -1,4 +1,4 @@
-"""Orchestrator-workers unit tests (Spec 005 Req 3 / 4.3)."""
+"""Orchestrator-workers unit tests."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def _plan(*descriptions: str) -> dict[str, list[dict[str, str]]]:
 async def test_orchestrator_runs_all_workers_in_plan_order() -> None:
     llm = ScriptedLLM(plan_payload=_plan("alpha", "beta"), text="worker-out")
     result = await run_orchestrator("compare alpha and beta", llm=llm)
-    # Req 3.3: result order follows plan order even though the fan-in
+    # Result order follows plan order even though the fan-in
     # collects events in nondeterministic arrival order.
     assert [r.subtask.description for r in result.results] == ["alpha", "beta"]
     assert all(r.output == "worker-out" for r in result.results)

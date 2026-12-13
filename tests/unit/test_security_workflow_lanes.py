@@ -1,12 +1,12 @@
 """Regression guard: every pydantic-ai-dependent uv lane stays CVE-scanned.
 
-Spec 013 R9.1-9.3. ``security.yml``'s ``patterns-pip-audit`` job and
+``security.yml``'s ``patterns-pip-audit`` job and
 ``dependabot.yml``'s pip block are never exercised by pytest at runtime, so
 this hermetic static guard pins the "no lane silently drops off the CVE scan"
 invariant the same way ``test_ollama_ci_workflows.py`` guards the Ollama
 lanes' trigger surface.
 
-``hitl`` (Spec 012) is already registered in both files at the time this
+``hitl`` is already registered in both files at the time this
 guard was written (``security.yml``'s matrix and ``dependabot.yml``'s
 directories list), so the two positive tests below are green on creation.
 The guard's value is as a **regression gate**, not a red-first TDD artifact
@@ -32,7 +32,7 @@ CODEQL_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "codeql.yml"
 DEPENDABOT_CONFIG = REPO_ROOT / ".github" / "dependabot.yml"
 PATTERNS_DIR = REPO_ROOT / "patterns"
 
-# The pydantic-ai-dependent lane group (AD-9, dependabot.yml's second pip
+# The pydantic-ai-dependent lane group
 # block): the three framework lanes plus hitl. Application sibling lanes
 # (rag/sse/deep-research) are a known, scoped-out gap covered instead by
 # security.yml's daily pip-audit cron (see dependabot.yml's comment block).
@@ -52,9 +52,9 @@ def _load_yaml(path: Path) -> dict[str, Any]:
 def _discover_uv_lanes() -> frozenset[str]:
     """Enumerate every independent uv lane under patterns/ and patterns/frameworks/.
 
-    A lane is any immediate subdirectory owning its own ``pyproject.toml``
-    (Spec 005 AD-1: each lane is an independent uv project). This mirrors the
-    directory-ownership test that ``mise run patterns:*`` tasks use to fan out.
+        A lane is any immediate subdirectory owning its own ``pyproject.toml``.
+    This mirrors the
+        directory-ownership test that ``mise run patterns:*`` tasks use to fan out.
     """
     lanes = {p.parent.name for p in PATTERNS_DIR.glob("*/pyproject.toml")}
     lanes.update(p.parent.name for p in (PATTERNS_DIR / "frameworks").glob("*/pyproject.toml"))
@@ -137,7 +137,7 @@ def test_missing_lanes_is_pure_and_detects_a_synthetic_gap() -> None:
     feeding `missing_lanes` a synthetic actual-set that omits "hitl" must
     report "hitl" as missing. This is the red-first evidence for the
     mechanism itself, since the two real-file assertions above are green on
-    creation (hitl was already registered by Spec 012).
+    creation (hitl was already registered by).
     """
     synthetic_matrix_include = [
         {"lane": "contracts", "dir": "patterns/contracts"},

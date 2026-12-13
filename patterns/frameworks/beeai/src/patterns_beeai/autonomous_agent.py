@@ -1,38 +1,38 @@
-"""Autonomous-agent pattern — BeeAI Framework implementation (Spec 006-2a Req 6).
+"""Autonomous-agent pattern — BeeAI Framework implementation (-2a).
 
 A manual tool loop on chat primitives (Anthropic "Building Effective Agents"):
 the model is driven directly via ``ChatModel.create`` rather than through a
 framework agent, so this lane — not the framework — owns the four contract-level
 guardrails and the closed ``stop_reason`` vocabulary, making the agentic
-defense-in-depth posture (Req 10.3, OWASP "excessive agency" / "unbounded
+defense-in-depth posture (OWASP "excessive agency" / "unbounded
 consumption") identical across all three lanes.
 
 The four guardrails:
 
-* **max_iterations** (Req 6.3) — the loop stops after at most ``max_iterations``
+* **max_iterations** — the loop stops after at most ``max_iterations``
   model turns with ``stop_reason="max_iterations"``.
-* **allowed_tools** (Req 6.4, least privilege) — a requested tool absent from
+* **allowed_tools** (least privilege) — a requested tool absent from
   ``allowed_tools`` is *refused*: it is never executed, the refused attempt is
   recorded as a step, and the loop stops with ``stop_reason="disallowed_tool"``
   and ``final_output=None``. A disallowed tool call is a hard stop (OWASP
   "excessive agency"), distinct from the ``denied`` approval rejection.
-* **approval_hook** (Req 6.5) — a tool flagged ``dangerous`` must clear
+* **approval_hook** — a tool flagged ``dangerous`` must clear
   ``approval_hook`` first; a rejection stops the loop with
   ``stop_reason="denied"`` and ``final_output=None``.
-* **budget** (Req 6.6) — each step's token spend is read through the
+* **budget** — each step's token spend is read through the
   lane-specific ``_budget_spent`` seam and accumulated; once the cumulative spend
   exceeds ``budget`` the loop stops with ``stop_reason="budget_exceeded"``.
 
 Budget accounting is closed in the single :func:`_budget_spent` seam
 (``ChatModelOutput.usage`` token sum) so the offline ``TurnSequencedChatModel``
 fake can supply a fixed per-turn token count and fire the budget guardrail
-deterministically (Req 7.3). Unlike the pydantic-ai lane — whose
+deterministically. Unlike the pydantic-ai lane — whose
 ``ToolCallPart.args`` may arrive as a dict or ``None`` — BeeAI surfaces
 ``MessageToolCallContent.args`` as a plain string, so the args reach ``Tool.run``
 without normalization. Every attempted iteration — executed, refused, or denied —
 is recorded in ``steps`` so the audit trail is never silently empty.
 
-Observability is the BeeAI manual-span fallback (plan §9, Req 9.1): callers wrap
+Observability is the BeeAI manual-span fallback: callers wrap
 the run with :func:`patterns_beeai.observability.traced`. This module embeds no
 instrumentation hook, matching the routing / orchestrator-workers / prompt-
 chaining / parallelization / evaluator-optimizer lanes.
@@ -67,7 +67,7 @@ relevant subset before the loop starts) -- never to raise this constant."""
 
 
 def _budget_spent(output: ChatModelOutput) -> int:
-    """Lane budget seam: tokens consumed by one model response (Req 6.6).
+    """Lane budget seam: tokens consumed by one model response.
 
     Closes the budget accounting in a single function so the offline fake can
     script a deterministic per-turn token count. BeeAI exposes usage as
@@ -78,12 +78,12 @@ def _budget_spent(output: ChatModelOutput) -> int:
 
 
 def _refused_observation(tool: str) -> str:
-    """Synthetic observation recorded when a tool is not in allowed_tools (Req 6.4)."""
+    """Synthetic observation recorded when a tool is not in allowed_tools."""
     return f"refused: tool {tool!r} is not in allowed_tools"
 
 
 def _denied_observation(tool: str) -> str:
-    """Synthetic observation recorded when approval_hook rejects a tool (Req 6.5)."""
+    """Synthetic observation recorded when approval_hook rejects a tool."""
     return f"denied: approval_hook rejected dangerous tool {tool!r}"
 
 
@@ -96,7 +96,7 @@ async def run_autonomous_agent(
     approval_hook: ApprovalHook,
     budget: int,
 ) -> AgentRunResult:
-    """Run the manual guardrail tool loop toward ``goal`` (Req 6.1-6.6).
+    """Run the manual guardrail tool loop toward ``goal``.
 
     Args:
         goal: The user goal seeding the loop's first model request.
@@ -105,20 +105,20 @@ async def run_autonomous_agent(
             ``TurnSequencedChatModel``; the integration lane injects an
             Ollama-backed model.
         max_iterations: Maximum model turns before stopping with
-            ``stop_reason="max_iterations"`` (Req 6.3). Must be >= 1.
-        allowed_tools: The least-privilege tool allow-list (Req 6.4); a requested
+            ``stop_reason="max_iterations"``. Must be >= 1.
+        allowed_tools: The least-privilege tool allow-list; a requested
             tool outside it is refused, never executed. Capped at
             ``_MAX_TOOLS_PER_AGENT`` (20, X-6b).
         approval_hook: Human-approval seam ``(tool, args) -> approved`` consulted
-            before any ``dangerous`` tool runs (Req 6.5).
+            before any ``dangerous`` tool runs.
         budget: Non-negative cumulative token cap; the loop stops with
-            ``stop_reason="budget_exceeded"`` once spend exceeds it (Req 6.6).
+            ``stop_reason="budget_exceeded"`` once spend exceeds it.
 
     Returns:
         An :class:`~patterns_contracts.AgentRunResult` whose ``steps`` record
         every attempted iteration, whose ``final_output`` is the answer on
         ``completed`` (else ``None``), and whose ``stop_reason`` is fixed to the
-        five-value guardrail vocabulary (Req 6.2).
+        five-value guardrail vocabulary.
 
     Raises:
         ValueError: If ``max_iterations`` is not positive, ``budget`` is

@@ -11,7 +11,7 @@ autonomous-agent との違い）。
 Python コードブロックがその**正本**であり、
 [`patterns/contracts/tests/unit/test_contract_drift.py`](../contracts/tests/unit/test_contract_drift.py)
 が両者（クラス集合・フィールド集合・`Literal` 語彙）の一致を1点で検証する
-（Req 2.1–2.3 / NFR-5）。エントリ signature はドキュメント目的で、ドリフト
+。エントリ signature はドキュメント目的で、ドリフト
 parser はスキップする。
 
 ```python
@@ -26,13 +26,13 @@ class GateOutcome(BaseModel):
 class ChainResult(BaseModel):
     steps: list[ChainStep]    # ゲート判定までに実行したステップ列
     gate: GateOutcome
-    final_output: str | None = None  # ゲート不合格時は None（早期終了、Req 3.3）
+    final_output: str | None = None  # ゲート不合格時は None（早期終了）
 
 async def run_prompt_chain(input_text: str, *, model/llm) -> ChainResult: ...
 ```
 
 不変条件: ゲート不合格（`gate.passed is False`）のとき `final_output is None`。
-早期終了は `ChainResult` 単体から判別可能でなければならない（Req 3.3）。
+早期終了は `ChainResult` 単体から判別可能でなければならない。
 
 ## 3実装
 
@@ -53,11 +53,11 @@ async def run_prompt_chain(input_text: str, *, model/llm) -> ChainResult: ...
   beeai=Workflow step、llamaindex=`llm.acomplete`）。構造化されるのは契約
   `ChainResult` であり、レーンコードがステップ列・ゲート判定を組み立てる。
 - ゲート不合格時に `final_output` を `str | None` の `None` 枝へ倒すことで、
-  早期終了が `ChainResult` 単体から型レベルで判別可能（文字列パース不要、Req 3.3）。
+  早期終了が `ChainResult` 単体から型レベルで判別可能（文字列パース不要）。
 
 ### テスト
 
-- ネットワークゼロ（Req 7.3）。**フェイク台本化手段（レーン差分）**: 正常系は
+- ネットワークゼロ。**フェイク台本化手段（レーン差分）**: 正常系は
   定数テキストの台本フェイク（beeai=`ScriptedChatModel`、llamaindex=`ScriptedLLM`、
   pydantic-ai=`FunctionModel` ベース）。
 - 連鎖（step n プロンプトが step n-1 出力を含む）と早期終了（finalize 未到達）の
@@ -73,7 +73,7 @@ async def run_prompt_chain(input_text: str, *, model/llm) -> ChainResult: ...
   （`pattern.prompt_chaining`）、llamaindex=OpenInference process-global
   instrumentor。
 - いずれも span≥1 を `InMemorySpanExporter` で検証。トークン集計は末端 LLM
-  span のみから行う（二重計上回避、research.md R-5）。
+  span のみから行う。
 
 ### セキュリティ
 

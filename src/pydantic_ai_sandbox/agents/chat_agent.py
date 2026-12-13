@@ -1,4 +1,4 @@
-"""``ChatAgent`` factory and ``search_kb`` tool stub (plan.md §2.5).
+"""``ChatAgent`` factory and ``search_kb`` tool stub.
 
 Builds the Pydantic AI V2 :class:`Agent` that backs the ``/chat``
 endpoint. Two concrete decisions live here:
@@ -19,14 +19,14 @@ endpoint. Two concrete decisions live here:
    model from the start", which is what the FastAPI ``Depends`` path
    needs once T9.3 wires the route.
 
-Boundary rules from plan.md §2.5:
+Boundary rules from its module contract:
 
 * The agent produces structured ``ChatResponse`` output only — that
-  matches Req 3.2's "at least one structured field" requirement and
-  drives the V2 ``output_type`` coercion path Req 6.2 wants exercised.
+  matches "at least one structured field" requirement and
+  drives the V2 ``output_type`` coercion path wants exercised.
 * No HTTP routing or Logfire span emission lives here. ``instrument_
-  pydantic_ai`` (T7.3) handles span emission automatically; the route
-  layer (T9.3) handles request shaping.
+  pydantic_ai`` handles span emission automatically; the route
+  layer handles request shaping.
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ Encoded in Japanese to match the project language (CLAUDE.md / spec.json
 ``language: ja``). The literal pinning of ``ChatResponse`` field names
 inside the prompt is intentional — it gives the model a concrete schema
 to mirror, reducing the rate at which it generates unexpected keys that
-would trip the Req 3.4 5xx path.
+would trip the 5xx path.
 """
 
 
@@ -80,7 +80,7 @@ def search_kb(_ctx: RunContext[None], query: str) -> list[str]:
     # docstring above, never becomes part of the tool's model-facing
     # description; see "Writing tools for agents" on keeping a tool's
     # description limited to its actual behavior): the MVP ships no real
-    # retrieval backend (out of scope per spec.md "Out of Scope"), so this
+    # retrieval backend (out of scope per the stated scope), so this
     # returns a single deterministic placeholder id echoing `query` back,
     # rather than performing a real lookup. The `RunContext` first-parameter
     # form (vs. `@agent.tool_plain`) is required for the `@agent.tool`
@@ -99,8 +99,7 @@ def build_chat_agent(model: Model | None = None) -> Agent[None, ChatResponse]:
             path) the model is resolved via
             :func:`pydantic_ai_sandbox.llm.get_model`, which reads
             ``Settings.llm_provider``. Tests pass ``TestModel()`` /
-            ``FunctionModel(...)`` directly to keep the run network-free
-            (Req 10.2).
+            ``FunctionModel(...)`` directly to keep the run network-free.
 
     Returns:
         A fully-configured :class:`Agent` with :func:`search_kb`
@@ -115,7 +114,7 @@ def build_chat_agent(model: Model | None = None) -> Agent[None, ChatResponse]:
         ``llama.cpp`` decoder turns into a grammar-constrained
         generation — without this, weaker local Granite-class models
         fail the V2 default tool-mode structured output and the
-        integration lane (T11.1) flakes with
+        integration lane flakes with
         :class:`pydantic_core.ValidationError` ("Invalid JSON: expected
         value at line 1 column 1").
 

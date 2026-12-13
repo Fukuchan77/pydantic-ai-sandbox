@@ -1,12 +1,12 @@
-"""Deep Research application-layer contracts (Spec 009-deep-research Req 2.1).
+"""Deep Research application-layer contracts.
 
 This module is the single source of truth for the Deep Research pattern's
 brief / plan / finding / report Pydantic models and the ``ProgressEvent``
 discriminated union; the normative copy also lives in
 ``patterns/deep-research/README.md`` fenced block, asserted equal by the
-single-point drift test (Spec 006-2a NFR-5). The Deep Research lane
+single-point drift test (-2a). The Deep Research lane
 (``patterns_deep_research``) imports these via the ``patterns/contracts`` path
-dependency rather than duplicating them (NFR-3).
+dependency rather than duplicating them.
 
 Deep Research is an *application layer* (not one of the six workflow patterns):
 an orchestrator/lead agent decomposes a query into a ``ResearchBrief`` +

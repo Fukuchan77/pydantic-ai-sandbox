@@ -1,6 +1,6 @@
 """Shared pytest fixtures for the 001-agentic-platform suite.
 
-Hosts cross-cutting test infrastructure declared by tasks.md T3.1:
+Hosts cross-cutting test infrastructure declared by the original task list:
 
 * ``settings_factory`` — build a :class:`Settings` singleton from explicit
   environment-variable overrides while isolating each test from ambient
@@ -44,7 +44,7 @@ The ``app_with_overrides`` builder composes three primitives:
    condition the new branch is designed to skip.
 
 The TestClient is built with ``raise_server_exceptions=False`` so the 5xx
-path (Req 3.4) is observable as a status code rather than a re-raised
+path is observable as a status code rather than a re-raised
 exception. This matches the spec text in T9.2 ("``POST /chat`` が 5xx を
 返し partial データが client に届かないこと") which fundamentally requires
 the response object to exist for assertion.
@@ -75,7 +75,7 @@ if TYPE_CHECKING:
     from pydantic_ai.models import Model
 
 
-# Canonical env-var contract mirrored from .env.example (T1.3). The factory
+# Canonical env-var contract mirrored from .env.example. The factory
 # clears every key here before applying caller-supplied overrides so the
 # resulting Settings instance is a deterministic function of the overrides
 # dict alone, regardless of the developer's shell environment.
@@ -108,10 +108,10 @@ _MANAGED_ENV_KEYS: tuple[str, ...] = (
 )
 
 
-# Canonical valid watsonx credential set for the unit suite (Task 3.1). Kept
+# Canonical valid watsonx credential set for the unit suite. Kept
 # outside FORBIDDEN_MODEL_ID_LITERALS so consuming tests never regress the
 # hardcoded-model-ID guard (mirrors the local constants in test_config.py).
-# Exposed as module constants so consumers (Tasks 7.1-7.8) can assert a built
+# Exposed as module constants so consumers can assert a built
 # Model's ``model_name`` / URL against the same source of truth the fixture
 # seats, rather than re-typing literals.
 WATSONX_TEST_URL = "https://us-south.ml.cloud.ibm.com"
@@ -139,7 +139,7 @@ class WatsonxSettingsFactory(Protocol):
     credential set (``LLM_PROVIDER=watsonx`` + the four required ``WATSONX_*``
     vars) before applying caller overrides. Pass ``None`` for any seated key to
     express "explicitly absent" — useful for exercising the fail-fast
-    credential gate (Task 7.8).
+    credential gate.
     """
 
     def __call__(self, **overrides: str | None) -> Settings: ...  # pragma: no cover
@@ -285,7 +285,7 @@ def app_with_overrides(
         # on env seating, cache clearing, and dep-override registration.
         app = create_app()
         app.dependency_overrides[get_chat_agent] = lambda: test_agent
-        # raise_server_exceptions=False keeps the 5xx path (Req 3.4)
+        # raise_server_exceptions=False keeps the 5xx path
         # observable as a response status code rather than a re-raised
         # UnexpectedModelBehavior. The 422 path is unaffected — those
         # are client errors and never re-raised regardless of this flag.

@@ -1,6 +1,6 @@
-"""HITL stop/approve/resume orchestration harness (Task 5.2).
+"""HITL stop/approve/resume orchestration harness.
 
-One HTTP-shaped round-trip = one approval step (plan.md AD-3): ``start``
+One HTTP-shaped round-trip = one approval step: ``start``
 runs the agent from a fresh prompt and either returns a terminal
 ``SupportOutput`` or stops at the first approval-gated tool call;
 ``resume`` feeds a caller's approval decisions back in and returns the same
@@ -8,18 +8,18 @@ two-way result -- a further approval-gated tool call re-defers rather than
 looping in-process, since the approver lives outside this process. Usage is
 carried across the stop/resume boundary via :class:`~patterns_hitl.store.SessionStore`
 so a run's budget (:data:`LIMITS`) is enforced cumulatively, not
-per-request (plan.md AD-4); a budget overrun surfaces as
+per-request; a budget overrun surfaces as
 :class:`HitlBudgetExceededError` rather than pydantic-ai's raw
-``UsageLimitExceeded`` so the HTTP layer (Task 6) has a lane-owned exception
+``UsageLimitExceeded`` so the HTTP layer has a lane-owned exception
 to map.
 
-``resume`` drives the spec 013 consumption state machine
+``resume`` drives the consumption state machine
 (``store.py``'s ``settle_pending``/``consume``) rather than the plain
-``update`` Task 5.2 used: a re-defer settles the session back to
-``pending`` with the new round's ``pending_call_ids`` (R2.2), a terminal
-result or a budget overrun consumes it permanently (R2.1, R2.4). The
+``update`` used: a re-defer settles the session back to
+``pending`` with the new round's ``pending_call_ids``, a terminal
+result or a budget overrun consumes it permanently. The
 pending-set membership check (409) and the ``claim``/``release`` calls
-around it are the HTTP boundary's job (``app.py``, spec 013 R2.3) --
+around it are the HTTP boundary's job (``app.py``) --
 ``resume`` itself only reads the record via ``store.get`` and trusts the
 caller already resolved a pending vs. in-flight session.
 """
@@ -109,8 +109,8 @@ class HitlHarness:
                 make the overrun path deterministic.
             deps_factory: Builds a fresh :class:`HitlDeps` per run, so a
                 caller can wire the customer directory (X-9a recipient
-                allow-list, X-9b taint source). Required (spec 013
-                Req 13.1): passing ``HitlDeps`` itself (an empty directory)
+                allow-list, X-9b taint source). Required:
+                passing ``HitlDeps`` itself (an empty directory)
                 is an explicit, visible choice to leave both guards inert.
         """
         self._agent = agent
@@ -175,7 +175,7 @@ class HitlHarness:
             HitlBudgetExceededError: If the resumed run exceeds
                 ``usage_limits`` once the session's carried-over usage is
                 counted in. The session is consumed (permanently
-                invalidated) before this is raised (spec 013 R2.4).
+                invalidated) before this is raised.
         """
         record = self._store.get(session_id)
         deps = self._deps_factory()
@@ -214,14 +214,14 @@ class HitlHarness:
         history: list[ModelMessage],
         usage: RunUsage,
     ) -> TerminalResult | PendingResult:
-        """Type-split an agent run's output into a Pending/Terminal result (plan.md R6.1)."""
+        """Type-split an agent run's output into a Pending/Terminal result."""
         if isinstance(output, DeferredToolRequests):
             return PendingResult(session_id, list(output.approvals), history, usage)
         return TerminalResult(session_id, output, history, usage)
 
 
 def _pending_call_ids(output: SupportOutput | DeferredToolRequests) -> frozenset[str]:
-    """Extract the tool_call_id set a resume must resolve a subset of (spec 013 R2.2, R2.3)."""
+    """Extract the tool_call_id set a resume must resolve a subset of."""
     if isinstance(output, DeferredToolRequests):
         return frozenset(call.tool_call_id for call in output.approvals)
     return frozenset()

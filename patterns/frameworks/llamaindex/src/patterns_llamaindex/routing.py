@@ -1,17 +1,17 @@
-"""Routing pattern — LlamaIndex Workflows implementation (Spec 005 Req 2).
+"""Routing pattern — LlamaIndex Workflows implementation.
 
 Event-driven two-step flow: ``StartEvent`` → ``classify`` (structured
 output via ``LLM.astructured_predict``) → ``_RouteEvent`` → ``answer`` →
 ``StopEvent``. The classifier's output is validated against the closed
 ``Route`` Literal by Pydantic — out-of-vocabulary routes raise instead of
-silently falling back (Req 2.3).
+silently falling back.
 
 ``astructured_predict`` adapts to the LLM's capability: function-calling
 LLMs (e.g. Ollama-backed) use tool-call structured output, plain
 completion LLMs (the test fake) go through the text-completion program
 with a JSON output parser. Both paths land in the same ``RouteDecision``
 model — this is the lane's documented answer to offline structured-output
-faking (plan §8 R-2).
+faking.
 """
 
 from __future__ import annotations
@@ -103,8 +103,8 @@ async def run_routing(query: str, *, llm: LLM, timeout: float = 120.0) -> Routed
     Args:
         query: End-user question to triage and answer.
         llm: LlamaIndex LLM. Tests pass the scripted completion fake
-            (network-free, Req 4.1); the integration lane passes
-            ``llama_index.llms.ollama.Ollama`` (Req 5.3).
+            (network-free); the integration lane passes
+            ``llama_index.llms.ollama.Ollama``.
         timeout: Workflow timeout in seconds (generous for local models).
 
     Returns:

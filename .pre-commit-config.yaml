@@ -1,12 +1,11 @@
 # Pre-commit configuration for pydantic-ai-sandbox.
-# Plan §4.3 / Spec Req 1.5, 7.6, 8.1, 8.2, 8.3.
 #
 # Default stage (runs on every `git commit`):
 #   * ruff check                — lint, security (S = flake8-bandit), complexity, docstrings, naming
 #   * ruff format --check       — formatting consistency
 #   * pyright                   — strict type-check against Python 3.14
-#   * gitleaks                  — secret scanning (Req 9.3)
-#   * forbid-hardcoded-model-ids — local pygrep guard (Req 1.5, Plan AD-4)
+#   * gitleaks                  — secret scanning
+#   * forbid-hardcoded-model-ids — local pygrep guard
 #
 # Pre-push stage (runs on every `git push`):
 #   * ollama-integration — live-Ollama integration lane (skips when no daemon)
@@ -17,7 +16,7 @@
 #
 # `bandit` is intentionally absent: ruff's `S` rule set (enabled in pyproject.toml)
 # is a Py3-complete superset of flake8-bandit for this project's surface area
-# (see Spec Q3 amendment / research.md "bandit 非導入の根拠").
+#.
 #
 # NOTE: `default_install_hook_types` gained `pre-push`, so an existing clone
 # must re-run `mise run setup` (i.e. `pre-commit install`) once to get the new
@@ -36,11 +35,11 @@ repos:
   - repo: local
     hooks:
       # `exclude: ^patterns/` on the three tool hooks below: patterns/ lanes
-      # are independent uv projects (Spec 005 AD-1) whose deps are absent
+      # are independent uv projects whose deps are absent
       # from the root venv, so root-venv ruff/pyright would fail on them.
       # Lane quality gates are enforced by `mise run patterns:check` and the
       # patterns-ci.yml matrix instead of at commit time (documented
-      # trade-off, Spec 005 plan §7). gitleaks and the model-ID guard keep
+      # trade-off). gitleaks and the model-ID guard keep
       # covering patterns/ — secrets and hardcoded model IDs are repo-wide
       # invariants.
       - id: ruff-check
@@ -71,7 +70,7 @@ repos:
       # lockstep whenever a new banned literal must be added. The runtime test
       # is the source of truth — the regex below is a re-serialisation.
       - id: forbid-hardcoded-model-ids
-        name: forbid-hardcoded-model-ids (Req 1.5)
+        name: forbid-hardcoded-model-ids
         language: pygrep
         entry: '(granite4\.1:8b|claude-sonnet-4-6|claude-haiku-4-5-20251001-v1:0|llama3\.2-vision:11b|granite-4-h-small)'
         types: [python]
@@ -81,7 +80,7 @@ repos:
         exclude: '^(tests/.*|src/.*/config\.py)$'
 
   # --------------------------------------------------------------------------
-  # Default stage: secret scanning (Req 9.3).
+  # Default stage: secret scanning.
   # gitleaks is a Go binary, so we use the upstream repo with a pinned rev
   # rather than `language: system` — keeps the developer machine free of an
   # extra system-level install.
@@ -117,8 +116,8 @@ repos:
         stages: [pre-push]
 
   # --------------------------------------------------------------------------
-  # Manual stage: heavy gates excluded from the default commit path (Req 8.3,
-  # NFR-7). Run on demand via `mise run pre-commit:manual`; CI no longer runs
+  # Manual stage: heavy gates excluded from the default commit path.
+  #Run on demand via `mise run pre-commit:manual`; CI no longer runs
   # this stage (it would be a third pytest + a second pip-audit per run — see
   # `mise run pre-commit:validate`, which is what ci.yml calls instead).
   # --------------------------------------------------------------------------

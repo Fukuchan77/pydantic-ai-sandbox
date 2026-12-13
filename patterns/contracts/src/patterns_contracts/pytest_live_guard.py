@@ -4,7 +4,7 @@ The live suites are gated (``RUN_INTEGRATION_PATTERNS=1``, plus
 ``RUN_LLAMAINDEX_INTEGRATION=1`` for llamaindex). A gated suite that collected
 nothing, skipped every test, or failed to import silently reports "green" while
 never exercising the live path -- the "hidden never-green" that masked the
-llamaindex import failure across specs 005-007 (see specs/ci-strategy-review).
+llamaindex import failure across several lanes.
 
 This plugin turns that into a hard failure. When ``EXPECT_LIVE_TESTS=<n>`` is set
 -- the per-lane ``patterns:test:integration:<lane>`` mise tasks declare the count
@@ -52,7 +52,7 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     message = (
         f"anti-false-green (P3): expected >= {expected} live test(s) to execute but "
         f"only {_executed} ran. A gated live suite that skipped everything or collected "
-        f"nothing is a hidden never-green -- see specs/ci-strategy-review. Failing the suite."
+        f"nothing is a hidden never-green. Failing the suite."
     )
     reporter = session.config.pluginmanager.get_plugin("terminalreporter")
     if reporter is not None:

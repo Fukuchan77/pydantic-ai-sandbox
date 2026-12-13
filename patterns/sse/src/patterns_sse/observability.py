@@ -1,4 +1,4 @@
-"""OTel tracing bootstrap for the SSE lane (Spec 008-2c Req 7.1).
+"""OTel tracing bootstrap for the SSE lane (-2c).
 
 ``configure_tracing`` returns a ``TracerProvider`` wired to exactly one of:
 
@@ -7,12 +7,11 @@
 * nothing (a no-op provider) -- spans are created but dropped.
 
 Owned by this lane rather than imported from a sibling: the cross-framework
-discipline (NFR-3) is that each lane copies the observability seam (ADR-5). The
+discipline is that each lane copies the observability seam. The
 priority chain is identical to the pydantic-ai / RAG lanes, but this lane has no
 framework instrumentor -- ``app.py`` opens its own per-request ``sse.stream``
 span from the provider this function returns. This module owns only the wiring:
-it neither emits spans nor aggregates span attributes (the backend's concern,
-R7.3).
+it neither emits spans nor aggregates span attributes (the backend's concern).
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ def configure_tracing(exporter: SpanExporter | None = None) -> TracerProvider:
     Args:
         exporter: Optional explicit exporter. Tests inject
             ``InMemorySpanExporter`` here so span assertions never need a
-            collector (R7.2). When ``None``, the ``OTEL_EXPORTER_OTLP_ENDPOINT``
+            collector. When ``None``, the ``OTEL_EXPORTER_OTLP_ENDPOINT``
             environment variable selects OTLP/HTTP export; with neither, the
             provider drops spans.
 

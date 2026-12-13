@@ -1,4 +1,4 @@
-"""Atomic monotonic file-backed checkpoint anchor independent of PostgreSQL (H-4, R4.1)."""
+"""Atomic monotonic file-backed checkpoint anchor independent of PostgreSQL (H-4)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Lane-wide test config: block real model requests (Spec 005 Req 4.1)."""
+"""Lane-wide test config: block real model requests."""
 
 from __future__ import annotations
 

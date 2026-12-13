@@ -1,21 +1,21 @@
-"""Deterministic offline ``EventSource`` for the SSE lane's unit suite (R4.1/5.3/6.2).
+"""Deterministic offline ``EventSource`` for the SSE lane's unit suite.
 
 ``ScriptedEventSource`` is the offline producer the DI seam (``create_app``)
 drives instead of a real agent. It yields a fixed ``SseEvent`` sequence in the
-canonical order ``step_started -> tool_called -> token* -> completed`` (R4.1)
+canonical order ``step_started -> tool_called -> token* -> completed``
 with a fixed token chunk list, so the delivered stream is byte-for-byte
-reproducible across runs (NFR-2 / R5.3) -- no network, no model, no randomness.
+reproducible across runs -- no network, no model, no randomness.
 
 Two seams let tests drive the app's failure and disconnect paths without
 touching production code:
 
 * ``fail_at=N`` raises a run-time error *after* yielding ``N`` events, so a test
   can prove the app terminates the stream with an ``error`` event rather than
-  crashing or silently truncating (R4.3/4.4, exercised by Task 6);
+  crashing or silently truncating (exercised);
 * ``block_after=N`` yields ``N`` events and then blocks on an un-set event,
   parking the generator at an ``await`` so an injected ``http.disconnect`` can
   cancel it mid-stream and the cancellation/cleanup path is observable
-  (R6, exercised by Task 7).
+  (R6, exercised).
 
 ``cancelled`` / ``released`` record that the generator saw a ``CancelledError``
 and that its ``finally`` ran -- the assertions the disconnect tests check.
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
 __all__ = ["ScriptedEventSource"]
 
-# Fixed token chunks make the delivered `token` stream deterministic (R5.3); they
+# Fixed token chunks make the delivered `token` stream deterministic; they
 # concatenate to the `completed` output below, mirroring a real incremental run.
 _DEFAULT_TOKENS: tuple[str, ...] = ("Hel", "lo", " wor", "ld")
 _DEFAULT_OUTPUT = "Hello world"
@@ -66,7 +66,7 @@ class ScriptedEventSource:
             step: Name carried by the leading ``StepStartedEvent``.
             tool: ``(tool, args_json)`` for a single ``ToolCalledEvent``; omit
                 with ``None`` to script no tool call.
-            tokens: Fixed incremental token chunks (deterministic, R5.3).
+            tokens: Fixed incremental token chunks (deterministic).
             output: Final ``CompletedEvent`` output (the joined tokens).
             fail_at: Raise a run-time error after yielding this many events.
             fail_message: Message of the raised ``RuntimeError``.
@@ -91,7 +91,7 @@ class ScriptedEventSource:
         del query  # The script is fixed; the query does not steer offline output.
         try:
             # `index` counts events already yielded before this iteration, so the
-            # seams read as "after yielding N events" (R4.3 fail / R6 block).
+            # seams read as "after yielding N events" (fail / R6 block).
             for index, event in enumerate(self.script):
                 if self._fail_at is not None and index == self._fail_at:
                     raise RuntimeError(self._fail_message)
@@ -100,7 +100,7 @@ class ScriptedEventSource:
                     await self._gate.wait()  # park until cancelled (disconnect seam)
                 await asyncio.sleep(0)  # cancellation checkpoint between events
         except asyncio.CancelledError:
-            self.cancelled = True  # never swallow the cancellation (R6.3)
+            self.cancelled = True  # never swallow the cancellation
             raise
         finally:
-            self.released = True  # resource-release sentinel (R6.1)
+            self.released = True  # resource-release sentinel

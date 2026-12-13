@@ -1,11 +1,11 @@
-"""Autonomous-agent pattern contracts (Spec 006-2a Req 1.3, 6.1, ADR-7).
+"""Autonomous-agent pattern contracts (-2a).
 
 This module is the single source of truth for the autonomous-agent pattern's
 step/result Pydantic models, its closed ``stop_reason`` vocabulary, and the tool
 abstraction (``Tool`` Protocol + ``ApprovalHook`` alias) shared by all three
 lanes. The Pydantic models' normative copy also lives in
 ``patterns/autonomous-agent/README.md`` fenced block, asserted equal by the
-single-point drift test (Task 2.3); the drift parser skips ``Tool`` and
+single-point drift test; the drift parser skips ``Tool`` and
 ``ApprovalHook`` (no ``model_fields``) — their cross-lane agreement is the type
 system's responsibility (pyright strict), not the drift test's.
 
@@ -13,7 +13,7 @@ The pattern is a manual tool loop with four contract-level guardrails
 (max_iterations / allowed_tools / approval_hook / budget); ``stop_reason`` is
 the closed vocabulary that records which guardrail (or completion) stopped the
 loop. Budget figures are non-negative token counts (cost conversion is deferred
-to a future iteration, per Req 6.1).
+to a future iteration).
 """
 
 from __future__ import annotations
@@ -32,11 +32,11 @@ __all__ = [
 
 
 class Tool(Protocol):
-    """Tool abstraction for the autonomous-agent loop (ADR-7).
+    """Tool abstraction for the autonomous-agent loop.
 
     A lane's concrete tool is matched against ``allowed_tools`` by ``name``
-    (least privilege, Req 6.4); ``dangerous`` flags operations that must clear
-    ``approval_hook`` before running (Req 6.5).
+    (least privilege); ``dangerous`` flags operations that must clear
+    ``approval_hook`` before running.
     """
 
     name: str
@@ -53,7 +53,7 @@ ApprovalHook = Callable[[str, str], bool]
 """Human-approval seam for dangerous tools: ``(tool_name, args) -> approved``.
 
 Returning ``False`` denies the call; the loop then stops with
-``stop_reason="denied"`` (Req 6.5).
+``stop_reason="denied"``.
 """
 
 
@@ -74,7 +74,7 @@ class AgentRunResult(BaseModel):
 
     ``final_output`` is ``None`` when the loop stopped before completing the goal
     (a guardrail fired). ``stop_reason`` records which guardrail — or completion —
-    ended the loop (Req 6.2).
+    ended the loop.
     """
 
     steps: list[AgentStep] = Field(description="Recorded loop iterations.")

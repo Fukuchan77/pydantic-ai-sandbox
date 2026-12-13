@@ -284,7 +284,7 @@ def render_summary(artifact: Path) -> str:
         for item in commands
     )
     lines.extend(
-        ["", "## R1.2 command-to-task map", "", "| Command | Upstream owner |", "| --- | --- |"]
+        ["", "## command-to-task map", "", "| Command | Upstream owner |", "| --- | --- |"]
     )
     lines.extend(f"| `{command}` | {owner} |" for command, owner in command_map(metadata))
     lines.extend(["", "## Pytest skips", ""])

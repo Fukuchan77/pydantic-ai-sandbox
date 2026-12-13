@@ -1,6 +1,6 @@
-"""Unit tests for ``GET /healthz`` (Task 8.1).
+"""Unit tests for ``GET /healthz``.
 
-Locks plan.md §2.7 / Req 1.3:
+Locks the contract:
 
 * the route returns HTTP 200 with at minimum
   ``{"status": "ok", "provider": <settings.llm_provider>}``;
@@ -50,7 +50,7 @@ def test_healthz_returns_status_ok_and_provider_ollama(
 ) -> None:
     """Default Ollama path returns the canonical health payload.
 
-    Req 1.3 fixes the minimal shape ``{"status": "ok", "provider": ...}``;
+    fixes the minimal shape ``{"status": "ok", "provider": ...}``;
     asserting on equality (not subset) here keeps the route honest about
     not silently widening the contract to extra keys before a spec
     amendment.
@@ -95,7 +95,7 @@ def test_healthz_provider_field_tracks_settings(
 ) -> None:
     """Switching ``LLM_PROVIDER`` flips the response field with no code change.
 
-    Drives the env-driven contract from plan.md §2.7: the route reads
+    Drives the env-driven contract from its module contract: the route reads
     ``settings.llm_provider`` rather than a baked-in constant, so any future
     addition to the ``LLMProvider`` Literal that forgets to update the route
     surfaces here as a parametrise miss in Pyright (literal narrowing) plus

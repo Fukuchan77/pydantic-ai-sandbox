@@ -1,26 +1,25 @@
-# Spec Req 11.1-11.3 / Plan §File Structure / tasks.md Task 9.
 #
 # The ONLY lane that exercises tests/integration/test_watsonx_chat_e2e.py
 # against a *live* watsonx.ai endpoint. Unlike integration-ollama.yml, this
 # lane is deliberately starved of automatic triggers: watsonx.ai is hosted,
-# metered SaaS, so every run costs real API spend. Req 11.2 / SC-007 therefore
+# metered SaaS, so every run costs real API spend. the requirement therefore
 # mandate a single, manual trigger surface.
 #
-# Trigger surface (Req 11.2 / SC-007):
+# Trigger surface:
 #   workflow_dispatch ONLY — no push, pull_request, schedule, or cron. A
 #   reviewer runs this by hand from the Actions tab when they want a live
 #   smoke-test. The cheap, network-free unit lane (ci.yml) covers every PR;
 #   the hermetic watsonx suite (tests/unit/test_watsonx_*.py) proves the
 #   provider contract without spend.
 #
-# Fail-not-skip (Req 11.3): GitHub injects an absent secret as the empty
+# Fail-not-skip: GitHub injects an absent secret as the empty
 # string rather than failing, so a misconfigured repo would otherwise run the
 # lane with blank credentials and the watsonx credential gate (config.py Task
 # 2.2) would surface a confusing ValueError mid-test. The explicit
 # "Validate required watsonx secrets" step below converts a missing secret
 # into a clear, early, non-zero exit — the lane fails loudly, never skips.
 #
-# Concurrency (Req 11.2): duplicate manual dispatches on the same ref collapse
+# Concurrency: duplicate manual dispatches on the same ref collapse
 # to one active run, so an impatient double-click does not double the API bill.
 
 name: integration-watsonx
@@ -37,8 +36,8 @@ permissions:
 
 # Provider selection + integration gate live at workflow scope so every step
 # reads the same values. RUN_INTEGRATION_WATSONX=1 opts the gated e2e test in
-# (Req 10.1); without it the module would skip and the lane would pass green
-# without touching watsonx — defeating Req 11.3's fail-not-skip intent.
+#; without it the module would skip and the lane would pass green
+# without touching watsonx — defeating fail-not-skip intent.
 # WATSONX_TRANSPORT defaults to "sdk"; set the repo variable to "litellm" to
 # exercise the alternate transport (uv sync --all-groups installs litellm).
 env:
@@ -73,11 +72,11 @@ jobs:
         run: uv sync --all-groups
 
       # ----------------------------------------------------------------------
-      # Req 11.3 — fail explicitly (non-zero exit) when any required secret is
+      # — fail explicitly (non-zero exit) when any required secret is
       # missing, BEFORE any code runs. GitHub maps an unconfigured secret to an
       # empty string, so `-z` is the correct emptiness test. Bash indirect
       # expansion (`${!var}`) reads each named secret from the env block below.
-      # All four are required by the Task 2.2 credential gate; naming the
+      # All four are required by the credential gate; naming the
       # missing ones up-front beats a deep ValueError stack trace mid-test.
       # ----------------------------------------------------------------------
       - name: Validate required watsonx secrets
@@ -96,14 +95,14 @@ jobs:
           if [ ${#missing[@]} -ne 0 ]; then
             echo "::error::Missing required watsonx CI secret(s): ${missing[*]}. \
             Configure them under Settings → Secrets and variables → Actions. \
-            This lane fails rather than skips (Req 11.3) so a misconfigured \
+            This lane fails rather than skips so a misconfigured \
             integration environment can never appear green."
             exit 1
           fi
           echo "all four required watsonx secrets are present"
 
       # ----------------------------------------------------------------------
-      # Req 10.1 / 10.2 — the live contract under test. RUN_INTEGRATION_WATSONX
+      # — the live contract under test. RUN_INTEGRATION_WATSONX
       # (workflow env above) opts the gated module in; we run only the watsonx
       # e2e file so the unset-gate Ollama lane is not collected here. `uv run
       # pytest <path>` mirrors ci.yml's coverage step (the second Tool

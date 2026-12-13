@@ -1,10 +1,10 @@
-"""Citation soundness and loud-fail for the RAG lane (Spec 007-2b Req 4.2, 4.3, 9.3).
+"""Citation soundness and loud-fail for the RAG lane (-2b).
 
 A RAG answer is only trustworthy if every claim it cites is grounded in a chunk the
 retriever actually returned. This module is the contract-level defense against the two ways
-that grounding breaks: an answer with no citations at all (Req 4.2) and a citation whose
+that grounding breaks: an answer with no citations at all and a citation whose
 ``chunk_id`` points at no retrieved chunk -- a *dangling* citation, the "citation spoofing"
-failure mode (Req 4.3 / R9.3). Both loud-fail with a dedicated exception rather than
+failure mode. Both loud-fail with a dedicated exception rather than
 passing silently downstream, where a fabricated source could be mistaken for grounded.
 
 This module does not own answer generation (:mod:`patterns_rag.rag`) or retrieval
@@ -35,11 +35,11 @@ class CitationError(Exception):
 
 
 class EmptyCitationError(CitationError):
-    """Raised when a ``RagAnswer`` carries no citations (Req 4.2)."""
+    """Raised when a ``RagAnswer`` carries no citations."""
 
 
 class DanglingCitationError(CitationError):
-    """Raised when a ``Citation.chunk_id`` matches no retrieved chunk (Req 4.3 / R9.3)."""
+    """Raised when a ``Citation.chunk_id`` matches no retrieved chunk."""
 
 
 def validate_citations(answer: RagAnswer, retrieved: Sequence[RetrievedChunk]) -> None:
@@ -50,10 +50,10 @@ def validate_citations(answer: RagAnswer, retrieved: Sequence[RetrievedChunk]) -
         retrieved: The chunks returned by retrieval that the answer was grounded in.
 
     Raises:
-        EmptyCitationError: If ``answer`` carries no citations (Req 4.2). Checked first, so an
+        EmptyCitationError: If ``answer`` carries no citations. Checked first, so an
             empty answer against an empty retrieved set fails as empty, not dangling.
         DanglingCitationError: If any citation's ``chunk_id`` is absent from ``retrieved``
-            (Req 4.3 / R9.3); the message names every dangling id and the known chunk ids.
+    ; the message names every dangling id and the known chunk ids.
     """
     if not answer.citations:
         raise EmptyCitationError("RagAnswer must carry at least one citation, got none.")

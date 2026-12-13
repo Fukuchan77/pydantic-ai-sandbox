@@ -1,13 +1,13 @@
 """Runtime configuration loaded from environment variables.
 
-Implements the ``Settings`` contract from plan.md §2.1: a frozen
+Implements the ``Settings`` contract from its module contract: a frozen
 ``pydantic_settings.BaseSettings`` view of the deployment environment that
 fails fast at construction time on:
 
-* missing ``OLLAMA_MODEL_NAME`` when ``LLM_PROVIDER=ollama`` (Req 1.2)
+* missing ``OLLAMA_MODEL_NAME`` when ``LLM_PROVIDER=ollama``
 * empty / wholly-unknown ``FALLBACK_ORDER`` when ``LLM_PROVIDER=fallback``
-  (Req 4.5 構文段)
-* unknown ``LLM_PROVIDER`` value (Req 2.5 前段, enforced via ``Literal``)
+  ( 構文段)
+* unknown ``LLM_PROVIDER`` value ( 前段, enforced via ``Literal``)
 
 The single public function ``get_settings()`` returns a process-wide
 singleton via :func:`functools.lru_cache`. Tests reset the cache with
@@ -28,15 +28,15 @@ if TYPE_CHECKING:
 
 _WATSONX_TRANSPORTS: tuple[str, ...] = ("sdk", "litellm")
 """Valid ``WATSONX_TRANSPORT`` values; the validator's error message lists
-these verbatim (Req 2.5)."""
+these verbatim."""
 
 _WATSONX_URL_SCHEMES: frozenset[str] = frozenset({"http", "https"})
-"""Accepted ``WATSONX_URL`` protocols (plan.md §Contract 2: ``^https?://``)."""
+"""Accepted ``WATSONX_URL`` protocols."""
 
 LLMProvider = Literal["ollama", "watsonx", "anthropic", "bedrock", "fallback"]
 """Authoritative provider alphabet — must stay in lockstep with the
-``ModelFactory`` dispatch table (T4.3) and ``_build_fallback`` member
-resolver (T5.4)."""
+``ModelFactory`` dispatch table and ``_build_fallback`` member
+resolver."""
 
 _KNOWN_FALLBACK_MEMBERS: frozenset[str] = frozenset(
     {"ollama", "watsonx", "anthropic", "bedrock"},
@@ -72,11 +72,11 @@ class Settings(BaseSettings):
         bedrock_*: Optional AWS Bedrock credentials and inference-profile
             identifiers.
         fallback_order: Comma-separated provider names defining the
-            ``FallbackModel`` member order (T5.4).
+            ``FallbackModel`` member order.
         logfire_token: Optional Logfire token; absence triggers
-            ``send_to_logfire='if-token-present'`` (T7.3).
+            ``send_to_logfire='if-token-present'``.
         log_sensitive_payloads: Opt-in flag that disables payload
-            scrubbing (T7.3); kept opt-in to satisfy Req 5.4.
+            scrubbing; kept opt-in to satisfy.
         chat_usage_request_limit: Cap on ``UsageLimits.request_limit`` for
             ``POST /chat``; ``None`` disables the cap.
         chat_usage_total_tokens_limit: Cap on ``UsageLimits.total_tokens_limit``
@@ -111,10 +111,10 @@ class Settings(BaseSettings):
     watsonx_project_id: str | None = None
     watsonx_model_id: str | None = None
     # Normalized to lower-case and defaulted to ``"sdk"`` by
-    # :meth:`_normalize_watsonx_transport` (Req 2.2/2.4/2.5).
+    # :meth:`_normalize_watsonx_transport`.
     watsonx_transport: Literal["sdk", "litellm"] = "sdk"
-    # Connect/read timeouts (seconds) applied to both transports (Req 5.1-5.4).
-    # Validated positive by :meth:`_validate_watsonx_timeout` (Req 5.5).
+    # Connect/read timeouts (seconds) applied to both transports.
+    # Validated positive by :meth:`_validate_watsonx_timeout`.
     watsonx_timeout_connect: int = 30
     watsonx_timeout_read: int = 120
 
@@ -164,9 +164,9 @@ class Settings(BaseSettings):
         """Lower-case ``WATSONX_TRANSPORT`` and default it to ``"sdk"``.
 
         Runs before the ``Literal`` check so ``SDK`` / ``LiteLLM`` are accepted
-        case-insensitively (Req 2.4) and an unset / blank value falls back to
-        the ``sdk`` default (Req 2.2). An out-of-set value raises a
-        ``ValueError`` whose message lists the valid values (Req 2.5),
+        case-insensitively and an unset / blank value falls back to
+        the ``sdk`` default. An out-of-set value raises a
+        ``ValueError`` whose message lists the valid values,
         replacing Pydantic's generic ``Literal`` error.
         """
         if value is None:
@@ -185,7 +185,7 @@ class Settings(BaseSettings):
     @field_validator("watsonx_timeout_connect", "watsonx_timeout_read", mode="before")
     @classmethod
     def _validate_watsonx_timeout(cls, value: object, info: ValidationInfo) -> int:
-        """Reject non-numeric / non-positive timeout values (Req 5.5).
+        """Reject non-numeric / non-positive timeout values.
 
         The env var name is the upper-cased field name
         (``watsonx_timeout_connect`` → ``WATSONX_TIMEOUT_CONNECT``), so the
@@ -208,9 +208,8 @@ class Settings(BaseSettings):
         """Validate ``WATSONX_URL`` structure only — no network call.
 
         Uses :func:`urllib.parse.urlparse` to require an ``http(s)`` scheme and
-        a non-empty host (Req 4.1); reachability is deferred to runtime
-        (Req 4.3). An invalid structure fails fast with a detailed message
-        (Req 4.2).
+        a non-empty host; reachability is deferred to runtime.
+        An invalid structure fails fast with a detailed message.
         """
         if value is None:
             return None
@@ -261,12 +260,12 @@ class Settings(BaseSettings):
                 )
                 raise ValueError(msg)
 
-        # watsonx credential gate (Req 3.1/3.2/3.3). Fires when watsonx is
+        # watsonx credential gate. Fires when watsonx is
         # actually selected — directly (LLM_PROVIDER=watsonx) or as a member of
         # an active fallback chain (LLM_PROVIDER=fallback with watsonx in
         # FALLBACK_ORDER). Intentionally stricter than the Ollama gate: a
         # partially-credentialled watsonx in the chain must fail at boot rather
-        # than defer to the first failover (plan.md Entity 1, SC-004/SC-005).
+        # than defer to the first failover.
         fallback_members = {m.strip().lower() for m in self.fallback_order.split(",")}
         watsonx_selected = self.llm_provider == "watsonx" or (
             self.llm_provider == "fallback" and "watsonx" in fallback_members

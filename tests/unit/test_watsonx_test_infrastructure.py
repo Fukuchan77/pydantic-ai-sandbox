@@ -1,23 +1,23 @@
-"""Tests for the watsonx test infrastructure landed by Task 3.
+"""Tests for the watsonx test infrastructure landed.
 
-Task 3 owns two shared test primitives consumed by the watsonx unit suite
-(Tasks 7.1-7.8) and the fallback integration lane (Task 7.6):
+owns two shared test primitives consumed by the watsonx unit suite
+ and the fallback integration lane:
 
-* ``watsonx_settings_factory`` (``tests/conftest.py``, Task 3.1) — a builder
+* ``watsonx_settings_factory`` (``tests/conftest.py``) — a builder
   that seats a complete, valid watsonx credential set (``LLM_PROVIDER=watsonx``
   + the four required ``WATSONX_*`` vars) and lets callers override individual
   keys (e.g. flip the transport, override a timeout, or express a credential as
   explicitly-absent by passing ``None``). It delegates to ``settings_factory``
   so the ambient-shell isolation contract (``_MANAGED_ENV_KEYS``) is inherited.
-* ``watsonx_function_model_failing`` (``tests/support/model_fakes.py``,
-  Task 3.2) — a ``FunctionModel`` double that raises
+* ``watsonx_function_model_failing`` (``tests/support/model_fakes.py``)
+— a ``FunctionModel`` double that raises
   :class:`pydantic_ai.exceptions.ModelAPIError` on every request, with a
   watsonx-flavoured ``model_name`` so it surfaces in the ``FallbackModel`` span
   chain. ``ModelAPIError`` is the *only* class ``FallbackModel`` recovers by
-  default, so the double proves the failover path engages (Req 7.4).
+  default, so the double proves the failover path engages.
 
-These tests are the RED→GREEN evidence for Task 3 itself; the downstream
-``test_watsonx_*`` files (Task 7) merely consume the primitives validated here.
+These tests are the RED→GREEN evidence for itself; the downstream
+``test_watsonx_*`` files merely consume the primitives validated here.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 
 
 # --------------------------------------------------------------------------- #
-# Task 3.1 — watsonx_settings_factory fixture                                  #
+# — watsonx_settings_factory fixture                                  #
 # --------------------------------------------------------------------------- #
 
 
@@ -57,7 +57,7 @@ def test_watsonx_settings_factory_builds_fully_credentialled_settings(
     """Default invocation yields a watsonx-selected, fully-credentialled Settings.
 
     The four required credentials must be present and the API key recoverable,
-    so downstream construction tests (Task 7.1) can build a ``WatsonxSDKModel``
+    so downstream construction tests can build a ``WatsonxSDKModel``
     without re-seating env in every test.
     """
     settings = watsonx_settings_factory()
@@ -68,7 +68,7 @@ def test_watsonx_settings_factory_builds_fully_credentialled_settings(
     assert settings.watsonx_project_id == WATSONX_TEST_PROJECT_ID
     assert settings.watsonx_apikey is not None
     assert settings.watsonx_apikey.get_secret_value() == WATSONX_TEST_APIKEY
-    # Unset transport defaults to "sdk" (Req 2.2) — the factory leaves it unset.
+    # Unset transport defaults to "sdk" — the factory leaves it unset.
     assert settings.watsonx_transport == "sdk"
 
 
@@ -77,7 +77,7 @@ def test_watsonx_settings_factory_applies_overrides(
 ) -> None:
     """Caller overrides win over the seated defaults (transport + timeouts).
 
-    Task 7.2 (litellm) and Task 7.3 (timeouts) rely on this knob to vary one
+    (litellm) and (timeouts) rely on this knob to vary one
     field while keeping the rest of the credential set valid.
     """
     settings = watsonx_settings_factory(
@@ -98,7 +98,7 @@ def test_watsonx_settings_factory_can_express_absent_credential(
 ) -> None:
     """Passing ``None`` drops a credential, exercising the fail-fast gate.
 
-    This is the path Task 7.8 uses to assert the boot-time ``ValueError`` —
+    This is the path uses to assert the boot-time ``ValueError`` —
     the factory must thread ``None`` through to ``settings_factory`` (which
     leaves the key unset) rather than coercing it to the default.
     """
@@ -109,7 +109,7 @@ def test_watsonx_settings_factory_can_express_absent_credential(
 
 
 # --------------------------------------------------------------------------- #
-# Task 3.2 — watsonx_function_model_failing double                             #
+# — watsonx_function_model_failing double                             #
 # --------------------------------------------------------------------------- #
 
 
@@ -117,7 +117,7 @@ def test_watsonx_double_is_function_model_named_watsonx() -> None:
     """The double is a ``FunctionModel`` carrying a watsonx ``model_name``.
 
     The default ``model_name="watsonx"`` is what surfaces in the
-    ``FallbackModel`` chain span ("fallback:...,watsonx") so Task 7.6 can
+    ``FallbackModel`` chain span ("fallback:...,watsonx") so can
     assert watsonx participated in (and failed out of) the chain.
     """
     double = watsonx_function_model_failing()
@@ -132,7 +132,7 @@ def test_watsonx_double_raises_recoverable_model_api_error() -> None:
     Placing the double as the first member with a healthy second member proves
     the raised error is in ``FallbackModel``'s default ``fallback_on`` tuple
     (``(ModelAPIError,)``) — i.e. watsonx failures fail *over* rather than
-    *out* (Req 7.1/7.2/7.4). A raw exception would propagate and fail this test.
+    *out*. A raw exception would propagate and fail this test.
     """
     fallback = FallbackModel(
         watsonx_function_model_failing(message="watsonx is down"),

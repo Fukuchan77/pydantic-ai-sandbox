@@ -1,4 +1,4 @@
-"""Report synthesis + progress-event tests for the Deep Research lane (Spec 009 Req 6, 10).
+"""Report synthesis + progress-event tests for the Deep Research lane.
 
 The report writer merges findings into report text and assembles the deduplicated
 citation union. The optional ``on_event`` seam emits the ``ProgressEvent`` union in

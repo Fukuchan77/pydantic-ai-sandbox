@@ -1,4 +1,4 @@
-"""Anthropic direct-API provider builder — MVP stub (plan.md §2.4 / Req 2.4).
+"""Anthropic direct-API provider builder — MVP stub.
 
 See :mod:`pydantic_ai_sandbox.llm.providers.watsonx` for the rationale of
 shipping a typed stub before the real implementation lands in
@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Never
 if TYPE_CHECKING:
     from pydantic_ai_sandbox.config import Settings
 
-# Spec-mandated underscore-prefixed name (plan.md §2.4); exported via
+# Spec-mandated underscore-prefixed name; exported via
 # ``__all__`` so pyright treats it as the module's public surface.
 __all__ = ["_build_anthropic"]
 

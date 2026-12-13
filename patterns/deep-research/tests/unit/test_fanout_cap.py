@@ -1,4 +1,4 @@
-"""Fan-out cap guardrail tests for the Deep Research lane (Spec 009 Req 7, 4.1).
+"""Fan-out cap guardrail tests for the Deep Research lane.
 
 A plan with more subquestions than ``max_researchers`` must run exactly
 ``max_researchers`` sub-researchers (the orchestrator-workers ``max_workers``

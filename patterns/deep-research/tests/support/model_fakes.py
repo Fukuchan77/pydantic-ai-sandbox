@@ -117,7 +117,7 @@ def scripted_model(
 
 
 def faithfulness_rating_for(notes: Sequence[ResearchNote]) -> Rating:
-    """Map distilled-note signal to a faithfulness ``Rating`` (Spec 011 Req 2.4).
+    """Map distilled-note signal to a faithfulness ``Rating``.
 
     Evidence-deficient input maps to ``"unknown"`` -- never a silent numeric
     score: an empty notebook, or notes whose ``key_point`` is empty/whitespace
@@ -144,12 +144,12 @@ class FakeResearchReportJudge:
     """Deterministic independent ``Judge[ResearchReport]`` for hermetic lane evals.
 
     Scores a ``ResearchReport`` into the shared ``GradeReport`` with no network
-    I/O (Spec 011 Req 3.2/4.1). Outcome axes are scripted; the behavior
+    I/O. Outcome axes are scripted; the behavior
     faithfulness axis is derived from the report's distilled ``Finding.notes``
-    via :func:`faithfulness_rating_for`, so the Req 2.4 Unknown-mapping
+    via :func:`faithfulness_rating_for`, so the Unknown-mapping
     discipline runs through the very helper the test pins directly rather than a
     verdict baked into this fake (no tautology). ``judge_id`` records provenance
-    so a graded report is attributable to an independent grader (Req 3.3).
+    so a graded report is attributable to an independent grader.
     """
 
     def __init__(self, *, judge_id: str = "fake-research-judge") -> None:

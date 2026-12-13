@@ -1,4 +1,4 @@
-"""LLM abstraction layer (plan.md §2.2).
+"""LLM abstraction layer.
 
 Re-exports :func:`get_model` so callers (FastAPI ``Depends`` factories,
 agent builders, integration tests) import from a single, stable surface:

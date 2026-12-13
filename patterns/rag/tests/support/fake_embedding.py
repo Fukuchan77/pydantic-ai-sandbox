@@ -1,10 +1,10 @@
-"""Deterministic offline embedding fake for the RAG unit lane (Req 3.2, 6.3).
+"""Deterministic offline embedding fake for the RAG unit lane.
 
 ``HashEmbedding`` is the offline half of the embedding dependency-injection seam that
 ``build_index`` exposes: it derives a fixed-dimension vector from the content's SHA-256
 digest, so the same text always embeds to the same vector on every machine with zero
 network I/O and zero cached assets. The gated Ollama integration lane injects the real
-embedding model through the same seam (Req 7); unit runs inject this fake instead.
+embedding model through the same seam; unit runs inject this fake instead.
 
 The digest (not Python's salted ``hash``) is what makes it reproducible across processes:
 ``PYTHONHASHSEED`` would otherwise perturb a builtin hash run-to-run and break the index's

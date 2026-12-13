@@ -1,4 +1,4 @@
-# patterns/deep-research — Deep Research multi-agent application lane (Spec 009 Req 1.1/1.2).
+# patterns/deep-research — Deep Research multi-agent application lane.
 #
 # Independent uv project, the third *application* layer after the RAG and SSE
 # lanes. Python floor is 3.14 like every other lane. It was 3.13 to keep
@@ -8,7 +8,7 @@
 #
 # Unlike the SSE lane, pydantic-ai is a *runtime* dependency here: this lane owns
 # the lead / researcher / report agent orchestration. The lane src is otherwise
-# framework- and search-provider-agnostic (Req 1.3 / NFR-3): the SearchProvider
+# framework- and search-provider-agnostic: the SearchProvider
 # DI seam is the only door to the outside world, never a sibling lane.
 #
 # pydantic-ai V2 is now stable (2.3.0); the pin below tracks that release
@@ -23,19 +23,19 @@ description = "Cross-framework agent patterns — Deep Research multi-agent appl
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    # Shared contract package (path dep, Req 1.2). The Deep Research models and the
+    # Shared contract package (path dep). The Deep Research models and the
     # `ProgressEvent` discriminated union live here as the single source of truth,
     # and `Citation` is reused from the RAG contract; the lane never duplicates
-    # them and never imports a sibling lane (NFR-3 / Req 1.3).
+    # them and never imports a sibling lane.
     "patterns-contracts",
-    # Orchestration runtime (Req 1.1): the lead / researcher / report agents are
+    # Orchestration runtime: the lead / researcher / report agents are
     # pydantic-ai `Agent`s. Mirrors the pydantic-ai lane's `pydantic-ai-slim[openai]`
     # (OpenAIChatModel + OllamaProvider for the gated live test).
     "pydantic-ai-slim[openai]>=2.79.0",
     # Contract models ride Pydantic. Upper-bounded to a verified pydantic (`<2.15`, see the
     # header: pydantic-ai-slim 2.79.0 needs pydantic>=2.14).
     "pydantic>=2,<2.15",
-    # Observability parity with the sibling lanes (Req 9): the OTLP exporter is the
+    # Observability parity with the sibling lanes: the OTLP exporter is the
     # default span sink; `configure_tracing` falls back to no-op when neither an
     # exporter nor OTEL_EXPORTER_OTLP_ENDPOINT is present.
     "opentelemetry-sdk",
@@ -121,7 +121,7 @@ branch = true
 relative_files = true
 
 [tool.coverage.report]
-# Ratcheted to the 98 sibling-lane parity (pydantic-ai / rag / sse lanes; NFR-4).
+# Ratcheted to the 98 sibling-lane parity (pydantic-ai / rag / sse lanes).
 fail_under = 98
 show_missing = true
 skip_covered = false

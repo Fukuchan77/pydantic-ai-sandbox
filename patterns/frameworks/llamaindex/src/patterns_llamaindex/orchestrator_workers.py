@@ -1,16 +1,16 @@
-"""Orchestrator-workers pattern — LlamaIndex Workflows implementation (Spec 005 Req 3).
+"""Orchestrator-workers pattern — LlamaIndex Workflows implementation.
 
 Event-driven fan-out/fan-in:
 
 1. ``plan`` step: ``astructured_predict`` produces a :class:`TaskPlan`;
-   the subtask list is capped at ``max_workers`` (Req 3.2) and one
+   the subtask list is capped at ``max_workers`` and one
    ``_WorkerEvent`` per surviving subtask is published via
    ``ctx.send_event`` — LlamaIndex's native fan-out.
 2. ``work`` step (``num_workers``-parallel): each event is answered
    independently.
 3. ``synthesize`` step: ``ctx.collect_events`` buffers results until all
-   workers reported (fan-in), restores plan order by index (Req 3.3 —
-   event arrival order is nondeterministic), and emits the summary.
+   workers reported (fan-in), restores plan order by index
+   (event arrival order is nondeterministic), and emits the summary.
 """
 
 from __future__ import annotations
@@ -148,7 +148,7 @@ async def run_orchestrator(
     Args:
         task: The user task to decompose and solve.
         llm: LlamaIndex LLM (fake in unit tests, Ollama in integration).
-        max_workers: Hard cap on worker events (Req 3.2).
+        max_workers: Hard cap on worker events.
         timeout: Workflow timeout in seconds.
 
     Returns:

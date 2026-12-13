@@ -1,4 +1,4 @@
-"""Hash-chain calculation and tamper-evident verification logic (H-4, R4.1)."""
+"""Hash-chain calculation and tamper-evident verification logic (H-4)."""
 
 from __future__ import annotations
 

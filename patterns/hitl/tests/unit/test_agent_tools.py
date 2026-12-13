@@ -1,11 +1,11 @@
-"""Failing tests for HITL agent tool wiring (Spec 012-agentic-ai-design Task 4.1).
+"""Failing tests for HITL agent tool wiring.
 
 Locks two approval-adjacent tool paths before ``patterns_hitl.agent`` exists:
 
 * ``search_customer_context`` carries no approval gate, so ``TestModel(call_tools=[...])``
-  (Req 10.3 -- scoped so a ``requires_approval`` tool doesn't turn every result into
+  (scoped so a ``requires_approval`` tool doesn't turn every result into
   ``DeferredToolRequests``) drives the run straight to a terminal ``SupportOutput``.
-* ``apply_discount`` is conditionally gated (Req 5.4): below the configured risk
+* ``apply_discount`` is conditionally gated: below the configured risk
   threshold it executes without raising ``ApprovalRequired``.
 """
 

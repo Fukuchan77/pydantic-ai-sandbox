@@ -1,17 +1,17 @@
-"""Run-time errors terminate the stream with an ``error`` marker, never silently (R4.3 / R4.4).
+"""Run-time errors terminate the stream with an ``error`` marker, never silently.
 
-Task 6 drives ``create_app`` with the offline ``ScriptedEventSource``'s ``fail_at``
+drives ``create_app`` with the offline ``ScriptedEventSource``'s ``fail_at``
 seam, which raises a ``RuntimeError`` *after* yielding a chosen number of events --
 standing in for a mid-run agent failure. Over ``httpx.ASGITransport`` (the finite
 stream is fully buffered, ADR-4a) the delivered wire stream must then:
 
 * end with a single terminal ``error`` event carrying the failure summary, proving
-  the exception was surfaced rather than swallowed (R4.3); and
+  the exception was surfaced rather than swallowed; and
 * stop there -- no ``completed`` and nothing after the ``error`` marker, so the
-  stream ends on exactly one terminal marker (R4.4).
+  stream ends on exactly one terminal marker.
 
 The producer's own ``except CancelledError`` / ``finally`` bookkeeping is out of
-scope here (that is Task 7's disconnect path); this file isolates the *error*
+scope here (that is disconnect path); this file isolates the *error*
 termination contract the app's ``except Exception -> ErrorEvent`` branch owns.
 """
 
@@ -43,7 +43,7 @@ async def _post_run(source: ScriptedEventSource, query: str) -> list[SseEvent]:
 
 async def test_mid_run_error_is_delivered_as_terminal_error_event() -> None:
     # fail_at=2 yields `step_started` + `tool_called`, then raises before any token.
-    # The app must convert that into a trailing `error` event (R4.3) -- the partial
+    # The app must convert that into a trailing `error` event -- the partial
     # stream up to the failure point is preserved, then terminated, not crashed.
     events = await _post_run(ScriptedEventSource(fail_at=2), "weather")
 
@@ -59,7 +59,7 @@ async def test_error_event_is_delivered_but_never_leaks_exception_text(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     # A swallowed exception (`except Exception: pass`) would deliver zero error
-    # events; surfacing it means exactly one (R4.3). Its text must be generic
+    # events; surfacing it means exactly one. Its text must be generic
     # (CWE-209, security review 2026-12-10): the exception type and message go to
     # the server log, keyed by the correlation id the client receives.
     source = ScriptedEventSource(fail_at=1, fail_message="boom during run")
@@ -80,7 +80,7 @@ async def test_error_event_is_delivered_but_never_leaks_exception_text(
 
 
 async def test_error_is_the_terminal_marker_and_nothing_follows() -> None:
-    # fail_at=4 fails mid-token-stream (after step + tool + 2 tokens). R4.4: the
+    # fail_at=4 fails mid-token-stream (after step + tool + 2 tokens).: the
     # stream ends on exactly one terminal marker -- the `error` is last and is the
     # sole terminal event (no `completed` alongside it).
     events = await _post_run(ScriptedEventSource(fail_at=4), "weather")
@@ -93,7 +93,7 @@ async def test_error_is_the_terminal_marker_and_nothing_follows() -> None:
 
 async def test_failure_before_any_event_still_terminates_with_error() -> None:
     # Edge: fail_at=0 raises before the first yield. The stream still terminates
-    # cleanly on a single `error` marker rather than emitting an empty body (R4.4).
+    # cleanly on a single `error` marker rather than emitting an empty body.
     events = await _post_run(ScriptedEventSource(fail_at=0), "weather")
 
     assert [event.type for event in events] == ["error"]
@@ -102,7 +102,7 @@ async def test_failure_before_any_event_still_terminates_with_error() -> None:
 
 async def test_error_message_is_a_single_line_summary() -> None:
     # The error payload is a one-line fixed message plus correlation id -- no
-    # traceback or exception text leaks onto the wire (R8.3 reinforces the shape).
+    # traceback or exception text leaks onto the wire (reinforces the shape).
     source = ScriptedEventSource(fail_at=3, fail_message="upstream timeout")
     events = await _post_run(source, "weather")
 

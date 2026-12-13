@@ -1,4 +1,4 @@
-"""Top-level Deep Research orchestration (Spec 009 Req 4.1, 7, 10).
+"""Top-level Deep Research orchestration.
 
 ``run_deep_research`` is the lane's single public entry. It composes the existing
 agent primitives into the Anthropic orchestrator/sub-researcher architecture:
@@ -16,8 +16,8 @@ agent primitives into the Anthropic orchestrator/sub-researcher architecture:
 
 Progress is reported through an optional ``on_event`` callback seam carrying the
 ``ProgressEvent`` discriminated union; a consumer (e.g. the SSE lane) adapts those
-to its own wire vocabulary outside this lane, so the lane src imports no sibling
-(NFR-3). The multi-agent fan-out is the ~15x-token cost the caps exist to bound.
+to its own wire vocabulary outside this lane, so the lane src imports no sibling.
+The multi-agent fan-out is the ~15x-token cost the caps exist to bound.
 """
 
 from __future__ import annotations
@@ -69,19 +69,19 @@ async def run_deep_research(
     on_event: Callable[[ProgressEvent], Awaitable[None]] | None = None,
     digest_fn: Callable[[Sequence[SearchResult]], str] | None = None,
 ) -> ResearchReport:
-    """Run the full Deep Research pipeline for ``query`` (Req 4.1).
+    """Run the full Deep Research pipeline for ``query``.
 
     Args:
         query: The user research query.
         model: PydanticAI model powering every stage (DI seam). Tests inject scripted
             ``FunctionModel``s; the integration lane injects an Ollama-backed model.
         search: The injected ``SearchProvider`` the sub-researchers gather from — the
-            only door to the outside world (least privilege, Req 7).
+            only door to the outside world (least privilege).
         max_researchers: Fan-out cap on parallel sub-researchers; plan subquestions
-            beyond it are dropped and flagged via ``ResearchReport.truncated`` (Req 7).
+            beyond it are dropped and flagged via ``ResearchReport.truncated``.
             Must be >= 1.
-        max_iterations: Per-researcher search→read→reflect cap (Req 4.3). Must be >= 1.
-        top_k: Per-search result cap (Req 7). Must be >= 1.
+        max_iterations: Per-researcher search→read→reflect cap. Must be >= 1.
+        top_k: Per-search result cap. Must be >= 1.
         clarify: When ``True``, the lead clarifies the query before planning.
         instrumentation: Optional ``InstrumentationSettings``; when set every model
             call across the run emits ``gen_ai.*`` spans into its provider. Applied
@@ -89,8 +89,8 @@ async def run_deep_research(
             uninstrumented.
         on_event: Optional async progress callback receiving the ``ProgressEvent``
             union (brief → plan → researcher_started* → finding_ready* → report_ready).
-        digest_fn: Optional reflect-loop digest seam threaded to every sub-researcher
-            (Spec 010 Req 1.1-1.2). ``None`` (default) leaves each researcher on its own
+        digest_fn: Optional reflect-loop digest seam threaded to every sub-researcher.
+    ``None`` (default) leaves each researcher on its own
             ``_results_digest`` default — byte-compatible current behaviour; inject
             ``notes.compact_digest`` to opt the whole run into note-based compaction.
 
@@ -162,7 +162,7 @@ async def run_deep_research(
         )
         return finding
 
-    # gather preserves input order, so findings line up with the plan (Req 4.1).
+    # gather preserves input order, so findings line up with the plan.
     findings = list(await asyncio.gather(*(_research(sq) for sq in selected)))
 
     report = await write_report(plan.brief, findings, model=resolved, truncated=truncated)

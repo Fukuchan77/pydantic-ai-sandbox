@@ -1,16 +1,16 @@
-"""Observability tests — RAG lane (Spec 007-2b Req 8.1, 8.2, 8.3).
+"""Observability tests — RAG lane (-2b).
 
-Two contracts, mirroring the sibling ``llamaindex`` lane (NFR-3 lane self-copy):
+Two contracts, mirroring the sibling ``llamaindex`` lane (lane self-copy):
 
 * ``configure_tracing`` resolves an exporter by a fixed priority chain
   (injected exporter > ``OTEL_EXPORTER_OTLP_ENDPOINT`` > no-op) and
   ``instrument_llamaindex`` / ``uninstrument_llamaindex`` attach and detach the
-  process-global OpenInference instrumentor (Req 8.1). The priority tests pin
+  process-global OpenInference instrumentor. The priority tests pin
   each rung of the chain, and the round-trip test proves a detached instrumentor
   emits no further spans (process-global state must be isolated).
 * An instrumented ``run_rag`` emits at least one span into an injected
-  ``InMemorySpanExporter`` (Req 8.2), and the assertions stop at the *existence*
-  of a leaf LLM span and a leaf retrieval span (Req 8.3). Token aggregation is
+  ``InMemorySpanExporter``, and the assertions stop at the *existence*
+  of a leaf LLM span and a leaf retrieval span. Token aggregation is
   the backend's concern, so this suite never sums span attributes — that would
   re-introduce the double-counting trap the design explicitly avoids.
 """
@@ -85,7 +85,7 @@ def _chunks() -> list[ChunkRecord]:
     ]
 
 
-# --- Req 8.1: exporter priority chain --------------------------------------
+# ---: exporter priority chain --------------------------------------
 
 
 def test_configure_tracing_without_exporter_or_endpoint_is_noop(
@@ -109,7 +109,7 @@ def test_configure_tracing_prefers_injected_exporter_over_otlp_endpoint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Injection wins even when the OTLP endpoint is set: spans land in the
-    # injected exporter and the OTLP branch is short-circuited (Req 8.1).
+    # injected exporter and the OTLP branch is short-circuited.
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318")
     _patch_otlp(monkeypatch)
 
@@ -127,7 +127,7 @@ def test_configure_tracing_falls_back_to_otlp_when_endpoint_set(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Endpoint set, no injected exporter -> the OTLP exporter is constructed
-    # (env > no-op rung of the chain, Req 8.1).
+    # (env > no-op rung of the chain).
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318")
     _patch_otlp(monkeypatch)
 
@@ -140,12 +140,12 @@ def test_configure_tracing_falls_back_to_otlp_when_endpoint_set(
     provider.shutdown()  # join the BatchSpanProcessor worker thread (no spans, no network)
 
 
-# --- Req 8.2 / 8.3: span emission during an instrumented RAG run -----------
+# ---: span emission during an instrumented RAG run -----------
 
 
 async def test_instrumented_run_rag_emits_leaf_llm_and_retrieval_spans() -> None:
     # An instrumented end-to-end run emits >= 1 span, including a leaf LLM span
-    # and a leaf retrieval span (Req 8.2/8.3). Build the index *after* attaching
+    # and a leaf retrieval span. Build the index *after* attaching
     # the process-global instrumentor so the whole pipeline is observed.
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
@@ -160,16 +160,16 @@ async def test_instrumented_run_rag_emits_leaf_llm_and_retrieval_spans() -> None
 
     assert isinstance(result, RagAnswer)
     spans = exporter.get_finished_spans()
-    assert spans, "an instrumented RAG run must emit at least one span (Req 8.2)"
+    assert spans, "an instrumented RAG run must emit at least one span"
     names = [span.name.lower() for span in spans]
-    # Req 8.3: existence only — token aggregation is the backend's concern.
+    # Existence only — token aggregation is the backend's concern.
     assert any("llm" in name or "complete" in name for name in names), names
     assert any("retriev" in name for name in names), names
 
 
 async def test_uninstrument_stops_further_span_emission() -> None:
     # After detaching the process-global instrumentor, a later run feeds no new
-    # spans into the same exporter (Req 8.1 attach/detach is real, not cosmetic).
+    # spans into the same exporter (attach/detach is real, not cosmetic).
     index = build_index(_chunks(), embed_model=HashEmbedding())
     retriever = index.as_retriever(similarity_top_k=2)
 

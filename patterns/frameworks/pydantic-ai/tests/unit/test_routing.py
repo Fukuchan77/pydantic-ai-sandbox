@@ -1,4 +1,4 @@
-"""Routing pattern unit tests (Spec 005 Req 2 / 4.3)."""
+"""Routing pattern unit tests."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ async def test_routing_supports_every_vocabulary_route(route: str) -> None:
 
 
 def test_route_vocabulary_rejects_unknown_route() -> None:
-    # Req 2.3: values outside the Literal vocabulary must fail validation,
+    # Values outside the Literal vocabulary must fail validation,
     # not silently fall back to a default route.
     with pytest.raises(ValidationError):
         RouteDecision(route="sales", reasoning="not in vocabulary")  # type: ignore[arg-type]

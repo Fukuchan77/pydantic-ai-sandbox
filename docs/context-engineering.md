@@ -14,7 +14,7 @@ Anthropic の [Effective context engineering for AI agents](https://www.anthropi
 
 指針は **「desired outcome の確率を最大化する、最小の高信号トークン集合」** を見つけること。
 
-## 解決したギャップ(Spec 010 で本線昇格)
+## 解決したギャップ
 
 Deep Research lane は **sub-agent / context quarantine / 並列 researcher → 合成**を既に実装済み
 (`patterns/deep-research/`)。残るギャップは、sub-researcher の reflect ループが
@@ -24,7 +24,7 @@ Deep Research lane は **sub-agent / context quarantine / 並列 researcher → 
 典型的アンチパターン。加えて sub-researcher → lead のハンドオフ契約に外部メモリ(`notes`)が無く、
 findings は生のまま渡っていた。
 
-Spec 010 はこのデモを **本線の拡張シームへ昇格**させた。reflect ループの digest 生成を `digest_fn`
+本線への昇格は、このデモを **本線の拡張シームへ昇格**させた。reflect ループの digest 生成を `digest_fn`
 DI シーム化(既定は現挙動と byte 互換、`compact_digest` を **opt-in** で注入)し、`ResearchNote` を
 `patterns_contracts` の単一契約へ昇格して `Finding.notes` に載せ、ハンドオフを「凝縮サマリ + ノート」へ
 固定した(生トランスクリプト非伝播)。
@@ -96,7 +96,7 @@ report = await run_deep_research(query, model=model, search=search, digest_fn=di
 reflect ループだけが `digest_fn` を経由する。**compression ターン**(finding サマリ生成 + 引用源選択)は
 注入有無に関わらず `_results_digest(collected)` の **full 出力**を使い続ける。引用は researcher が実際に
 取得した `SearchResult` に対応必須で、縮約で source を落とすと `EmptyCitationError` /
-`DanglingCitationError` を誘発しかねないため、citation grounding を保全する設計(ADR-A)。
+`DanglingCitationError` を誘発しかねないため、citation grounding を保全する設計。
 
 ### Finding.notes ハンドオフ
 
@@ -145,6 +145,6 @@ lane 全体のカバレッジは 100% を維持する。
 - ✅ `ResearchNote` を `patterns_contracts` の単一契約へ昇格し `Finding.notes` に固定。ハンドオフを
   「凝縮サマリ + ノート」へ限定(生トランスクリプト非伝播)。
 - ✅ structured note-taking + compaction を決定的・テスト付きで実装(cap / dedup / truncation / 順序)。
-- ✅ compression ターンは full `_results_digest` を維持し citation grounding を保全(ADR-A)。
+- ✅ compression ターンは full `_results_digest` を維持し citation grounding を保全。
 - ❌ トークン上限トリガの文脈再初期化・生 result の畳み込みは v1 非対象(上記「拡張点」)。
 - ❌ notebook の永続化(checkpoint/resume)、他レーン(rag / sse)への note-taking 横展開は将来イテレーション。

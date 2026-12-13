@@ -1,4 +1,4 @@
-"""Lead-agent brief/plan tests for the Deep Research lane (Spec 009 Req 3).
+"""Lead-agent brief/plan tests for the Deep Research lane.
 
 The lead agent must produce a ``ResearchPlan`` carrying a scoped ``ResearchBrief``
 (objective + out_of_scope) and self-contained subquestions; the optional clarify

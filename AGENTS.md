@@ -22,7 +22,7 @@ wholesale into this repository. When two lanes need the same behavior (e.g. the
 `observability.py` tracing shim duplicated across the `llamaindex` and `rag`
 lanes), the correct move is for each lane to **re-implement it independently
 against the same contract**, not to copy-paste or symlink one lane's module into
-another (`specs/007-2b-cross-platform/plan.md`, `tasks.md` R8.1 / NFR-3).
+another.
 
 If you are asked to "reduce duplication" between lanes, do not vendor or share
 files across lane boundaries. The only sanctioned form of sharing is
@@ -70,3 +70,7 @@ collapse them into one workspace or one lockfile "for consistency" — that
 reintroduces the exact conflict this split exists to avoid. Cross-lane sharing
 goes through `patterns/contracts` (a path dependency), never through a shared
 workspace root.
+
+## Spec reference rule
+
+Completed specs move to `archive/` under `specs/` with an `ARCHIVED.md` saying they are not to be referenced. Code, config and docs never cite spec paths, numbers, requirement IDs or spec-process files (`plan`, `research`, `tasks`); put what a reader needs in the docs themselves. `tests/unit/test_no_spec_references.py` enforces this.

@@ -1,18 +1,18 @@
-"""Prompt-chaining unit tests — LlamaIndex lane (Spec 006-2a Req 3.1/3.2/3.3, 9.2).
+"""Prompt-chaining unit tests — LlamaIndex lane (-2a).
 
 These tests exercise ``run_prompt_chain`` fully offline. A small recording
 ``CustomLLM`` returns one scripted completion per call *and* captures the prompt
 each step received, so the suite can assert two things the bare ``ScriptedLLM``
 (constant text, no recording) cannot:
 
-* **Sequential chaining (Req 3.2)** — step *n*'s prompt must contain step
+* **Sequential chaining** — step *n*'s prompt must contain step
   *n-1*'s output, proving each output feeds the next step's input.
-* **No silent continuation (Req 3.3)** — on a failed gate the model is called
+* **No silent continuation** — on a failed gate the model is called
   exactly as many times as there are pre-gate steps; the post-gate finalize
   call never happens, so early termination is observable, not inferred.
 
 Observability for the LlamaIndex lane is OpenInference's process-global
-``LlamaIndexInstrumentor`` (Req 9.1): the span test installs it, runs the chain,
+``LlamaIndexInstrumentor``: the span test installs it, runs the chain,
 then detaches it, mirroring ``test_observability.py`` for routing.
 """
 
@@ -91,7 +91,7 @@ class _RecordingLLM(CustomLLM):
 
 
 async def test_prompt_chain_runs_steps_in_order_and_finalizes_when_gate_passes() -> None:
-    # Req 3.2: outline -> draft -> finalize, each consuming the prior output.
+    # Outline -> draft -> finalize, each consuming the prior output.
     prompts: list[str] = []
     llm = _RecordingLLM(["one two three", "draft body has enough words", "FINAL"], prompts)
 
@@ -110,7 +110,7 @@ async def test_prompt_chain_runs_steps_in_order_and_finalizes_when_gate_passes()
 
 
 async def test_prompt_chain_stops_early_when_gate_fails() -> None:
-    # Req 3.3: a thin draft fails the program-verification gate; the chain
+    # A thin draft fails the program-verification gate; the chain
     # terminates with final_output=None and never reaches the finalize call.
     prompts: list[str] = []
     llm = _RecordingLLM(["outline text", "thin"], prompts)
@@ -131,8 +131,8 @@ def test_gate_threshold_is_a_positive_word_count() -> None:
 
 
 async def test_prompt_chain_emits_spans_into_injected_exporter() -> None:
-    # Req 9.2: an instrumented run emits at least one span. The LlamaIndex lane
-    # uses OpenInference's process-global instrumentor (Req 9.1).
+    # An instrumented run emits at least one span. The LlamaIndex lane
+    # uses OpenInference's process-global instrumentor.
     exporter = InMemorySpanExporter()
     provider = configure_tracing(exporter)
     instrumentor = instrument_llamaindex(provider)
@@ -148,6 +148,6 @@ async def test_prompt_chain_emits_spans_into_injected_exporter() -> None:
     assert result.final_output == "alpha beta gamma"
     spans = exporter.get_finished_spans()
     assert spans, "instrumented chain run must emit at least one span"
-    # Req 9.3: existence of leaf LLM spans only — token aggregation is the
+    # Existence of leaf LLM spans only — token aggregation is the
     # backend's concern (double-counting trap).
     assert any("llm" in span.name.lower() or "complete" in span.name.lower() for span in spans)
