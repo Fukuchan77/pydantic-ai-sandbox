@@ -222,3 +222,18 @@ def test_pre_push_script_skips_cleanly_without_a_daemon() -> None:
         "liveness check a developer with no daemon gets a wall of connection errors "
         "instead of a skip."
     )
+
+
+def test_ci_status_aggregates_every_ci_job() -> None:
+    """The ruleset requires `CI status`; it must cover each other ci.yml job and always run."""
+    jobs = _jobs(_load_yaml(WORKFLOWS_DIR / "ci.yml"))
+    assert "ci-status" in jobs, "ci.yml lost its `ci-status` aggregate job"
+    status = cast("dict[str, Any]", jobs["ci-status"])
+    assert status.get("name") == "CI status"
+    assert "always()" in str(status.get("if", "")), (
+        "`CI status` needs `if: always()`; otherwise a failed dependency leaves it skipped and "
+        "the required check never reports."
+    )
+    others = sorted(name for name in jobs if name != "ci-status")
+    assert others, "ci.yml has no jobs to aggregate — scan is not exercising anything"
+    assert sorted(status.get("needs", [])) == others
