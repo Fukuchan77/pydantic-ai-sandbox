@@ -79,7 +79,7 @@ class SessionRecord:
             ``agent.run(usage=...)`` so budgets are enforced across the
             stop/resume boundary rather than per-request.
         state: Where this session sits in the consumption state machine
-: ``pending`` -- awaiting a
+    : ``pending`` -- awaiting a
             claim; ``in_flight`` -- claimed, a resume is running against it;
             ``consumed`` -- terminated, never claimable again.
         pending_call_ids: The ``tool_call_id`` set a caller's decisions must
@@ -88,7 +88,7 @@ class SessionRecord:
             stale id from a prior round is never valid.
         requester: The authenticated subject that started the run via
             ``/run``. ``/resume`` refuses an approver equal to this subject
- (requester/approver separation). ``None`` means
+    (requester/approver separation). ``None`` means
             "unknown" and is treated as unapprovable by the HTTP boundary
             (fail closed).
         tainted: The sticky X-9b taint flag at the stop point, restored into

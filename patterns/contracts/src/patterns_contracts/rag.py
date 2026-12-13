@@ -44,9 +44,7 @@ class Citation(BaseModel):
 
     source: str = Field(description="Document identifier of the cited chunk.")
     locator: str = Field(description="Anchor within the source the citation refers to.")
-    chunk_id: str = Field(
-        description="chunk_id of a retrieved chunk; dangling values loud-fail."
-    )
+    chunk_id: str = Field(description="chunk_id of a retrieved chunk; dangling values loud-fail.")
     score: float = Field(description="Retrieval score of the backing chunk.")
 
 

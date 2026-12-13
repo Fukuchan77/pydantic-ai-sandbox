@@ -201,14 +201,14 @@ Turn = ToolTurn | FinalTurn
 class TurnSequencedChatModel(_BaseScriptedChatModel):
     """Replay a scripted tool-call/final-answer sequence for tool loops.
 
-    Each ``create`` call advances an internal cursor and returns the next turn,
-    so the same script replays identically across a manual loop or a Workflow
- (-2a). A :class:`ToolTurn` emits an ``AssistantMessage``
-    carrying a ``MessageToolCallContent``; a :class:`FinalTurn` emits plain text.
+       Each ``create`` call advances an internal cursor and returns the next turn,
+       so the same script replays identically across a manual loop or a Workflow
+    (-2a). A :class:`ToolTurn` emits an ``AssistantMessage``
+       carrying a ``MessageToolCallContent``; a :class:`FinalTurn` emits plain text.
 
-    Raises:
-        AssertionError: When the loop requests more turns than scripted — a
-            test-authoring error that should fail loudly.
+       Raises:
+           AssertionError: When the loop requests more turns than scripted — a
+               test-authoring error that should fail loudly.
     """
 
     def __init__(self, turns: Sequence[Turn]) -> None:
