@@ -86,6 +86,11 @@ jobs:
           # Tracking: #30.
           - lane: beeai
             audit_args: --ignore-vuln GHSA-xf7x-x43h-rpqh
+          # CVE-2026-137940 (pillow ImageMath divide/modulo crash): no fixed release
+          # yet and ImageMath is unused here. Review by 2027-01-21; drop once a fix ships.
+          # Tracking: issue #86 (patterns/SECURITY-NOTES.md).
+          - lane: llamaindex
+            audit_args: --ignore-vuln CVE-2026-137940
     defaults:
       run:
         working-directory: patterns/frameworks/${{ matrix.lane }}
@@ -239,9 +244,12 @@ jobs:
       - name: pytest (offline, coverage floor 98)
         run: uv run pytest --cov --cov-report=term
 
+      # CVE-2026-137940 (pillow ImageMath divide/modulo crash): no fixed release
+      # yet and ImageMath is unused here. Review by 2027-01-21; drop once a fix ships.
+      # Tracking: issue #86 (patterns/SECURITY-NOTES.md).
       # Per-lockfile dependency CVE scan.
       - name: pip-audit
-        run: uv run pip-audit
+        run: uv run pip-audit --ignore-vuln CVE-2026-137940
 
   # The SSE delivery lane (-2c) is an independent uv project at
   # patterns/sse/ — depth 1 under patterns/, a sibling of frameworks/ and rag/,
