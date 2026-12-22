@@ -249,9 +249,18 @@ for d in patterns/frameworks/*/; do
   if [ "$d" = "patterns/frameworks/beeai/" ]; then
     args="--ignore-vuln GHSA-xf7x-x43h-rpqh"
   fi
+  # CVE-2026-137940 (pillow ImageMath divide/modulo crash): no fixed release
+  # yet and ImageMath is unused here. Review by 2027-01-21; drop once a fix ships.
+  # Tracking: issue #86 (patterns/SECURITY-NOTES.md).
+  if [ "$d" = "patterns/frameworks/llamaindex/" ]; then
+    args="--ignore-vuln CVE-2026-137940"
+  fi
   echo "== audit $d"; (cd "$d" && uv run pip-audit $args)
 done
-echo "== audit patterns/rag"; (cd patterns/rag && uv run pip-audit)
+# CVE-2026-137940 (pillow ImageMath divide/modulo crash): no fixed release
+# yet and ImageMath is unused here. Review by 2027-01-21; drop once a fix ships.
+# Tracking: issue #86 (patterns/SECURITY-NOTES.md).
+echo "== audit patterns/rag"; (cd patterns/rag && uv run pip-audit --ignore-vuln CVE-2026-137940)
 echo "== audit patterns/sse"; (cd patterns/sse && uv run pip-audit)
 echo "== audit patterns/deep-research"; (cd patterns/deep-research && uv run pip-audit)
 echo "== audit patterns/hitl"; (cd patterns/hitl && uv run pip-audit)

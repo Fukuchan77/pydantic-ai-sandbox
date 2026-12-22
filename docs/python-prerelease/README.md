@@ -16,4 +16,5 @@
 
 | 日付 | 対象 | 結論 | 記録 |
 | --- | --- | --- | --- |
+| 2026-12-22 | CPython 3.15.3 / 3.16.0a3 | 3.15.3 は 11 lane すべて sync し、root の版固定テストとクラウド環境由来の失敗を除いて通る。3.16.0a3 は 3 lane が sync で失敗し、他は pytest が失敗 | [記録](2026-12-22-python-315-316.md) |
 | 2026-12-11 | CPython 3.15.0b4 / 3.16 alpha | 11 lane 中 10 lane が 3.15.0b4 で ruff・pyright・pytest まで通る。beeai だけが `fastuuid` の cp315 wheel が無く install で落ちる。3.16 alpha は uv 0.11.32 が配布しておらず未実行 | [記録](2026-12-11-python-315.md) |

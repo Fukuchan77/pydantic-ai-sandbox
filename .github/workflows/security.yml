@@ -78,7 +78,7 @@ jobs:
           persist-credentials: false
 
       - name: Install mise + tooling
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           # Pin action SHA + mise binary version: stop fetching a moving "latest"
           # mise asset (the transient 404 of root cause #1 / plan P5).
@@ -207,8 +207,11 @@ jobs:
           # locked json-repair enters 0.56.0-0.60.0. Review by 2027-01-14.
           # Tracking: #30.
           - { lane: beeai,         dir: patterns/frameworks/beeai, audit_args: '--ignore-vuln GHSA-xf7x-x43h-rpqh' }
-          - { lane: llamaindex,    dir: patterns/frameworks/llamaindex }
-          - { lane: rag,           dir: patterns/rag }
+          # CVE-2026-137940 (pillow ImageMath divide/modulo crash): no fixed release
+          # yet and ImageMath is unused here. Review by 2027-01-21; drop once a fix ships.
+          # Tracking: issue #86 (patterns/SECURITY-NOTES.md).
+          - { lane: llamaindex,    dir: patterns/frameworks/llamaindex, audit_args: '--ignore-vuln CVE-2026-137940' }
+          - { lane: rag,           dir: patterns/rag, audit_args: '--ignore-vuln CVE-2026-137940' }
           - { lane: sse,           dir: patterns/sse }
           - { lane: deep-research, dir: patterns/deep-research }
           - { lane: hitl,          dir: patterns/hitl }
@@ -270,7 +273,7 @@ jobs:
       #
       # Action version is the official gitleaks/gitleaks-action; see
       # .pre-commit-config.yaml's gitleaks rev for the matching local binary
-      # version (currently v8.21.x). The action consumes .gitleaks.toml at
+      # version (currently v8.30.x). The action consumes .gitleaks.toml at
       # the repo root if present for false-positive allowlists.
       # ----------------------------------------------------------------------
       - name: Run gitleaks
