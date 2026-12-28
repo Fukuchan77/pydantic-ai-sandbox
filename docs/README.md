@@ -32,11 +32,11 @@
 
 | ガイド | 内容 |
 |--------|------|
-| [cross-repo-adoption-backlog.md](./cross-repo-adoption-backlog.md) | 兄弟リポジトリ 4 本(`beeai-agentic-ai-sandbox` / `fastapi-pydantic-ai-agent` / `vaz-ai-next` / `vaz-agentic-ai-next`)との横断検証。本 repo が出す資産と取り込む項目。全文の正本は `vaz-agentic-ai-next/docs/cross-repo-adoption-review.md` |
+| [cross-repo-adoption-backlog.md](./cross-repo-adoption-backlog.md) | 兄弟リポジトリ(`fastapi-pydantic-ai-agent` / `vaz-ai-next` / `vaz-agentic-ai-next`)との横断検証。本 repo が出す資産と取り込む項目。全文の正本は `vaz-agentic-ai-next/docs/cross-repo-adoption-review.md` |
 
 ## 設計方針(なぜデモとして追加したか)
 
-本リポジトリの 6 パターン契約は 導入時点の形で**凍結**され、3 フレームワーク lane 間の
+本リポジトリの 6 パターン契約は 導入時点の形で**凍結**され、フレームワーク lane 間の
 ドリフトテスト・カバレッジゲート(`fail_under=98`)・pyright strict で守られている。改善提案を
 凍結済みの契約へ直接ねじ込むのではなく、既存の**拡張シーム**に接続する形で「実行可能・テスト付き」
 のデモとして追加した:

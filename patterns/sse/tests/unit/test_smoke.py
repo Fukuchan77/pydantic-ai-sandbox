@@ -39,7 +39,6 @@ from tests.support.scripted_source import ScriptedEventSource
 SIBLING_LANES = frozenset(
     {
         "patterns_pydantic_ai",
-        "patterns_beeai",
         "patterns_llamaindex",
         "patterns_rag",
     }

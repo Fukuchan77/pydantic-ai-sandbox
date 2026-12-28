@@ -28,7 +28,6 @@ from tests.support.model_fakes import plan_payload, scripted_model
 SIBLING_LANES = frozenset(
     {
         "patterns_pydantic_ai",
-        "patterns_beeai",
         "patterns_llamaindex",
         "patterns_rag",
         "patterns_sse",

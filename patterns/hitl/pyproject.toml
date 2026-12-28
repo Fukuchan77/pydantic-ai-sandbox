@@ -5,7 +5,7 @@
 # frameworks/, on Python 3.14 (the pydantic-ai V2 baseline). This lane is
 # pydantic-ai-only — `ApprovalRequired` /
 # `DeferredToolRequests` / `ToolApproved` / `ToolDenied` are pydantic-ai-v2-
-# specific mechanisms — so no `beeai-framework` or `llamaindex` dependency is
+# specific mechanisms — so no `llamaindex` dependency is
 # declared.
 
 [project]

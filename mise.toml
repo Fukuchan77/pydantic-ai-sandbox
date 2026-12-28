@@ -234,21 +234,6 @@ set -e
 echo "== audit patterns/contracts"; (cd patterns/contracts && uv run pip-audit)
 for d in patterns/frameworks/*/; do
   args=""
-  # GHSA-xf7x-x43h-rpqh (json-repair, declared range < 0.60.1, circular-$ref
-  # infinite loop): the beeai lane is NOT AFFECTED — the vulnerable
-  # schema_repair.py first shipped in 0.56.0 and the lane locks 0.39.1, whose
-  # loads() takes no schema argument. The advisory range is over-broad (real
-  # window 0.56.0-0.60.0 — 0.60.0 still ships the unfixed loop, cycle
-  # detection lands in 0.60.1); this suppression exists only because
-  # pip-audit matches declared ranges, not reachability. beeai-framework caps
-  # json-repair<0.40.0 (==0.1.39 pin); the latest 0.1.85 needs >=0.60.1,<0.61.0
-  # (already fixed), so no reachable version enters 0.56.0-0.60.0. Lane-scoped
-  # per the SECURITY-NOTES.md runbook. Re-evaluate only if
-  # the locked json-repair enters 0.56.0-0.60.0. Review by 2027-01-06.
-  # Tracking: issue #30.
-  if [ "$d" = "patterns/frameworks/beeai/" ]; then
-    args="--ignore-vuln GHSA-xf7x-x43h-rpqh"
-  fi
   # CVE-2026-137940 (pillow ImageMath divide/modulo crash): no fixed release
   # yet and ImageMath is unused here. Review by 2027-01-20; drop once a fix ships.
   # Tracking: issue #86 (patterns/SECURITY-NOTES.md).
@@ -300,10 +285,6 @@ echo "== integration patterns/hitl"; (cd patterns/hitl && RUN_INTEGRATION_PATTER
 # error "green" into a red, so a hidden never-green can't recur. The aggregate
 # task above deliberately omits it (llamaindex is quarantined there and skips).
 # ---------------------------------------------------------------------------
-
-[tasks."patterns:test:integration:beeai"]
-description = "Gated live-Ollama integration for the beeai lane only (RUN_INTEGRATION_PATTERNS=1)."
-run = "cd patterns/frameworks/beeai && RUN_INTEGRATION_PATTERNS=1 EXPECT_LIVE_TESTS=6 uv run pytest tests/integration"
 
 [tasks."patterns:test:integration:pydantic-ai"]
 description = "Gated live-Ollama integration for the pydantic-ai lane only (RUN_INTEGRATION_PATTERNS=1)."

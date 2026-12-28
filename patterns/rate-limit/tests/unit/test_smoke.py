@@ -19,7 +19,6 @@ from tests.support.hermetic import NetworkReachError
 SIBLING_LANES = frozenset(
     {
         "patterns_pydantic_ai",
-        "patterns_beeai",
         "patterns_llamaindex",
         "patterns_rag",
         "patterns_sse",

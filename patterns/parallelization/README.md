@@ -36,10 +36,9 @@ async def run_parallelization(
 | レーン | fan-out 機構 | 決定論的順序復元 |
 |---|---|---|
 | [pydantic-ai](../frameworks/pydantic-ai/src/patterns_pydantic_ai/parallelization.py) | `asyncio.gather` | モデル応答が返った瞬間に共有カウンタから `index` を claim（同期フェイクは完了順=カーソル消費順） |
-| [beeai](../frameworks/beeai/src/patterns_beeai/parallelization.py) | `asyncio.gather` | 同上（500試行 probe で単一正出力へ収束を実機確認） |
 | [llamaindex](../frameworks/llamaindex/src/patterns_llamaindex/parallelization.py) | **Workflows ネイティブ**: `dispatch` → `ctx.send_event` n×`_BranchEvent` → `run_branch`（`@step(num_workers=8)`）→ `collect`（`ctx.collect_events` バリア） | `collect_events` は完了順返却 → `index` で明示ソートし復元を pin |
 
-集約は3レーン同型: sectioning=`index` 昇順 join / voting=`Counter` 多数決（strict `>` で同数は first-seen=最小 index タイブレーク）。`n<1` は `ValueError`（空 fan-out の封鎖）。
+集約は2レーン同型: sectioning=`index` 昇順 join / voting=`Counter` 多数決（strict `>` で同数は first-seen=最小 index タイブレーク）。`n<1` は `ValueError`（空 fan-out の封鎖）。
 
 ## 必須4セクション
 
@@ -55,18 +54,17 @@ async def run_parallelization(
 ### テスト
 
 - ネットワークゼロ。**フェイク台本化手段（レーン差分）**:
-  pydantic-ai=`voting_model`、beeai=`VotingChatModel`、llamaindex=`VotingLLM`
+  pydantic-ai=`voting_model`、llamaindex=`VotingLLM`
   の投票台本フェイクを利用。いずれも**真の suspension point を持たない同期
   フェイク**であり、`gather` / worker-pool 下で cursor 消費順=完了順を保証して
   決定論を成立させる（実機 probe で裏付け）。
 - 割れた票（例 2:1）/ 同数タイブレーク（index 昇順）/ `n` 件順序復元 /
-  `n<1` 拒否を3レーン共通で検証。
+  `n<1` 拒否を2レーン共通で検証。
 
 ### 可観測性
 
-- 計装はレーン毎（routing と同一の3方式）: pydantic-ai=`instrument_model`
-  注入の leaf `gen_ai` span、beeai=手動 `traced`（`pattern.parallelization`）、
-  llamaindex=OpenInference process-global instrumentor。
+- 計装はレーン毎（routing と同一の2方式）: pydantic-ai=`instrument_model`
+  注入の leaf `gen_ai` span、llamaindex=OpenInference process-global instrumentor。
 - 並列実行は親スパンへのトークン二重計上が起きやすい — 末端 LLM span のみを
   集計対象とする。span≥1 を `InMemorySpanExporter` で検証。
 

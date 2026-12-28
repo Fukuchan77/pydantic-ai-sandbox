@@ -15,7 +15,7 @@ Parallel fan-out over a single contract with two variants selected by the
   branch ``index``.
 
 The fan-out is the LlamaIndex-native worker-pool mechanism rather than a bare
-``asyncio.gather`` (the lane difference vs. pydantic-ai / beeai): a ``dispatch``
+``asyncio.gather`` (the lane difference vs. pydantic-ai): a ``dispatch``
 step emits ``n`` :class:`_BranchEvent` via ``ctx.send_event``; a ``run_branch``
 step declared with ``num_workers`` consumes them concurrently; and a ``collect``
 step uses ``ctx.collect_events`` to barrier until all ``n`` branch results are in.

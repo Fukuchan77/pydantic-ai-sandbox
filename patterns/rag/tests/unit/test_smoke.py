@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 # Sibling lanes the RAG lane must never import. Contract
 # sharing is allowed and flows only through the `patterns_contracts` path
 # dependency, which is intentionally absent from this set.
-SIBLING_LANES = frozenset({"patterns_pydantic_ai", "patterns_beeai", "patterns_llamaindex"})
+SIBLING_LANES = frozenset({"patterns_pydantic_ai", "patterns_llamaindex"})
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "sample.docling.json"
 

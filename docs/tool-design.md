@@ -126,4 +126,4 @@ uv run ruff check . && uv run pyright                # lint + 型(strict)
 
 - ✅ 既存 `Tool` Protocol / `allowed_tools` シームに接続する実行可能デモとして追加。
 - ❌ 凍結済みの 6 パターン契約・他 lane・ドリフト README は変更していない。
-- 将来: 同原則を BeeAI / LlamaIndex lane のツールにも横展開可能(`improvement-plan.md` P1)。
+- 将来: 同原則を LlamaIndex lane のツールにも横展開可能(`improvement-plan.md` P1)。

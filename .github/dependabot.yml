@@ -85,10 +85,8 @@ updates:
 
   # ---------------------------------------------------------------------------
   # patterns/ pydantic-ai-dependent lanes (Each lane is an independent uv project with its own lockfile;
-  # `directories` fans the same weekly policy out to all four. pydantic-ai
-  # stays ungrouped for the same V2-Beta review reason as the root entry;
-  # beeai-framework is pinned exact
-  # ChatModel internals), so its bumps must surface as individual PRs too.
+  # `directories` fans the same weekly policy out to all three. pydantic-ai
+  # stays ungrouped for the same V2-Beta review reason as the root entry.
   # `patterns/hitl` depends directly on `pydantic-ai-slim` for its
   # stop/approve/resume deferred-tools mechanism, so it joins this monitored
   # set; the application sibling lanes (rag/sse/deep-research) are a known,
@@ -98,7 +96,6 @@ updates:
   - package-ecosystem: pip
     directories:
       - "/patterns/frameworks/pydantic-ai"
-      - "/patterns/frameworks/beeai"
       - "/patterns/frameworks/llamaindex"
       - "/patterns/hitl"
     schedule:
@@ -123,7 +120,6 @@ updates:
           - "*"
         exclude-patterns:
           - "pydantic-ai*"
-          - "beeai-framework"
         update-types:
           - minor
           - patch

@@ -19,7 +19,7 @@
 ## 設計方針
 
 - **唯一の実体**: 契約型の定義はこのパッケージにのみ存在する。各レーン
-  （`patterns/frameworks/*` の3フレームワークレーン、および応用レイヤの
+  （`patterns/frameworks/*` の2フレームワークレーン、および応用レイヤの
   `patterns/rag` / `patterns/sse`）は旧 `contracts.py` の複製を持たず、
   `tool.uv.sources` のパス依存で本パッケージを import する（レーン間 import は
   禁止）。

@@ -10,8 +10,8 @@ live function-calling path lands on. ``acomplete`` / ``achat`` / ``apredict`` ar
 derived by ``CustomLLM`` from the sync ``complete``, so a single completion seam
 drives every entry point.
 
-This module carries two generations of fakes, mirroring the pydantic-ai and beeai
-lanes (-2a):
+This module carries two generations of fakes, mirroring the pydantic-ai
+lane (-2a):
 
 * ``ScriptedLLM`` — schema-dispatched single-shot responses
   for routing / orchestrator-workers. The structured-predict prompt embeds the
@@ -21,7 +21,7 @@ lanes (-2a):
   two quoted tokens.
 * the turn-sequenced family — three deterministic models plus an
   in-memory tool stub that drive the new patterns' multi-call loops with no
-  network I/O. Like the beeai lane (and unlike pydantic-ai, which counts
+  network I/O. Unlike pydantic-ai (which counts
   ``ToolReturnPart`` entries in history), LlamaIndex exposes no tool-return
   history at the model boundary, so each model advances by an internal **call
   cursor** incremented on every ``complete`` invocation (plan line 165

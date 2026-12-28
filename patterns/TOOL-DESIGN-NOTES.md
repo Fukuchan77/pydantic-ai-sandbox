@@ -33,5 +33,5 @@ Anthropic「[Writing effective tools for AI agents](https://www.anthropic.com/en
 
 | 項目 | 状態 | 根拠 / 見直し条件 |
 |---|---|---|
-| token 効率 / `response_format` 実演は PydanticAI lane のみ | 1 lane で実演 | 受け入れ条件「デモツール1件以上」を満たす。BeeAI / LlamaIndex lane への横展開は将来イテレーション（改善提案 P1 注記） |
+| token 効率 / `response_format` 実演は PydanticAI lane のみ | 1 lane で実演 | 受け入れ条件「デモツール1件以上」を満たす。LlamaIndex lane への横展開は将来イテレーション（改善提案 P1 注記） |
 | デモは pydantic 非依存の純 stdlib | 意図的 | ネットワーク不要・決定的。lane のカバレッジゲートを維持しつつ凍結契約を触らない |

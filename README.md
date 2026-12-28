@@ -17,8 +17,8 @@ intake procedure in the hub's `docs/dependency-policy.md` §8 — never by copyi
   History: [docs/slowapi-replacement-plan.md](docs/slowapi-replacement-plan.md) (2026-10-03; the slowapi / Python 3.13
   holds it targeted are already lifted in the hub).
 - The pattern catalog under [`patterns/`](patterns/README.md) stays here as reference material.
-  Its BeeAI Framework and LlamaIndex lanes (`patterns/frameworks/{beeai,llamaindex}`) are
-  **frozen for comparison only**: keep them green, but do not extend them.
+  Its LlamaIndex lane (`patterns/frameworks/llamaindex`) is
+  **frozen for comparison only**: keep it green, but do not extend it.
 
 > **Note:** `.sdd/` and `CLAUDE.md` are git-ignored, locally-generated SDD
 > artifacts (`AGENTS.md` **is** committed and is the shared agent guide) (see [.gitignore](.gitignore)) — they are not present in a fresh

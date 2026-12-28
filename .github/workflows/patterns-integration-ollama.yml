@@ -68,11 +68,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - lane: beeai
-            dir: patterns/frameworks/beeai
-            task: 'patterns:test:integration:beeai'
-            embed: false
-            timeout: 60
           - lane: pydantic-ai
             dir: patterns/frameworks/pydantic-ai
             task: 'patterns:test:integration:pydantic-ai'

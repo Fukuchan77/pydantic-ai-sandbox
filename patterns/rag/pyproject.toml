@@ -128,7 +128,7 @@ relative_files = true
 
 [tool.coverage.report]
 # Sibling-lane parity: ratcheted from the 005/006 entry floor of 85 to 98 once the
-# full pipeline was covered. 98 matches the pydantic-ai / llamaindex / beeai
+# full pipeline was covered. 98 matches the pydantic-ai / llamaindex
 # lanes; the final uncovered path (a prov-less chunk's `_first_prov` -> None section
 # fallback) is exercised by test_chunking_golden.
 fail_under = 98

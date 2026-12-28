@@ -23,7 +23,7 @@ if [[ ! $python_series =~ ^3\.[0-9]+$ ]]; then
 fi
 if ((${#lanes[@]} == 0)); then
   lanes=(. patterns/contracts patterns/deep-research patterns/harness patterns/hitl patterns/rag
-    patterns/rate-limit patterns/sse patterns/frameworks/beeai patterns/frameworks/llamaindex
+    patterns/rate-limit patterns/sse patterns/frameworks/llamaindex
     patterns/frameworks/pydantic-ai)
 fi
 
