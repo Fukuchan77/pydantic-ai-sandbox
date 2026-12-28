@@ -38,15 +38,18 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Read-only at the workflow level; only the check job posts PR coverage comments.
 permissions:
   contents: read
-  pull-requests: write  # python-coverage-comment-action posts PR comments
 
 jobs:
   check:
     name: mise run check:static + cov:xml
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write  # python-coverage-comment-action posts PR comments
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

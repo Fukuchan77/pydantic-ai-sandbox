@@ -27,6 +27,7 @@ from typing import Any, cast
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 SECURITY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "security.yml"
 CODEQL_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "codeql.yml"
 DEPENDABOT_CONFIG = REPO_ROOT / ".github" / "dependabot.yml"
@@ -207,3 +208,28 @@ def test_codeql_yml_scopes_security_events_write_to_each_analyze_job() -> None:
         assert perms.get("security-events") == "write", f"{name}: missing security-events: write"
         assert perms.get("contents") == "read", f"{name}: missing contents: read"
         assert perms.get("actions") == "read", f"{name}: missing actions: read"
+
+
+def test_ci_yml_scopes_pull_request_write_to_check_job() -> None:
+    """``pull-requests: write`` lives on the ``check`` job, not at workflow level.
+
+    ``ci-status`` only inspects job results and needs no write scope. Keeping
+    workflow-level permissions read-only prevents write access from silently
+    extending to ``ci-status`` or any future job (zizmor ``excessive-permissions``).
+    """
+    data = _load_yaml(CI_WORKFLOW)
+    assert _write_scopes(data.get("permissions")) == frozenset(), (
+        "ci.yml must not grant a write scope at the workflow level; "
+        "declare it on the job that needs it instead"
+    )
+    jobs = cast("dict[str, Any]", data["jobs"])
+    holders = {
+        name
+        for name, job in jobs.items()
+        if "pull-requests" in _write_scopes(cast("dict[str, Any]", job).get("permissions"))
+    }
+    assert holders == {"check"}, f"pull-requests: write held by {sorted(holders)}"
+    check_permissions = cast("dict[str, Any]", jobs["check"]["permissions"])
+    assert check_permissions.get("contents") == "read", (
+        "job-level permissions replace the workflow block, so check must keep contents: read"
+    )
