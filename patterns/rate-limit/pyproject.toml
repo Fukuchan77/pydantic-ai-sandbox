@@ -6,8 +6,7 @@
 # with no slowapi — against the versions the hub's `services/api` cannot take
 # today, before that change is carried into the hub:
 #
-# * Python is pinned to 3.15 (`.python-version`). Every other lane stays on
-#   3.13/3.14; this lane is the only one on 3.15 and nothing imports it.
+# * Python is pinned to 3.15 (`.python-version`). Nothing imports this lane.
 # * fastapi / starlette carry floors only, no upper bound. Removing the hub's
 #   `fastapi<0.137` / `starlette<1.0` caps is the point of the exercise, so
 #   capping them here would verify nothing. The lockfile records exactly which

@@ -46,22 +46,20 @@ a parallel step bolted only onto CI (or only onto a pre-commit hook).
 ## Why prerelease CPython is verified here, not in the learning repos
 
 This repository is the verification class (hub `docs/dependency-policy.md` §9.8): newer
-interpreters (3.15 beta, 3.16 alpha once uv offers it) are tried with
+interpreters (3.16 alpha once uv offers it) are tried with
 `scripts/verify-python-prerelease.sh` and the informational `python-prerelease-lane.yml`, and the
 dated results live in `docs/python-prerelease/`. The lane has no cron on purpose:
 `test_ci_usage_policy.py` keeps scheduled workflows for security scans only.
 
 ## Why `patterns/` is split into independent lanes instead of one workspace
 
-This is not an organizational preference — it is a hard constraint. Every lane
-but one floors at Python 3.14, while `rate-limit` requires `>=3.15` and carries
-uncapped fastapi/starlette on purpose. A single `uv` workspace requires one
-resolution that satisfies every member simultaneously, and `>=3.14` ∩ `>=3.15`
-forces the whole workspace onto the 3.15 prerelease line — and the lanes'
-conflicting dependency pins would also have to be reconciled.
+This is not an organizational preference — it is a hard constraint. A single `uv`
+workspace requires one resolution that satisfies every member simultaneously, and the
+lanes carry conflicting dependency pins (`rate-limit` leaves fastapi/starlette uncapped
+on purpose).
 
 Each lane (`contracts`, `frameworks/{llamaindex,pydantic-ai}`, `rag`, `sse`,
-`deep-research`, `hitl`, `harness`, and the Python 3.15 `rate-limit` verification lane) is
+`deep-research`, `hitl`, `harness`, and the `rate-limit` verification lane) is
 therefore its own independent `uv` project with its own lockfile, its own
 `.python-version`, and its own CI job. Do not try to
 collapse them into one workspace or one lockfile "for consistency" — that

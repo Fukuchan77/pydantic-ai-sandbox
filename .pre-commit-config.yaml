@@ -3,7 +3,7 @@
 # Default stage (runs on every `git commit`):
 #   * ruff check                — lint, security (S = flake8-bandit), complexity, docstrings, naming
 #   * ruff format --check       — formatting consistency
-#   * pyright                   — strict type-check against Python 3.14
+#   * pyright                   — strict type-check against Python 3.15
 #   * gitleaks                  — secret scanning
 #   * forbid-hardcoded-model-ids — local pygrep guard
 #
@@ -57,7 +57,7 @@ repos:
         exclude: ^patterns/
 
       - id: pyright
-        name: pyright (strict, py3.14)
+        name: pyright (strict, py3.15)
         language: system
         entry: uv run pyright
         types: [python]

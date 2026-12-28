@@ -1,6 +1,6 @@
 # patterns/harness — Agentic AI ハーネス設計検証レーン
 
-Agentic AI ハーネス設計書の 5 項目（H-1〜H-5）を独立 `uv` プロジェクト（Python 3.14、パッケージ名 `patterns_harness`）として検証するレーン。ルート `pyproject.toml` や他レーン（`patterns/hitl/` 等）へ依存・コード共有を持ち込まない（Constitution Principle IV）。
+Agentic AI ハーネス設計書の 5 項目（H-1〜H-5）を独立 `uv` プロジェクト（Python 3.15、パッケージ名 `patterns_harness`）として検証するレーン。ルート `pyproject.toml` や他レーン（`patterns/hitl/` 等）へ依存・コード共有を持ち込まない（Constitution Principle IV）。
 
 ## 検証対象（H-1〜H-5）
 

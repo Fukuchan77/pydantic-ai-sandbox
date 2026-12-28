@@ -5,7 +5,7 @@ pydantic-ai v2 公式の **deferred-tools** 機構（`ApprovalRequired` →
 アクションを人間の承認前で**停止**し、承認判断を受けて**再開**する
 Human-in-the-Loop ハーネスの単一レーン（`patterns/hitl/`）。Anthropic の 6 ワークフロー
 パターンとは別系の**承認フロー応用レイヤ**で、`sse/` レーンと同格の depth-1 独立 uv
-プロジェクト（Python 3.14、独自 lockfile / ゲート）として純加算する。
+プロジェクト（Python 3.15、独自 lockfile / ゲート）として純加算する。
 
 承認者は**プロセス外**（UI / オペレータ）にいることを前提とし、「1 承認ステップ =
 1 HTTP 往復」で `POST /run`（停止 = `DeferredToolRequests`）→ セッション保存 →
@@ -74,7 +74,7 @@ run は `result.output` に `DeferredToolRequests`（`approvals: list[ToolCallPa
 ## 型安全
 
 - 契約 `ActionType` / `ResolutionAction` / `SupportOutput` は `patterns_contracts` の単一実体。
-  レーンはパス依存で import し再定義しない。pyright **strict**（Python 3.14）で検査。
+  レーンはパス依存で import し再定義しない。pyright **strict**（Python 3.15）で検査。
 - 承認判断は pydantic-ai の `ToolApproved` / `ToolDenied` をそのまま用い、API スキーマ
   （`Decision`）→ これらへの写像は `app.py` が所有する。`Any` は API 境界（`args` 写像）に留め、
   内側へは Pydantic モデルへ narrow してから流す。
@@ -205,7 +205,7 @@ pydantic-ai が**公式に統合をドキュメント化**している先は次�
 | ライブラリ | バージョン | 役割 / 注記 |
 |---|---|---|
 | `pydantic-ai-slim[openai]` | `>=2.9.0` | deferred-tools（`ApprovalRequired` / `DeferredToolRequests` / `ToolApproved` / `ToolDenied`）と `UsageLimits`。`openai` extra は Ollama 結合用 |
-| `fastapi` | `>=0.136` | `POST /run` / `POST /resume` app-factory（`requires-python>=3.14`、sse レーンと同床） |
+| `fastapi` | `>=0.136` | `POST /run` / `POST /resume` app-factory（`requires-python>=3.15`、sse レーンと同床） |
 | `pydantic` | `>=2,<2.14` | 契約モデル基底。runtime 閉包を stable に固定 |
 | `logfire` | 最新 | `instrument_pydantic_ai` / `instrument_fastapi` の fail-soft 計装 |
 | `pytest` / `pytest-asyncio` / `pytest-cov` / `pyright` / `ruff` / `pip-audit` / `httpx` | dev | `asyncio_mode = "auto"`、`fail_under = 98`、pyright strict、レーン lockfile の pip-audit |

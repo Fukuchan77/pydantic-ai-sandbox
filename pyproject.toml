@@ -3,7 +3,7 @@ name = "pydantic-ai-sandbox"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     "fastapi",
     # (re-measured for):
@@ -184,7 +184,7 @@ build-backend = "hatchling.build"
 packages = ["src/pydantic_ai_sandbox"]
 
 [tool.ruff]
-target-version = "py314"
+target-version = "py315"
 line-length = 100
 # patterns/ lanes are independent uv projects with their own interpreters,
 # dependency sets, and ruff/pyright configs. Excluding
@@ -244,7 +244,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pyright]
-pythonVersion = "3.14"
+pythonVersion = "3.15"
 typeCheckingMode = "strict"
 venvPath = ".venv"
 venv = "."

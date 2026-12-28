@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Run every lane's gates on a prerelease CPython (3.15 beta, 3.16 alpha) and print one Markdown row per lane.
+# Run every lane's gates on a prerelease CPython (3.16 alpha) and print one Markdown row per lane.
 # Informational: the exit code is 0 unless the arguments are wrong. A red lane is a finding for
 # docs/python-prerelease/, not a failed merge gate.
 #
-# Usage: verify-python-prerelease.sh --python 3.15 [--lane PATH ...]
+# Usage: verify-python-prerelease.sh --python 3.16 [--lane PATH ...]
 # Each lane is its own uv project, so each gets its own throw-away environment (the checked-in
 # .venv directories and .python-version files are never touched).
 set -uo pipefail

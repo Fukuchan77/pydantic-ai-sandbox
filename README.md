@@ -7,13 +7,13 @@ A sandbox repository for experimenting with **Pydantic AI V2 (Beta) + FastAPI + 
 As of 2026-10-03 this repository is the **Python beta-verification lane** for the
 [`vaz-agentic-ai-next`](https://github.com/Fukuchan77/vaz-agentic-ai-next) hub, whose
 `services/api/` is the single source of truth for the production FastAPI + Pydantic AI
-lane (hub ADR-0007). New Python versions (3.15), pydantic-ai beta features, and dependency
+lane (hub ADR-0007). New Python versions (3.16 next), pydantic-ai beta features, and dependency
 majors the hub holds back are tried **here first**. Results reach the hub only through the
 intake procedure in the hub's `docs/dependency-policy.md` §8 — never by copying files over.
 
-- Current verification: (Python 3.15 for the hub lane; the hub is
-  on 3.14, and 3.15 waits for `onnxruntime` / `torch` cp315 wheels) and
-   (harness design verification).
+- Python floor: every project here is on 3.15, while the hub's `services/api` stays on 3.14
+  because `onnxruntime` (pulled in by `chromadb`) has no cp315 wheel. Current verification:
+  harness design verification.
   History: [docs/slowapi-replacement-plan.md](docs/slowapi-replacement-plan.md) (2026-10-03; the slowapi / Python 3.13
   holds it targeted are already lifted in the hub).
 - The pattern catalog under [`patterns/`](patterns/README.md) stays here as reference material.
@@ -31,11 +31,14 @@ The fastest path from a fresh clone to a green quality-gate run:
 ```bash
 git clone <repo-url> pydantic-ai-sandbox
 cd pydantic-ai-sandbox
-mise install            # provisions Python 3.14 and uv (mise.toml)
+mise install            # provisions Python 3.15 and uv (mise.toml)
 mise run setup          # equivalent to: uv sync && uv run pre-commit install
 cp .env.example .env    # then fill in any secrets you need locally
 mise run check          # lint + format-check + pyright + pytest (Constitution V)
 ```
+
+The root project needs no compiler. `patterns/rag` builds `tree-sitter` from source until it
+publishes a cp315 wheel, so that lane needs a C compiler.
 
 `mise run setup` is the canonical bootstrap; it is intentionally idempotent so
 re-running after pulling main is safe.
@@ -49,7 +52,7 @@ All quality gates flow through `mise` — never invoke bare `ruff` / `pyright` /
 | ----------------------------- | -------------------------------------------------------------- |
 | `mise run lint`               | `ruff check .`                                                 |
 | `mise run format`             | `ruff format --check .`                                        |
-| `mise run typecheck`          | `pyright` (strict, Python 3.14)                                |
+| `mise run typecheck`          | `pyright` (strict, Python 3.15)                                |
 | `mise run test`               | `pytest` (asyncio auto mode)                                   |
 | `mise run check`              | Aggregate gate — lint + format + typecheck + test              |
 | `mise run check:static`       | Aggregate gate without tests (what CI pairs with `cov:xml`)    |

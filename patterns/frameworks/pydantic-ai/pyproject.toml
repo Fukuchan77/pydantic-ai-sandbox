@@ -1,6 +1,6 @@
 # patterns/frameworks/pydantic-ai — PydanticAI lane.
 #
-# Independent uv project: own lockfile, own interpreter (3.14,
+# Independent uv project: own lockfile, own interpreter (3.15,
 # matching the root app's idioms), own quality gates. Do NOT add this to a
 # uv workspace — every lane under patterns/ resolves its own lockfile.
 
@@ -9,7 +9,7 @@ name = "patterns-pydantic-ai"
 version = "0.1.0"
 description = "Cross-framework agent patterns — PydanticAI implementations (routing, orchestrator-workers)."
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     # Shared contract package — the single source of truth for the six
     # patterns' I/O models, Literal vocabularies, and tool abstraction
@@ -52,14 +52,14 @@ exclude-newer = "1 day"
 # Path dependency to the shared contracts package. Editable
 # so contract edits land without a re-sync; `../../contracts` resolves from
 # patterns/frameworks/pydantic-ai/ to patterns/contracts/. The contracts package
-# floors at >=3.13, so it installs cleanly under this lane's 3.14 interpreter.
+# floors at >=3.15, matching this lane's 3.15 interpreter.
 [tool.uv.sources]
 patterns-contracts = { path = "../../contracts", editable = true }
 
 # Ruff/pyright mirror the root ruleset (root pyproject.toml) with only the
 # target version and first-party package adjusted.
 [tool.ruff]
-target-version = "py314"
+target-version = "py315"
 line-length = 100
 
 [tool.ruff.lint]
@@ -83,7 +83,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pyright]
-pythonVersion = "3.14"
+pythonVersion = "3.15"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"

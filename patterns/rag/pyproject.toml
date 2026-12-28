@@ -1,8 +1,7 @@
 # patterns/rag — Docling RAG application lane (-2b).
 #
-# Independent uv project. Python floor is 3.14
-# (the former 3.13 cap dodged 3.14 wheel gaps across the Docling / LlamaIndex
-# transitive trees; closed, full gate green on 3.14 and 3.15, 2026-12-11). Placement was finalized as an
+# Independent uv project. Python floor is 3.15. tree-sitter has no
+# cp315 wheel yet, so installing this lane needs a C compiler. Placement was finalized as an
 # independent lane (spike): 119 pkg / no torch / no onnxruntime,
 # co-location with the llamaindex lane rejected to keep that lane's HF-free
 # closure pure.
@@ -19,7 +18,7 @@
 name = "patterns-rag"
 version = "0.1.0"
 description = "Cross-framework agent patterns — Docling + LlamaIndex RAG application lane (cited retrieval-augmented answers)."
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     # Shared contract package (path dep). The RAG contracts
     # (RetrievedChunk / Citation / RagAnswer) live here as the single source of
@@ -72,7 +71,7 @@ packages = ["src/patterns_rag"]
 patterns-contracts = { path = "../contracts", editable = true }
 
 [tool.ruff]
-target-version = "py314"
+target-version = "py315"
 line-length = 100
 # ruff >=0.16 formats fenced ```python blocks in Markdown by default. README.md
 # carries the hand-aligned normative contract copy that patterns/contracts'
@@ -102,7 +101,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pyright]
-pythonVersion = "3.14"
+pythonVersion = "3.15"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"

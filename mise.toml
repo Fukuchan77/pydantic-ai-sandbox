@@ -1,5 +1,5 @@
 [tools]
-python = "3.14"
+python = "3.15"
 uv = "latest"
 
 # Tooling priority is `mise run <task>` first, `uv run <cmd>` second
@@ -15,7 +15,7 @@ description = "Ruff format verification — no in-place rewrites."
 run = "uv run ruff format --check ."
 
 [tasks.typecheck]
-description = "Pyright strict type-check against Python 3.14."
+description = "Pyright strict type-check against Python 3.15."
 run = "uv run pyright"
 
 [tasks.test]
@@ -112,34 +112,34 @@ run = "bash scripts/pre-push-ollama.sh"
 #
 # The SSE delivery lane (-2c) lives at `patterns/sse/` — also
 # depth 1 under patterns/, a sibling of frameworks/ and rag/, NOT under the
-# `patterns/frameworks/*/` glob. It is an independent uv project on Python 3.14
+# `patterns/frameworks/*/` glob. It is an independent uv project on Python 3.15
 # (spike: 11-pkg runtime closure, no ML wheels), so it likewise carries
 # an explicit `(cd patterns/sse && …)` line after the rag line in each task
 # (-2c).
 #
 # The Deep Research lane lives at `patterns/deep-research/` —
 # also depth 1 under patterns/, a sibling of frameworks/ / rag/ / sse/, NOT under
-# the `patterns/frameworks/*/` glob. It is an independent uv project on Python 3.14
-# (every lane except rate-limit shares the 3.14 floor), so it likewise carries
+# the `patterns/frameworks/*/` glob. It is an independent uv project on Python 3.15
+# (every lane shares the 3.15 floor), so it likewise carries
 # an explicit `(cd patterns/deep-research && …)` line after the sse line in each task.
 #
 # The HITL harness lane lives at `patterns/hitl/` — also depth 1
 # under patterns/, a sibling of frameworks/ / rag/ / sse/ / deep-research/, NOT under
-# the `patterns/frameworks/*/` glob. It is an independent uv project on Python 3.14
+# the `patterns/frameworks/*/` glob. It is an independent uv project on Python 3.15
 # (matching the sse/pydantic-ai lanes; pydantic-ai v2 deferred-tools mechanism), so
 # it likewise carries an explicit `(cd patterns/hitl && …)` line after the
 # deep-research line in each task.
 #
 # The rate-limit lane (docs/slowapi-replacement-plan.md) lives at
 # `patterns/rate-limit/` — also depth 1, NOT under the frameworks glob. It is
-# the only lane on Python 3.15 and carries no fastapi/starlette upper bound on
+# the only lane that carries no fastapi/starlette upper bound on
 # purpose (it verifies the hub's slowapi replacement against them), so it
 # likewise carries an explicit `(cd patterns/rate-limit && …)` line after the
 # hitl line in each task. Its live suite is Redis, not Ollama: see
 # `patterns:test:integration:rate-limit` below.
 #
 # The harness verification lane lives at `patterns/harness/` —
-# also depth 1, independent uv project on Python 3.14 verifying H-1..H-5
+# also depth 1, independent uv project on Python 3.15 verifying H-1..H-5
 # (Cedar authz, cumulative window guard, MCP tool pinning, hash-chained audit
 # ledger + PostgreSQL role separation, import-linter 4-layer contract). Its
 # lint gate also runs `uv run lint-imports`, its offline test gate targets
