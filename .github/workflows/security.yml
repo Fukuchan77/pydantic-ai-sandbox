@@ -204,11 +204,11 @@ jobs:
           # (==0.1.39 pin); the latest 0.1.85 needs >=0.60.1,<0.61.0 (already
           # fixed), so no reachable version enters 0.56.0-0.60.0.
           # SECURITY-NOTES.md runbook; re-evaluate only if
-          # locked json-repair enters 0.56.0-0.60.0. Review by 2027-01-14.
+          # locked json-repair enters 0.56.0-0.60.0. Review by 2027-01-06.
           # Tracking: #30.
           - { lane: beeai,         dir: patterns/frameworks/beeai, audit_args: '--ignore-vuln GHSA-xf7x-x43h-rpqh' }
           # CVE-2026-137940 (pillow ImageMath divide/modulo crash): no fixed release
-          # yet and ImageMath is unused here. Review by 2027-01-21; drop once a fix ships.
+          # yet and ImageMath is unused here. Review by 2027-01-20; drop once a fix ships.
           # Tracking: issue #86 (patterns/SECURITY-NOTES.md).
           - { lane: llamaindex,    dir: patterns/frameworks/llamaindex, audit_args: '--ignore-vuln CVE-2026-137940' }
           - { lane: rag,           dir: patterns/rag, audit_args: '--ignore-vuln CVE-2026-137940' }

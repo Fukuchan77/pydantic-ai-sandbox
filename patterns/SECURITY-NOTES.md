@@ -245,7 +245,11 @@ the only `--ignore-vuln` in the repository.
 `pillow` 13.0.0 が該当する。手順 (a): 13.0.0 が最新で修正版は未公開。手順 (b): 両レーンの `src/`・`tests/` と
 `PIL` 以外の依存パッケージに `ImageMath` の参照はなく、到達しない。手順 (c): リポジトリ所有者 `Fukuchan77` の承認を得て、
 `mise.toml`・`patterns-ci.yml`・`security.yml` の該当 2 レーンだけに `--ignore-vuln CVE-2026-137940` を追加した。
-手順 (d): 修正版が出たら `pillow` を更新して直ちに撤去する。**見直し期限 2027-01-21**、追跡は issue #86。
+手順 (d): 修正版が出たら `pillow` を更新して直ちに撤去する。**見直し期限 2027-01-20**、追跡は issue #86。
+
+## 期限の統一(2026-12-28)
+
+見直し期限は、ハブの定例日(毎月第1・第3水曜日、JST)に揃える。正本はハブ `vaz-agentic-ai-next` の `docs/dependency-policy.md` §10。json-repair(issue #30)は 2027-01-14 から **2027-01-06** に前倒しし、Pillow(issue #86)は 2027-01-21 から **2027-01-20** に前倒しした。上の日付つきの記録は当時のまま残す。
 
 ## 抑止ポリシーの階梯（cross-repo、2026-09-08 記録）
 
