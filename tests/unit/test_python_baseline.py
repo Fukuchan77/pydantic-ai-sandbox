@@ -1,19 +1,11 @@
-"""Rules-as-tests contract for the root Python 3.14 baseline.
+"""Rules-as-tests contract for the repository's Python 3.15 baseline.
 
-Every tool/config pin that must track the root's target Python series —
-``pyproject.toml`` ``requires-python``, ``mise.toml``, Ruff ``target-version``,
+Every tool/config pin that must track the target Python series —
+``requires-python``, ``.python-version``, ``mise.toml``, Ruff ``target-version``,
 Pyright ``pythonVersion``, the pre-commit ``pyright`` hook name, and the CI
 workflow's onboarding comment — is fixed here as one executable contract
 (Constitution Principle 1), with ``EXPECTED_SERIES`` as the single place the
-target series is declared. raises every pinned file to match
-``EXPECTED_SERIES`` in the same change that turns this module green.
-
-Two checks are included for completeness but are deliberately NOT the basis
-for this module's red state on the current 3.13 baseline: the running
-interpreter already matches ``.python-version`` and ``ibm-watsonx-ai``'s
-``ModelInference`` already imports cleanly under 3.13, so both stay
-green regardless of ``EXPECTED_SERIES``. The red evidence comes from the six
-pin-matching tests below, each of which still names a 3.13 pin.
+target series is declared. The lanes under ``patterns/`` share the same series.
 """
 
 from __future__ import annotations
@@ -34,7 +26,7 @@ CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 
 # Single source of truth for the target series. Raising this value and syncing
 # every pinned file below is exactly what task 1.2 does.
-EXPECTED_SERIES = "3.14"
+EXPECTED_SERIES = "3.15"
 
 _SERIES_RE = re.compile(r"^(\d+)\.(\d+)$")
 
@@ -131,6 +123,29 @@ def test_pyproject_requires_python_matches_expected_series() -> None:
     assert series == EXPECTED_SERIES, (
         f"{PYPROJECT}: [project] requires-python is pinned to {series}, expected {EXPECTED_SERIES}"
     )
+
+
+def test_every_pattern_lane_pins_expected_series() -> None:
+    lanes = sorted(
+        [
+            *REPO_ROOT.glob("patterns/*/pyproject.toml"),
+            *REPO_ROOT.glob("patterns/frameworks/*/pyproject.toml"),
+        ]
+    )
+    assert lanes, "no lanes found under patterns/"
+    stale: list[str] = []
+    for pyproject in lanes:
+        with pyproject.open("rb") as fh:
+            config = tomllib.load(fh)
+        pins = {
+            "requires-python": config["project"]["requires-python"].removeprefix(">="),
+            ".python-version": (pyproject.parent / ".python-version").read_text("utf-8").strip(),
+            "ruff": config["tool"]["ruff"]["target-version"].replace("py3", "3."),
+            "pyright": config["tool"]["pyright"]["pythonVersion"],
+        }
+        lane = pyproject.parent.relative_to(REPO_ROOT)
+        stale += [f"{lane}: {k}={v}" for k, v in pins.items() if v != EXPECTED_SERIES]
+    assert not stale, f"lanes not on Python {EXPECTED_SERIES}: {stale}"
 
 
 def test_mise_python_matches_expected_series() -> None:

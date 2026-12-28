@@ -1,11 +1,11 @@
 # Python prerelease lane
 
-この directory は、先行版 CPython（3.15 beta、3.16 alpha）の検証記録を日付ごとに残す。`next-agentic-stack` の Node 27 alpha
+この directory は、先行版 CPython（3.16 alpha。3.15 は 2026-12-28 に下限になった）の検証記録を日付ごとに残す。`next-agentic-stack` の Node 27 alpha
 レーンと同じ構成で、先行版の検証は検証区分の本リポジトリに集約し、ハブ・`secure-dev-roadmap`（本番）と
 `genai-lab-ts`・`from-genai-to-agentic-ai`（学習）は stable の Python のままにする（ハブ `docs/dependency-policy.md` §9.8）。
 仕様は。
 
-- 実行: `bash scripts/verify-python-prerelease.sh --python 3.15`（`--lane PATH` で lane を絞れる）。lane ごとに使い捨ての環境を作り、
+- 実行: `bash scripts/verify-python-prerelease.sh --python 3.16`（`--lane PATH` で lane を絞れる）。lane ごとに使い捨ての環境を作り、
   `uv sync --all-groups --locked`・ruff・pyright・pytest を実行して 1 lane 1 行の表を出す。lane の `.python-version` は変えない。
 - CI: `.github/workflows/python-prerelease-lane.yml`（`continue-on-error`。`workflow_dispatch` と、スクリプトやワークフローを変える PR だけ。
   スケジュールは `tests/unit/test_ci_usage_policy.py` が security 専用に保つので置かない）。

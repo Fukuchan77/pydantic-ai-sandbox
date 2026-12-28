@@ -2,7 +2,7 @@
 #
 # Independent uv project, mirroring the sse lane
 #: both sit at depth 1 under patterns/, siblings of
-# frameworks/, on Python 3.14 (the pydantic-ai V2 baseline). This lane is
+# frameworks/, on Python 3.15. This lane is
 # pydantic-ai-only — `ApprovalRequired` /
 # `DeferredToolRequests` / `ToolApproved` / `ToolDenied` are pydantic-ai-v2-
 # specific mechanisms — so no `llamaindex` dependency is
@@ -13,7 +13,7 @@ name = "patterns-hitl"
 version = "0.1.0"
 description = "Cross-framework agent patterns — Human-in-the-Loop stop/approve/resume harness lane (pydantic-ai v2 deferred tools)."
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     # Shared contract package (path dep). `ActionType` /
     # `ResolutionAction` / `SupportOutput` live here as the single source of
@@ -62,7 +62,7 @@ packages = ["src/patterns_hitl"]
 patterns-contracts = { path = "../contracts", editable = true }
 
 [tool.ruff]
-target-version = "py314"
+target-version = "py315"
 line-length = 100
 # ruff >=0.16 formats fenced ```python blocks in Markdown by default. README.md
 # carries the hand-aligned normative contract copy that patterns/contracts'
@@ -92,7 +92,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pyright]
-pythonVersion = "3.14"
+pythonVersion = "3.15"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"

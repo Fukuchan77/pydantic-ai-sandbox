@@ -85,7 +85,7 @@ jobs:
           persist-credentials: false
 
       # uv reads each lane's .python-version and provisions the matching
-      # interpreter (3.14 for every lane here; rate-limit has its own job on 3.15) —
+      # interpreter (3.15 for every lane; rate-limit has its own job) —
       # no mise needed in this workflow.
       - name: Install uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
@@ -128,7 +128,7 @@ jobs:
 
   # The shared patterns/contracts package (-2a) is the single
   # source of truth the lanes import via `tool.uv.sources`. It is its own uv
-  # project on Python 3.14 (the lane floor), so it gets a dedicated job
+  # project on Python 3.15 (the lane floor), so it gets a dedicated job
   # mirroring the lane gates rather than a matrix entry. The pytest step runs
   # tests/unit/test_contract_drift.py — the single-point drift guard asserting
   # README 正本 == package..
@@ -145,7 +145,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # uv reads patterns/contracts/.python-version (3.14) and provisions the
+      # uv reads patterns/contracts/.python-version (3.15) and provisions the
       # matching interpreter — no mise needed.
       - name: Install uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
@@ -198,8 +198,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # uv reads patterns/rag/.python-version (3.14; the former 3.13 cap was lifted
-      # 2026-12-11) and provisions the matching
+      # uv reads patterns/rag/.python-version (3.15) and provisions the matching
       # interpreter — no mise needed.
       - name: Install uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
@@ -258,7 +257,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # uv reads patterns/sse/.python-version (3.14) and provisions the matching
+      # uv reads patterns/sse/.python-version (3.15) and provisions the matching
       # interpreter — no mise needed.
       - name: Install uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
@@ -313,7 +312,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # uv reads patterns/deep-research/.python-version (3.14, matching the other app
+      # uv reads patterns/deep-research/.python-version (3.15, matching the other app
       # lanes) and provisions the matching interpreter.
       - name: Install uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
@@ -350,7 +349,7 @@ jobs:
   # patterns/hitl/ — depth 1 under patterns/, a sibling of frameworks/ / rag/ /
   # sse/ / deep-research/, NOT an entry in the lane matrix above. Like the sse
   # lane it gets a dedicated job mirroring the lane gates on Python
-  # 3.14 (the pydantic-ai v2 baseline the deferred-tools mechanism requires).
+  # 3.15 (the pydantic-ai v2 baseline the deferred-tools mechanism requires).
   # The unit suite is offline and hermetic — conftest.py forces
   # `models.ALLOW_MODEL_REQUESTS = False` unless RUN_INTEGRATION_PATTERNS=1,
   #so NO daemon or model pre-fetch step is needed; the live-Ollama
@@ -370,7 +369,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # uv reads patterns/hitl/.python-version (3.14) and provisions the
+      # uv reads patterns/hitl/.python-version (3.15) and provisions the
       # matching interpreter — no mise needed.
       - name: Install uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
@@ -406,7 +405,7 @@ jobs:
   # patterns/rate-limit/ — depth 1 under patterns/, NOT an entry in the lane
   # matrix above. It verifies the hub's slowapi replacement
   # (docs/slowapi-replacement-plan.md) on Python 3.15 with fastapi/starlette
-  # uncapped, so it is the one lane whose interpreter uv provisions as 3.15.
+  # uncapped.
   # Unlike the Ollama lanes, its live dependency (Redis) is cheap and fast, so
   # the live suite runs here per PR against a service container instead of in
   # a dispatch-only workflow. EXPECT_LIVE_TESTS makes a run where Redis was

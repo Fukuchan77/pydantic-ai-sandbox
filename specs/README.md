@@ -22,6 +22,7 @@
 | `archive/013-agentic-ai-security/` | HITL のセキュリティ強化 |
 | `archive/015-harness-design-verification/` | ハーネス設計の検証レーン(`patterns/harness`) |
 | `archive/016-remove-beeai-lane/` | BeeAI レーンの削除 |
+| `archive/017-python-315-floor/` | Python の下限を 3.15 に上げる |
 
 ## 進行中
 

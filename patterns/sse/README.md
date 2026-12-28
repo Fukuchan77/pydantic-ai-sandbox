@@ -106,7 +106,7 @@ SseEvent = Annotated[StepStartedEvent | ToolCalledEvent | TokenEvent | Completed
 
 - 契約 `StepStartedEvent` / `ToolCalledEvent` / `TokenEvent` / `CompletedEvent` / `ErrorEvent` と
   判別共用体 `SseEvent` は `patterns_contracts` の単一実体。レーンはパス依存で import し再定義しない
-。pyright **strict**（Python 3.14）で検査。
+。pyright **strict**（Python 3.15）で検査。
 - イベント契約は `type: Literal[...]` を判別子に持つ判別共用体
   `Annotated[Union[...], Field(discriminator="type")]` で表現し、JSON シリアライズと pyright strict を
   両立する。`event:` 名と `data:` JSON を型から導出。
@@ -159,7 +159,7 @@ SseEvent = Annotated[StepStartedEvent | ToolCalledEvent | TokenEvent | Completed
 
 | ライブラリ | バージョン | 役割 / 注記 |
 |---|---|---|
-| `fastapi` | 0.136 系 | エンドポイント `POST /sse/runs`。`requires-python>=3.14`、floor `>=0.136`（spike 解決版） |
+| `fastapi` | 0.136 系 | エンドポイント `POST /sse/runs`。`requires-python>=3.15`、floor `>=0.136`（spike 解決版） |
 | `sse-starlette` | 3.4 系（**1.0 後だが API 流動的**） | `EventSourceResponse`。切断は本体ジェネレータへの `asyncio.CancelledError`（task-group cancel）が load-bearing 経路 |
 | `starlette` | 1.3 系 | fastapi 要求の stable（alpha ではない）。`request.is_disconnected()` は協調的二次手段 |
 | `httpx` | 0.28 系（dev） | `ASGITransport` でハッピーパスを全文バッファ取得（ADR-4a）。有限ストリーム前提 |

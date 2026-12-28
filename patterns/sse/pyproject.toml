@@ -1,10 +1,8 @@
 # patterns/sse — Server-Sent Events delivery lane (-2c).
 #
 # Independent uv project, the second *application*
-# layer after the RAG lane. Python is pinned to 3.14:
-# the SSE closure is pure-Python (spike measured 11 runtime pkg, zero ML
-# wheels), so it never needed the former 3.13 cap of the Docling/LlamaIndex
-# lanes (since removed) — it matches the pydantic-ai lane's 3.14 interpreter.
+# layer after the RAG lane. Python is pinned to 3.15,
+# like every other lane.
 #
 # The lane src is deliberately **framework-agnostic**: it owns
 # FastAPI + sse-starlette delivery and the EventSource DI seam, never a sibling
@@ -22,7 +20,7 @@ description = "Cross-framework agent patterns — Server-Sent Events delivery la
 # `readme` is intentionally not declared yet: the lane README (the contract
 # canonical source) is created in. Pointing `readme` at a missing file
 # would break the hatchling build.
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     # Shared contract package (path dep). The SSE event models and the
     # `SseEvent` discriminated union live here as the single source of truth
@@ -81,7 +79,7 @@ exclude-newer = "1 day"
 patterns-contracts = { path = "../contracts", editable = true }
 
 [tool.ruff]
-target-version = "py314"
+target-version = "py315"
 line-length = 100
 # ruff >=0.16 formats fenced ```python blocks in Markdown by default. README.md
 # carries the hand-aligned normative contract copy that patterns/contracts'
@@ -111,7 +109,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pyright]
-pythonVersion = "3.14"
+pythonVersion = "3.15"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"

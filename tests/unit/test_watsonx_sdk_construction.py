@@ -856,8 +856,8 @@ async def test_request_propagates_unexpected_error_unwrapped(
         silently trigger failover on bugs.
     """
     model = WatsonxSDKModel(watsonx_settings_factory())
-    sentinel = RuntimeError("unexpected non-API failure")
-    _stub_failing_achat(monkeypatch, model, sentinel)
+    boom = RuntimeError("unexpected non-API failure")
+    _stub_failing_achat(monkeypatch, model, boom)
 
     messages: list[ModelMessage] = [ModelRequest(parts=[UserPromptPart("hi")])]
     with pytest.raises(RuntimeError, match="unexpected non-API failure"):
