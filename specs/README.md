@@ -21,13 +21,13 @@
 | `archive/012-agentic-ai-design/` | Human-in-the-Loop ハーネス(`patterns/hitl`) |
 | `archive/013-agentic-ai-security/` | HITL のセキュリティ強化 |
 | `archive/015-harness-design-verification/` | ハーネス設計の検証レーン(`patterns/harness`) |
+| `archive/016-remove-beeai-lane/` | BeeAI レーンの削除 |
 
 ## 進行中
 
 | 場所 | 状態 |
 | --- | --- |
 | `014-hub-python-beta-lane/` | 承認が未設定のため、アーカイブしていません |
-| `016-remove-beeai-lane/` | 実装済み。マージ後にアーカイブします |
 
 ## 記録(番号なし)
 
