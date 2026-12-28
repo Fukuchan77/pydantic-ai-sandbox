@@ -42,25 +42,26 @@ hub `main`@`6c3416fe3d92a69634e3ca893862b16d0ed787f2`（PR #88 の merge）を�
 
 ### 1.1 Python 3.15 blocker ledger
 
-必要 wheel tag は macOS / Linux の実 runner を含む `cp315`。版は hub `3646b47` の
+必要 wheel tag は macOS / Linux の実 runner を含む `cp315`。版は hub `b0770f4`(2026-12-28)の
 `services/api/uv.lock` に固定されたものを使い、最新 upstream 版へ読み替えない。
 
 | package | hub lock 版 | 必要 artifact | sdist | 確認日 | 状態 | 根拠 |
 |---|---:|---|---|---|---|---|
-| `onnxruntime` | 1.30.0 | `cp315` wheel | なし | 2026-10-04 | blocked | PyPI release files に `cp315` wheel / sdist ともに無し |
-| `torch` | 2.14.0 | `cp315` wheel | なし | 2026-10-04 | blocked | PyPI release files に `cp315` wheel / sdist ともに無し |
-| `pydantic-core` | 2.46.5 | `cp315` wheel | `pydantic_core-2.46.5.tar.gz` あり | 2026-10-04 | source-only | `cp315` wheel は無く、Rust source build になる |
+| `onnxruntime` | 1.32.0 | `cp315` wheel | なし | 2026-12-29 | blocked | PyPI release files に `cp315` wheel / sdist ともに無し |
+| `torch` | 2.16.0 | `cp315` wheel | なし | 2026-12-29 | wheel-ready | macOS arm64 と manylinux(x86_64 / aarch64)の `cp315` wheel あり |
+| `pydantic-core` | 2.50.5 | `cp315` wheel | `pydantic_core-2.50.5.tar.gz` あり | 2026-12-29 | wheel-ready | macOS と Linux の `cp315` wheel あり |
 
-### 1.2 月次 dependency refresh checklist
+### 1.2 定例 dependency refresh checklist
 
-`chore/dependency-security-refresh` の各月次作業で、同じ PR / evidence 更新として次を実施する。
+ハブの定例日(毎月第1・第3水曜日、JST。正本はハブの `docs/dependency-policy.md` §10)の
+`chore/dependency-security-refresh` の各作業で、同じ PR / evidence 更新として次を実施する。
 
-1. hub の当月対象 commit と `services/api/uv.lock` から上表 3 package の **lock 版**を取り直す。
+1. hub の対象 commit と `services/api/uv.lock` から上表 3 package の **lock 版**を取り直す。
 2. PyPI release files で lock 版の `cp315` wheel tag と sdist の有無を確認し、日付・状態・file name を上表へ追記する。
    3 package がすべて必要 platform の `cp315` wheel-ready になった場合だけ、§6 と同じ runner を `--python 3.15` で反復する。
 3. PyPI の最新 LiteLLM release metadata で OpenAI SDK 3.x support 宣言を確認する。2026-10-04 の最新
    `litellm 1.104.0` は `openai>=2.20.0,<3.0.0` のため未対応。
-4. LiteLLM が `openai>=3` を宣言した月は、 に従い root の direct `openai>=2.47.0,<3.0.0` と cap を撤去し、
+4. LiteLLM が `openai>=3` を宣言した回は、 に従い root の direct `openai>=2.47.0,<3.0.0` と cap を撤去し、
    `pydantic-ai-slim` の `openai` extra へ戻す trial を行う。`tests/unit/test_ollama_openai_compat.py`、
    `tests/unit/test_litellm_dependency_floor.py`、`mise run check`、`mise run cov`、`uv run pip-audit` の結果、
    blocker、再試行条件を日付付きで本 ledger と Root baseline run に残す。失敗時は cap を保持し、暗黙に別構成へ移行しない。
@@ -250,7 +251,7 @@ chromadb 3 件と nltk 1 件はこの変更と無関係なので残す。
 | 2 | ~~1 が入った hub `main` の commit を §6 と同じ runner で再検証する~~ — **完了**（§8、hub `e26f6fe` で green。H3 を `verified` へ） | sandbox |
 | 3 | ~~H3 本体（§6.3 の migration diff と `uv lock` の再生成）を hub で別 PR にする。入ったら H3 を `landed` へ移す~~ — **完了**（hub PR #88、2026-10-06。§9、H3 を `landed` へ） | ハブ |
 | 4 | ~~hub の L2–L4 確認結果を受領し、ledger の status を更新する~~ — **完了**（2026-10-06、§1） | ハブ → sandbox |
-| 5 | 月次 refresh で LiteLLM OpenAI 3 metadata と cp315 blocker を §1.2 の手順で再確認する | sandbox |
+| 5 | 定例の refresh で LiteLLM OpenAI 3 metadata と cp315 blocker を §1.2 の手順で再確認する | sandbox |
 
 ---
 
