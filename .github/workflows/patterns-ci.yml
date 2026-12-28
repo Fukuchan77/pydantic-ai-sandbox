@@ -82,12 +82,12 @@ jobs:
           # ==0.1.39 pin, and the latest 0.1.85 needs >=0.60.1,<0.61.0 (already
           # fixed) — no reachable version enters 0.56.0-0.60.0. Per the
           # SECURITY-NOTES.md runbook. Re-evaluate only if
-          # the locked json-repair enters 0.56.0-0.60.0. Review by 2027-01-14.
+          # the locked json-repair enters 0.56.0-0.60.0. Review by 2027-01-06.
           # Tracking: #30.
           - lane: beeai
             audit_args: --ignore-vuln GHSA-xf7x-x43h-rpqh
           # CVE-2026-137940 (pillow ImageMath divide/modulo crash): no fixed release
-          # yet and ImageMath is unused here. Review by 2027-01-21; drop once a fix ships.
+          # yet and ImageMath is unused here. Review by 2027-01-20; drop once a fix ships.
           # Tracking: issue #86 (patterns/SECURITY-NOTES.md).
           - lane: llamaindex
             audit_args: --ignore-vuln CVE-2026-137940
@@ -245,7 +245,7 @@ jobs:
         run: uv run pytest --cov --cov-report=term
 
       # CVE-2026-137940 (pillow ImageMath divide/modulo crash): no fixed release
-      # yet and ImageMath is unused here. Review by 2027-01-21; drop once a fix ships.
+      # yet and ImageMath is unused here. Review by 2027-01-20; drop once a fix ships.
       # Tracking: issue #86 (patterns/SECURITY-NOTES.md).
       # Per-lockfile dependency CVE scan.
       - name: pip-audit
