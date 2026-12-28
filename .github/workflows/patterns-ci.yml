@@ -68,24 +68,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [pydantic-ai, beeai, llamaindex]
+        lane: [pydantic-ai, llamaindex]
         include:
-          # GHSA-xf7x-x43h-rpqh (json-repair, declared range < 0.60.1,
-          # circular-$ref infinite loop): this lane is NOT AFFECTED — the
-          # vulnerable module schema_repair.py first shipped in 0.56.0, and the
-          # lane locks 0.39.1 (no `schema` symbol anywhere in the package; its
-          # loads() takes no schema argument). The advisory range is over-broad;
-          # the real window is 0.56.0-0.60.0 (0.60.0 still ships the unfixed
-          # loop; cycle detection lands in 0.60.1). Suppression is kept only
-          # because pip-audit matches the declared range, not reachability.
-          # Permanently safe: beeai-framework caps json-repair<0.40.0 at the
-          # ==0.1.39 pin, and the latest 0.1.85 needs >=0.60.1,<0.61.0 (already
-          # fixed) — no reachable version enters 0.56.0-0.60.0. Per the
-          # SECURITY-NOTES.md runbook. Re-evaluate only if
-          # the locked json-repair enters 0.56.0-0.60.0. Review by 2027-01-06.
-          # Tracking: #30.
-          - lane: beeai
-            audit_args: --ignore-vuln GHSA-xf7x-x43h-rpqh
           # CVE-2026-137940 (pillow ImageMath divide/modulo crash): no fixed release
           # yet and ImageMath is unused here. Review by 2027-01-20; drop once a fix ships.
           # Tracking: issue #86 (patterns/SECURITY-NOTES.md).
@@ -138,7 +122,7 @@ jobs:
         run: uv run pytest --cov --cov-report=term
 
       # Per-lockfile dependency CVE scan. `audit_args` is
-      # empty for every lane except the runbook-suppressed beeai entry above.
+      # empty for every lane except the runbook-suppressed llamaindex entry above.
       - name: pip-audit
         run: uv run pip-audit ${{ matrix.audit_args }}
 

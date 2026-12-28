@@ -20,8 +20,7 @@ input — until the evaluator passes or ``max_iterations`` is reached.
 Unlike the routing / prompt-chaining / parallelization lanes this pattern is a
 plain ``for`` loop rather than a LlamaIndex ``Workflow``: the loop is inherently
 sequential with no fan-out, so the event machinery would add no contract value
-(matching the beeai lane's 7.2 decision and parallelization's judgement that a
-Workflow is not mandatory here).
+(matching parallelization's judgement that a Workflow is not mandatory here).
 
 ``iterations`` records every generate/evaluate round; ``final_output`` carries
 the accepted candidate on ``passed`` or the last candidate on

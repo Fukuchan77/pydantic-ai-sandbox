@@ -34,12 +34,10 @@ DEPENDABOT_CONFIG = REPO_ROOT / ".github" / "dependabot.yml"
 PATTERNS_DIR = REPO_ROOT / "patterns"
 
 # The pydantic-ai-dependent lane group
-# block): the three framework lanes plus hitl. Application sibling lanes
+# block): the two framework lanes plus hitl. Application sibling lanes
 # (rag/sse/deep-research) are a known, scoped-out gap covered instead by
 # security.yml's daily pip-audit cron (see dependabot.yml's comment block).
-PYDANTIC_AI_DEPENDENT_LANES: frozenset[str] = frozenset(
-    {"pydantic-ai", "beeai", "llamaindex", "hitl"}
-)
+PYDANTIC_AI_DEPENDENT_LANES: frozenset[str] = frozenset({"pydantic-ai", "llamaindex", "hitl"})
 
 
 def _load_yaml(path: Path) -> dict[str, Any]:
@@ -108,6 +106,19 @@ def test_security_yml_matrix_covers_every_uv_lane() -> None:
     )
 
 
+def test_no_registration_names_a_lane_that_does_not_exist() -> None:
+    """A removed lane must leave the audit matrix and Dependabot as well.
+
+    A leftover entry points a job at a missing working directory, which only
+    shows up on the daily/dispatch run, not on the PR that removed the lane.
+    """
+    lanes = _discover_uv_lanes()
+    stale_matrix = missing_lanes(lanes, _lanes_from_security_matrix())
+    stale_dependabot = missing_lanes(lanes, _lanes_from_dependabot_pydantic_ai_block())
+    assert not stale_matrix, f"security.yml audits missing lane(s) {sorted(stale_matrix)}"
+    assert not stale_dependabot, f"dependabot.yml lists missing lane(s) {sorted(stale_dependabot)}"
+
+
 def test_security_yml_hitl_lane_dir_is_correct() -> None:
     data = _load_yaml(SECURITY_WORKFLOW)
     jobs = cast("dict[str, Any]", data["jobs"])
@@ -126,7 +137,7 @@ def test_dependabot_pydantic_ai_dependent_block_covers_hitl() -> None:
     assert not missing, (
         f"dependabot.yml's pydantic-ai-dependent pip block is missing lane(s) "
         f"{sorted(missing)}; each pydantic-ai-dependent lane (frameworks/pydantic-ai, "
-        "frameworks/beeai, frameworks/llamaindex, hitl) must appear under that "
+        "frameworks/llamaindex, hitl) must appear under that "
         "block's `directories:` list, or Dependabot never opens a bump PR for it."
     )
 

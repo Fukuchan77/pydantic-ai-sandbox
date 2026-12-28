@@ -19,14 +19,14 @@ Values
     KV cache within the runner's memory.
 
     NOTE: lanes that reach Ollama through its OpenAI-compatible ``/v1`` endpoint
-    (pydantic-ai's ``OllamaProvider``, beeai's litellm adapter) do **not** send
+    (such as pydantic-ai's ``OllamaProvider``) do **not** send
     ``num_ctx`` and instead get the server's default context, so they neither need
     nor accept this knob. Apply ``LIVE_CONTEXT_WINDOW`` on the llama-index / native
     Ollama path; it is the one that defaults to the model maximum.
 
 ``LIVE_MAX_TOKENS``
     Caps generation per request so each call returns promptly under CPU
-    contention. Framework-specific spelling: ``max_tokens`` (beeai / OpenAI params)
+    contention. Framework-specific spelling: ``max_tokens`` (OpenAI params)
     or ``num_predict`` (llama-index / Ollama options). Contract-level assertions
     only require non-empty output, so the cap is safe.
 

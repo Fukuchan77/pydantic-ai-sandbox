@@ -42,7 +42,6 @@ async def run_orchestrator(task: str, *, model/llm, max_workers: int = 3) -> Orc
 | レーン | fan-out 機構 | 順序保証 |
 |---|---|---|
 | [pydantic-ai](../frameworks/pydantic-ai/src/patterns_pydantic_ai/orchestrator_workers.py) | `asyncio.gather` | gather が入力順を保持 |
-| [beeai](../frameworks/beeai/src/patterns_beeai/orchestrator_workers.py) | work ステップ内 `asyncio.gather`（ステートマシンは単一カーソル） | 同上 |
 | [llamaindex](../frameworks/llamaindex/src/patterns_llamaindex/orchestrator_workers.py) | `ctx.send_event` → `@step(num_workers=8)` → `ctx.collect_events` | 到着順は不定 → **index で明示再ソート** |
 
 ## 必須4セクション
@@ -60,15 +59,14 @@ async def run_orchestrator(task: str, *, model/llm, max_workers: int = 3) -> Orc
 
 - 正常系（プラン順保持）/ 上限超過（4サブタスク × max_workers=2 →
   results 2件 + truncated=True + plan は4件保持）/ `max_workers=0` 拒否、
-  の3点を3レーン共通で実施。
+  の3点を2レーン共通で実施。
 - フェイクはプラン JSON を缶詰返却（routing と同じフェイク基盤を共用）。
 - 結合（Ollama）: results >= 1 / summary 非空のみ。
 
 ### 可観測性
 
 - routing と同一の計装手段（レーン毎）。並列ワーカーのスパンは
-  PydanticAI / LlamaIndex ではワーカー毎に出る。BeeAI は手動スパン
-  （パターン粒度）のみ。
+  PydanticAI / LlamaIndex ではワーカー毎に出る。
 - 並列実行では親スパンへのトークン集計が二重計上しやすい —
   末端 LLM スパンのみをフィルタすること。
 

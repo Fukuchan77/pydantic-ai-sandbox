@@ -36,7 +36,7 @@ def _iter_scanned_py_files() -> list[Path]:
     Covers the root app's `src/` plus every `patterns/` lane's `src/` — both
     the depth-1 app lanes (`patterns/*/src`, e.g. hitl/rag/sse) and the
     depth-2 framework lanes (`patterns/frameworks/*/src`, e.g. pydantic-ai/
-    beeai/llamaindex). This closes gap-analysis H-1: the
+    llamaindex). This closes gap-analysis H-1: the
     pre-commit `forbid-hardcoded-model-ids` hook already scans all of
     `patterns/` (`types: [python]`, no path restriction beyond `tests/**` and
     `src/**/config.py`), but this runtime second layer previously scanned

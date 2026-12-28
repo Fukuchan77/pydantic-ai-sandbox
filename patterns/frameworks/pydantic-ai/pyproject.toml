@@ -2,8 +2,7 @@
 #
 # Independent uv project: own lockfile, own interpreter (3.14,
 # matching the root app's idioms), own quality gates. Do NOT add this to a
-# uv workspace — the beeai lane's interpreter ceiling makes a shared
-# resolution impossible.
+# uv workspace — every lane under patterns/ resolves its own lockfile.
 
 [project]
 name = "patterns-pydantic-ai"

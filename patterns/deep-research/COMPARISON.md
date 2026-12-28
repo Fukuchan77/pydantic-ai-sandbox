@@ -3,8 +3,8 @@
 Deep Research（Multi-Agent System）を題材に、Pydantic AI と主要エージェントフレームワーク
 （**LangGraph / CrewAI / Microsoft Agent Framework / LlamaIndex / BeeAI / Langflow / Dify**）の
 **メリット・デメリット**を整理し、各フレームの**優れたロジックを安全に取り込む**方針と、
-**Pydantic AI をラップ／応用するハイブリッド**の指針をまとめる。実装比較の実測（PydanticAI / BeeAI /
-LlamaIndex の3レーン横断）は [../README.md](../README.md#フレームワーク比較本イテレーションで実測した差異) を参照。
+**Pydantic AI をラップ／応用するハイブリッド**の指針をまとめる。実装比較の実測（PydanticAI /
+LlamaIndex の横断）は [../README.md](../README.md#フレームワーク比較本イテレーションで実測した差異) を参照。
 
 ## 設計の出発点：なぜ Pydantic AI を「core」に置くか
 

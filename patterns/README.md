@@ -1,8 +1,8 @@
 # Cross-Framework Agent Patterns
 
-PydanticAI・BeeAI Framework・LlamaIndex Workflows を横断した
+PydanticAI・LlamaIndex Workflows を横断した
 エージェント実装ベストプラクティス・パターン集。同一の**パターン契約**
-（Pydantic モデル + エントリポイント）を3フレームワークで実装比較する。
+（Pydantic モデル + エントリポイント）を2フレームワークで実装比較する。
 
 ## 二軸タクソノミー
 
@@ -38,7 +38,7 @@ LlamaIndex の役割分担（チャンク化 / インデックス化 / 検索 / 
 | **RAG（検索拡張生成）** | Docling チャンク化 → in-memory `VectorStoreIndex` → 決定論検索 → 引用付き生成 → 引用検証 | `patterns/rag/`（`frameworks/` 外の独立 uv レーン, Python 3.14） | ✅ [rag/](rag/README.md) |
 
 > RAG は単一フレームワーク（LlamaIndex）内の**役割分担**を主題とするため、
-> 3フレームワーク横断比較の対象ではなく、`frameworks/` 兄弟ではない独立レーン
+> フレームワーク横断比較の対象ではなく、`frameworks/` 兄弟ではない独立レーン
 > `patterns/rag/` に配置する。
 > 契約（`RetrievedChunk` / `Citation` / `RagAnswer`）は他パターンと同じ
 > [contracts/](contracts/README.md) に集約し、同一ドリフトテストで正本一致を検知する。
@@ -139,24 +139,22 @@ RAG・SSE・Deep Research が個別の応用レイヤであるのに対し、**�
 
 ## フレームワーク比較（本イテレーションで実測した差異）
 
-| 比較軸 | PydanticAI (v2 Beta) | BeeAI Framework (0.1.x) | LlamaIndex Workflows (0.14.x) |
-|---|---|---|---|
-| 制御哲学 | Agent + 型付き出力の合成 | Pydantic state のステートマシン（戻り値で遷移） | 疎結合 step 間の非同期イベント発行/購読 |
-| 構造化出力 | `output_type=Model`（検証失敗で自動リトライ） | `create_structure` + **明示再検証が必要** | `astructured_predict`（FC/テキスト補完に自動分岐） |
-| 並列 fan-out | `asyncio.gather` | ステップ内 `asyncio.gather`（カーソルは単一） | `ctx.send_event` / `ctx.collect_events`（順序復元が必要） |
-| オフラインテスト | TestModel / FunctionModel（公式・一級） | **公式モック無し** → ChatModel 継承フェイク自作（厳密ピン必須） | MockLLM は JSON 不可 → CustomLLM フェイク自作 |
-| 可観測性 | `instrument_model`（gen_ai.* ネイティブ） | 依存可能な公式 OTel API 無し → 手動スパン | OpenInference Instrumentor（プロセスグローバル） |
-| 型安全（pyright strict） | そのまま通る | ほぼ通る（ProviderName Literal 等は良質） | 上流スタブ不足で限定 ignore が必要 |
+| 比較軸 | PydanticAI (v2 Beta) | LlamaIndex Workflows (0.14.x) |
+|---|---|---|
+| 制御哲学 | Agent + 型付き出力の合成 | 疎結合 step 間の非同期イベント発行/購読 |
+| 構造化出力 | `output_type=Model`（検証失敗で自動リトライ） | `astructured_predict`（FC/テキスト補完に自動分岐） |
+| 並列 fan-out | `asyncio.gather` | `ctx.send_event` / `ctx.collect_events`（順序復元が必要） |
+| オフラインテスト | TestModel / FunctionModel（公式・一級） | MockLLM は JSON 不可 → CustomLLM フェイク自作 |
+| 可観測性 | `instrument_model`（gen_ai.* ネイティブ） | OpenInference Instrumentor（プロセスグローバル） |
+| 型安全（pyright strict） | そのまま通る | 上流スタブ不足で限定 ignore が必要 |
 
 ## レーン構成
 
 各レーンは**独立 uv プロジェクト**（独自 lockfile / Python / ゲート）。
-理由: `rate-limit` レーンが `>=3.15` で、他レーンの `>=3.14` と単一解決にすると全体が 3.15 に
-寄るが、beeai レーンは 3.15 で入らない（litellm → `fastuuid` に cp315 wheel が無い）。
-以前の beeai `<3.14` 上限は 2026-12-11 に解除済み（当時の記録は履歴として残す）。
+理由: `rate-limit` レーンが `>=3.15` で、他レーンの `>=3.14` と単一解決にすると全体が先行版の
+3.15 に寄るため。
 
 - [frameworks/pydantic-ai/](frameworks/pydantic-ai/README.md) — Python 3.14
-- [frameworks/beeai/](frameworks/beeai/README.md) — Python 3.14（3.15 は fastuuid の wheel 待ち）
 - [frameworks/llamaindex/](frameworks/llamaindex/README.md) — Python 3.14
 
 契約は依存ゼロの専用パッケージ [contracts/](contracts/README.md)
@@ -168,7 +166,7 @@ RAG・SSE・Deep Research が個別の応用レイヤであるのに対し、**�
 ## 実行
 
 ```bash
-mise run patterns:setup            # 3レーン同期（uv が各レーンの 3.14/3.15 を自動解決）
+mise run patterns:setup            # 全レーン同期（uv が各レーンの 3.14/3.15 を自動解決）
 mise run patterns:check            # lint + format + typecheck + test（オフライン）
 mise run patterns:audit            # レーン毎 pip-audit
 mise run patterns:test:integration # 要ローカル Ollama（RUN_INTEGRATION_PATTERNS=1）

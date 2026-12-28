@@ -14,8 +14,8 @@
 | CVE-2024-50050 | llama-stack <0.0.41 — pyzmq/pickle 経由のデシリアライズ RCE | 修正済 v0.0.41 | **llama-stack は採用禁止**（本パターン集に不要。導入提案は本ノートの更新を伴うこと） |
 
 運用: 各レーンの uv.lock に対し `mise run patterns:audit`（pip-audit）を
-ローカル/CI（patterns-ci.yml）で実行。dependabot が3レーンを週次監視
-（pydantic-ai / beeai-framework は個別 PR 化）。
+ローカル/CI（patterns-ci.yml）で実行。dependabot がレーンを監視
+（pydantic-ai は個別 PR 化）。
 
 ## pydantic-ai-slim 同時実行リーク（GHSA-6fqq-452j-qhrp）の修正（2026-10-10 依存セキュリティ監査）
 
@@ -79,7 +79,8 @@ pip-audit cron が連続 red 化した）が実際に起きた運用上の教訓
 抑止が実際に必要になった場合の具体的な適用面は `mise.toml` の `patterns:audit` タスクにおける
 レーン別 `pip-audit` 呼出行である。
 
-**実例（2026-07 抑止適用 → 2026-08 not affected へ格上げ）**: json-repair
+**実例（2026-07 抑止適用 → 2026-08 not affected へ格上げ → 2026-12-28 レーン削除で撤去）**:
+以下は当時の記録で、対象の BeeAI レーンと `--ignore-vuln` は削除済み（issue #30）。json-repair
 （`patterns/frameworks/beeai` の beeai-framework 推移的依存）に **GHSA-xf7x-x43h-rpqh**
 （宣言範囲 < 0.60.1、循環 `$ref` スキーマによる無限ループ DoS、CWE-835 / CVSS 7.5）が登録された。
 
@@ -251,18 +252,22 @@ the only `--ignore-vuln` in the repository.
 
 見直し期限は、ハブの定例日(毎月第1・第3水曜日、JST)に揃える。正本はハブ `vaz-agentic-ai-next` の `docs/dependency-policy.md` §10。json-repair(issue #30)は 2027-01-14 から **2027-01-06** に前倒しし、Pillow(issue #86)は 2027-01-21 から **2027-01-20** に前倒しした。上の日付つきの記録は当時のまま残す。
 
+## BeeAI レーンの削除(2026-12-28)
+
+`patterns/frameworks/beeai` を削除し、json-repair GHSA-xf7x-x43h-rpqh の抑止(issue #30)を全適用面から撤去した。本ファイルの BeeAI に関する上の記録は当時のもので、記載のパスは git の履歴にだけ残る。
+
 ## 抑止ポリシーの階梯（cross-repo、2026-09-08 記録）
 
 Agentic AI 系の兄弟 repo 間で、`--ignore-vuln` をどこまで許容するかに 3 段階の差がある:
 
-1. **最厳格 — 抑止を一切使わない**（`beeai-agentic-ai-sandbox/SECURITY-NOTES.md`）:
+1. **最厳格 — 抑止を一切使わない**:
    fix 未提供の advisory であっても `--ignore-vuln` は使わず、バージョン上限ピンや
    到達不能性の記録のみで対応する。
 2. **期限付き抑止（本 repo が採る段）**: 上記 Runbookの通り、
    `--ignore-vuln` の使用自体は許容するが、**見直し期限**と**追跡 issue への参照**を欠く
    抑止エントリは禁止する。期限が来れば手順 (a)-(d) の再評価が強制される。
-   nltk PYSEC-2026-3740（本節上部、2026-11-14 に解除済み）・json-repair
-   GHSA-xf7x-x43h-rpqh（issue #30）はいずれもこの段の実例。
+   nltk PYSEC-2026-3740（本節上部、2026-11-14 に解除済み）と
+   Pillow CVE-2026-137940（issue #86）がこの段の実例。
 3. **理由付き抑止**（`fastapi-pydantic-ai-agent`）: `--ignore-vuln` 追加時に到達不能性などの
    理由をコメントで残すが、日付付きの見直し期限までは必須としない。
 
@@ -310,7 +315,7 @@ pip-audit green・テスト green を実測確認済み）。
 | 過剰なエージェンシー / Insecure Tool Use | routing: 経路語彙を `Literal` で固定し、語彙外は ValidationError（silent fallback 禁止）。orchestrator-workers: `max_workers` 上限でプランナ出力の暴走を遮断し、切り捨てを `truncated` で可視化 |
 | Unbounded Consumption | ワーカー数上限 + Workflow タイムアウト（llamaindex レーン）。結合テストは出力長に依存しない契約レベルアサーション |
 | プロンプトインジェクション（LLM01） | 本イテテーションは外部データ取り込みなし。RAG イテレーションで Docling 取り込み層に入力検証を実装予定。OWASP 公式の通り RAG/fine-tuning は緩和を完結しない（"research shows that they do not fully mitigate prompt injection vulnerabilities"）前提で多層防御を設計する |
-| サプライチェーン | レーン毎 lockfile + pip-audit + dependabot。beeai-framework は内部 API 依存（テストフェイク）のため**厳密ピン**。litellm / ibm-watsonx-ai のルート watchlist 運用を踏襲 |
+| サプライチェーン | レーン毎 lockfile + pip-audit + dependabot。litellm / ibm-watsonx-ai のルート watchlist 運用を踏襲 |
 | 機微情報漏洩 | gitleaks pre-commit はリポジトリ全域（patterns/ 除外なし）。モデル ID ハードコード禁止ガードも同様 |
 
 ### autonomous-agent ガードレール → OWASP Agentic AI マッピング
@@ -318,8 +323,8 @@ pip-audit green・テスト green を実測確認済み）。
 autonomous-agent は唯一の「Agent」型パターンで OWASP Agentic AI Top 10 の主戦場。
 契約 `AgentRunResult.stop_reason`（`Literal["completed", "max_iterations",
 "budget_exceeded", "denied", "disallowed_tool"]`、`test_contract_drift.py` で
-語彙固定）が、どのガードレールでループが止まったかを型レベルで記録する。4ガードレールは全3レーン
-（pydantic-ai / beeai / llamaindex）で契約レベル共通化されている
+語彙固定）が、どのガードレールでループが止まったかを型レベルで記録する。4ガードレールは全2レーン
+（pydantic-ai / llamaindex）で契約レベル共通化されている
 （[autonomous-agent/README.md](autonomous-agent/README.md) §セキュリティ）。
 
 | ガードレール | OWASP Agentic AI リスク項目 | 緩和メカニズムと契約面 |
@@ -433,7 +438,7 @@ HITL（`patterns/hitl/`）は停止・承認・再開のガードレールを主
 
 Bedrock Agents のマネージドなツール実行・オーケストレーション・ガードレールに相当する責務を、
 本リポジトリは特定プロバイダにロックインせず**契約レベル**で実現する（`Tool` Protocol + 最小権限
-`allowed_tools`、`stop_reason` 閉語彙による型レベル記録、3 lane 横断同一化）。GenAI Lens の
+`allowed_tools`、`stop_reason` 閉語彙による型レベル記録、lane 横断同一化）。GenAI Lens の
 コスト・運用上の上限設計は fan-out 上限・`max_iterations` ＋ `budget` の二重上界・hermetic 評価
 ゲートに対応する（改善提案 P3、詳細は
 verification.md §References）。
@@ -443,5 +448,3 @@ verification.md §References）。
 | 項目 | リスク | 受容根拠 / 見直し条件 |
 |---|---|---|
 | pydantic-ai v2 系の追従 | API 破壊変更 | 検証目的の意図的採用（ユーザー決定）。**GA 系フロアを採用済み**（root/frameworks `>=2.3.0`、HITL `>=2.9.0` 時点）。マイナー更新の破壊変更は各レーンの `mise run patterns:check` / `patterns:audit` が loud に検知する |
-| beeai フェイクの内部 API 依存 | バンプで破損 | 公式モック不在（upstream #750）。厳密ピン + スモークテストのドリフト検知で受容。**公式テスト API 公開時に移行** |
-| BeeAI の手動スパン計装 | LLM 呼び出し粒度のスパン欠落 | 0.1.x に依存可能な公式 OTel API がない。パターン粒度のスパンで を満たす。**上流の計装 API 安定時に見直し** |

@@ -249,7 +249,7 @@ typeCheckingMode = "strict"
 venvPath = ".venv"
 venv = "."
 # Same rationale as [tool.ruff].extend-exclude: lane code resolves against
-# lane-local venvs (beeai-framework / llama-index are not installed here).
+# lane-local venvs (llama-index is not installed here).
 # Specifying `exclude` replaces pyright's defaults, so they are restated.
 exclude = ["patterns", "**/node_modules", "**/__pycache__", "**/.*"]
 
