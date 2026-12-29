@@ -69,7 +69,7 @@ def test_llm_provider_literal_alphabet_is_authoritative() -> None:
     """
     hints = get_type_hints(Settings)
     literal_args = set(get_args(hints["llm_provider"]))
-    assert literal_args == {"ollama", "watsonx", "anthropic", "bedrock", "fallback"}
+    assert literal_args == {"ollama", "mlx", "watsonx", "anthropic", "bedrock", "fallback"}
 
 
 def test_ollama_provider_requires_model_name(
