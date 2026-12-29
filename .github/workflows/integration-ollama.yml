@@ -63,7 +63,7 @@ jobs:
         with:
           # Pin action SHA + mise binary version: stop fetching a moving "latest"
           # mise asset (the transient 404 of root cause #1 / plan P5).
-          version: 2026.11.12
+          version: 2026.12.20
           experimental: true
           install: true
           cache: true
