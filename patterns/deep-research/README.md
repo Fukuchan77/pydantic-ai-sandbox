@@ -196,14 +196,13 @@ Anthropic「Effective context engineering for AI agents」の **compaction** と
 | ライブラリ | バージョン | 役割 / 注記 |
 |---|---|---|
 | `patterns-contracts` | path dep | 契約の単一実体（`deep_research.py`＋再利用する `rag.Citation`）。レーンは再定義しない |
-| `pydantic-ai-slim[openai]` | 2.0.0b6 系（**beta**） | オーケストレーション本体（lead / researcher / report の各 `Agent`）。**ランタイム依存** |
-| `pydantic` | >=2,<2.14 | 契約モデル基底。runtime 閉包を **stable** に固定（pydantic-ai beta が引く alpha を遮断） |
+| `pydantic-ai-slim[openai]` | >=2.79.0 | オーケストレーション本体（lead / researcher / report の各 `Agent`）。**ランタイム依存** |
+| `pydantic` | >=2,<2.15 | 契約モデル基底。runtime 閉包を検証済みの stable に固定 |
 | `opentelemetry-sdk` / `-exporter-otlp-proto-http` | 最新 | `configure_tracing` の span sink（OTLP 既定 / no-op フォールバック） |
 | `ddgs` / `tavily-python` 等（任意・結合のみ） | — | ライブ検索プロバイダ。`load_search_provider()` が env で遅延 import。unit には漏らさない |
 
-> **ベータ注記**: `pydantic-ai-slim` は **V2 ベータ**で `pydantic-graph` を pre-release にピンするため
-> `[tool.uv] prerelease = "allow"` が解決に必須だが、runtime の pydantic は `<2.14` 上限で stable に固定し
-> alpha 漏れを防ぐ。モデル ID は版に追従して 3〜6か月で変わるため env 経由で解決する。
+> **版の注記**: pydantic-ai V2 は安定版なので `prerelease = "allow"` は使わない。解決版は `uv.lock` が正。
+> モデル ID は版に追従して 3〜6か月で変わるため env 経由で解決する。
 
 ## 使用例（オフライン最小）
 

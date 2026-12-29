@@ -35,7 +35,7 @@ RUN_INTEGRATION_PATTERNS=1 OLLAMA_MODEL_NAME=<model> uv run pytest tests/integra
 
 ## バージョン注意
 
-- `pydantic-ai-slim[openai]>=2.0.0b6` — **V2 はベータ**。ルートアプリと同一
-  フロアで追従する。API 変動はマイナーリリースでも起こり得る。
-- CVE-2026-25580 / CVE-2026-46678（SSRF）は v1.99.0 で修正済み。2.x ベータは
+- `pydantic-ai-slim[openai]>=2.79.0` — V2 の安定版。ルートアプリと同一
+  フロアで追従する（解決版は `uv.lock`）。API 変動はマイナーリリースでも起こり得る。
+- CVE-2026-25580 / CVE-2026-46678（SSRF）は v1.99.0 で修正済み。2.x は
   修正後継（`patterns/SECURITY-NOTES.md`）。

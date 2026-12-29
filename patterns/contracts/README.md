@@ -7,9 +7,13 @@
   parallelization / evaluator-optimizer / autonomous-agent）の入出力 Pydantic
   モデル・`Literal` 語彙・autonomous-agent のツール抽象（`Tool` Protocol /
   `ApprovalHook` 型エイリアス）。
-- 応用レイヤ契約: RAG（`RetrievedChunk` / `Citation` / `RagAnswer`）
-  と SSE 配信（`StepStartedEvent` / `ToolCalledEvent` / `TokenEvent` /
-  `CompletedEvent` / `ErrorEvent` と判別共用体 `SseEvent`）。
+- 応用レイヤ契約: RAG（`RetrievedChunk` / `Citation` / `RagAnswer`）、
+  SSE 配信（`StepStartedEvent` / `ToolCalledEvent` / `TokenEvent` /
+  `CompletedEvent` / `ErrorEvent` と判別共用体 `SseEvent`）、
+  Deep Research（`ResearchBrief` / `SubQuestion` / `ResearchPlan` / `SearchQuery` /
+  `SearchResult` / `ResearchNote` / `Finding` / `ResearchReport` と進捗イベント
+  `ProgressEvent` 群）、および HITL（`ActionType` / `ResolutionAction` /
+  `SupportOutput`）。
 - 横断評価グレーダ契約（`Rating` / `AxisScore` / `GradeReport` と `Judge[SubjectT]`
   注入シーム）。outcome+behavior を分離した多軸採点の単一ソースで、正本は
   6 パターン README ではなく横断 README [`EVAL-GRADERS.md`](../EVAL-GRADERS.md) が所有する。
@@ -20,7 +24,8 @@
 
 - **唯一の実体**: 契約型の定義はこのパッケージにのみ存在する。各レーン
   （`patterns/frameworks/*` の2フレームワークレーン、および応用レイヤの
-  `patterns/rag` / `patterns/sse`）は旧 `contracts.py` の複製を持たず、
+  `patterns/rag` / `patterns/sse` / `patterns/deep-research` / `patterns/hitl`）は
+  旧 `contracts.py` の複製を持たず、
   `tool.uv.sources` のパス依存で本パッケージを import する（レーン間 import は
   禁止）。
 - **正本との二重化**: 各モデルの正本（フィールド定義と `Literal` 語彙）は
@@ -42,7 +47,7 @@
 
 ```python
 from patterns_contracts import (
-    # routing / orchestrator-workers（005 から移行）
+    # routing / orchestrator-workers
     Route, RouteDecision, RoutedAnswer,
     SubTask, TaskPlan, WorkerResult, OrchestratedResult,
     # prompt-chaining
@@ -53,11 +58,18 @@ from patterns_contracts import (
     Iteration, OptimizationResult,
     # autonomous-agent
     AgentStep, AgentRunResult, Tool, ApprovalHook,
-    # RAG（応用レイヤ, 007-2b）
+    # RAG（応用レイヤ）
     RetrievedChunk, Citation, RagAnswer,
-    # SSE 配信（応用レイヤ, 008-2c）
+    # SSE 配信（応用レイヤ）
     StepStartedEvent, ToolCalledEvent, TokenEvent, CompletedEvent, ErrorEvent, SseEvent,
-    # 評価グレーダ（横断契約, 011）
+    # Deep Research（応用レイヤ）
+    ResearchBrief, SubQuestion, ResearchPlan, SearchQuery, SearchResult,
+    ResearchNote, Finding, ResearchReport,
+    BriefReadyEvent, PlanReadyEvent, ResearcherStartedEvent,
+    FindingReadyEvent, ReportReadyEvent, ProgressEvent,
+    # HITL（応用レイヤ）
+    ActionType, ResolutionAction, SupportOutput,
+    # 評価グレーダ（横断契約）
     Rating, AxisScore, GradeReport, Judge,
     # gated live-Ollama 結合ノブ
     LIVE_CONTEXT_WINDOW, LIVE_MAX_TOKENS,
@@ -73,6 +85,6 @@ from patterns_contracts import (
 
 ```bash
 uv sync --all-groups          # Python 3.15 / 独立 venv
-uv run pytest                 # 契約ドリフトテスト（ネットワーク不要、 以降）
+uv run pytest                 # 契約ドリフトテスト（ネットワーク不要）
 uv run ruff check . && uv run ruff format --check . && uv run pyright
 ```

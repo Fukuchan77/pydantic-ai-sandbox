@@ -128,5 +128,5 @@ allow-list = 注入シーム）として受け取る。公式原則（namespacin
     `stop_reason="budget_exceeded"`、`max_iterations` 到達で
     `stop_reason="max_iterations"`。
 - 試行（executed / refused / denied）は全て `steps` に記録 — 監査証跡が
-  silent empty にならない（ 多層防御）。OWASP リスク項目への詳細
-  マッピングは [SECURITY-NOTES.md](../SECURITY-NOTES.md)（ で追記）。
+  silent empty にならない（多層防御）。OWASP リスク項目への詳細
+  マッピングは [SECURITY-NOTES.md](../SECURITY-NOTES.md)。
