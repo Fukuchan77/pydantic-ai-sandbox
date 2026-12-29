@@ -104,15 +104,17 @@ pydantic-ai v2 公式の **deferred-tools** 機構（`ApprovalRequired` → `Def
 > セキュリティ（v1 併用時 `>=1.99.0` フロア、信頼できない `message_history` / URL の SSRF
 > リスク、`safe_download` 経路）の設計ノートは正本 [hitl/README.md](hitl/README.md) を参照。
 
-## 検証レーン（ハブの依存据え置きを外すための先行検証）
+## 検証レーン（ハブの先行検証）
 
-エージェントのパターンではなく、ハブ `vaz-agentic-ai-next/services/api` の依存を上げる前に、その変更を
-本リポジトリで先に通しておくためのレーン。計画は
-[`docs/slowapi-replacement-plan.md`](../docs/slowapi-replacement-plan.md)。
+エージェントのパターンではなく、ハブ `vaz-agentic-ai-next/services/api` の依存刷新やハーネス設計を
+本リポジトリで先行検証するためのレーン。計画・検証記録は
+[`docs/slowapi-replacement-plan.md`](../docs/slowapi-replacement-plan.md) および
+[`docs/hub-intake-2026-12-harness.md`](../docs/hub-intake-2026-12-harness.md)。
 
 | 検証レーン | 構成 | レーン | 状態 |
 |---|---|---|---|
 | **レート制限（slowapi 置き換え）** | `limits` 直結の純 ASGI ミドルウェア（全ルート）＋ルート依存関数（厳しい上限）→ 単一の 429 実装 → Redis / メモリ縮退 | `patterns/rate-limit/`（`frameworks/` 外の独立 uv レーン, **Python 3.15**, fastapi / starlette 上限なし） | ✅ [rate-limit/](rate-limit/README.md) |
+| **ハーネス設計検証（H-1〜H-5）** | Cedar (`cedarpy`) 引数レベル認可・時間窓累積ガード・MCP ツールピン留め・ハッシュ連鎖監査台帳＋PostgreSQL 権限分離・`import-linter` 4 層契約 | `patterns/harness/`（`frameworks/` 外の独立 uv レーン, **Python 3.15**） | ✅ [harness/](harness/README.md) |
 
 ## 横断レイヤー（評価グレーダ / outcome+behavior 多軸採点）
 
@@ -138,7 +140,7 @@ RAG・SSE・Deep Research が個別の応用レイヤであるのに対し、**�
 
 ## フレームワーク比較（本イテレーションで実測した差異）
 
-| 比較軸 | PydanticAI (v2) | LlamaIndex Workflows (0.14.x) |
+| 比較軸 | PydanticAI (v2) | LlamaIndex Workflows (core 0.14.x / workflows 2.x) |
 |---|---|---|
 | 制御哲学 | Agent + 型付き出力の合成 | 疎結合 step 間の非同期イベント発行/購読 |
 | 構造化出力 | `output_type=Model`（検証失敗で自動リトライ） | `astructured_predict`（FC/テキスト補完に自動分岐） |

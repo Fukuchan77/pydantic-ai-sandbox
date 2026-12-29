@@ -45,7 +45,7 @@ RUN_INTEGRATION_PATTERNS=1 OLLAMA_MODEL_NAME=<model> uv run pytest tests/integra
 
 ## バージョン / セキュリティ注意
 
-- `llama-index-core>=0.14`（0.14.22 で検証）。Workflows API は安定化途上。
-- **LlamaAgents（llamactl）は不採用**（公式 docs 未検証のため。spec Clarifications）。
+- `llama-index-core>=0.14.25`（解決版は `uv.lock`）。Workflows API は安定化途上。
+- **LlamaAgents（llamactl）は不採用**（公式 docs 未検証のため）。
 - `llama-index-readers-web` 非依存（採用時は >=0.3.6 必須、CVE-2025-1752）。
   `llama-stack` は採用禁止（CVE-2024-50050）。詳細は `patterns/SECURITY-NOTES.md`。

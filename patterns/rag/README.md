@@ -112,11 +112,11 @@ async def run_rag(query: str, *, llm, retriever, top_k: int = 4) -> RagAnswer: .
 
 | ライブラリ | バージョン | 役割 / 注記 |
 |---|---|---|
-| `docling-core[chunking]` | 2.82 系 | `HybridChunker` / `DoclingDocument.load_from_json`。`[chunking]` extra がトークナイザ群を引き込む |
-| `llama-index-core` | 0.14 系（**1.0 前のベータ系**） | `VectorStoreIndex` / `SimpleVectorStore` / リトリーバ / `astructured_predict`。API は安定化前のため版を固定追従 |
-| `llama-index-embeddings-ollama` | 0.9 系 | 実 Ollama 埋め込み（結合テストのみ） |
-| `llama-index-llms-ollama` | 0.10 系 | 実 Ollama 生成（結合テストのみ） |
-| `openinference-instrumentation-llama-index` | 4.4 系 | プロセスグローバル instrumentor（OpenTelemetry SDK 連携） |
+| `docling-core[chunking]` | `>=2.95.0`（2.110 系） | `HybridChunker` / `DoclingDocument.load_from_json`。`[chunking]` extra がトークナイザ群を引き込む |
+| `llama-index-core` | `>=0.14.25`（0.14 系、**1.0 前の系列**） | `VectorStoreIndex` / `SimpleVectorStore` / リトリーバ / `astructured_predict`。API は安定化前のため版を固定追従 |
+| `llama-index-embeddings-ollama` | 0.11 系 | 実 Ollama 埋め込み（結合テストのみ） |
+| `llama-index-llms-ollama` | 0.12 系 | 実 Ollama 生成（結合テストのみ） |
+| `openinference-instrumentation-llama-index` | 4.7 系 | プロセスグローバル instrumentor（OpenTelemetry SDK 連携） |
 | `pydantic` | >=2 | 契約モデル基底 |
 
 > **ベータ注記**: `llama-index-core` 0.14.x は 1.0 前の系列で、`astructured_predict` や

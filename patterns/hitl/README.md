@@ -109,7 +109,7 @@ run は `result.output` に `DeferredToolRequests`（`approvals: list[ToolCallPa
   backing test）が `patterns/hitl/src/` を走査する（R12）。
 - **v1 併用時の下限（記述のみ）**: pydantic-ai v1 を併用する場合、SSRF/XSS 系アドバイザリの
   修正を含む **`>=1.99.0`** をフロアとする。本 HITL レーンは既知アドバイザリのない v2 ライン
-  （`pydantic-ai-slim>=2.9.0`）上に構築するため、この下限は v1 相互運用時の要件。
+  （`pydantic-ai-slim>=2.79.0`）上に構築するため、この下限は v1 相互運用時の要件。
 - **authn/authz 設計ノート (2026-12-10 改訂)**: レーンは認証そのもの
   (トークン検証・IdP)を持たない。代わりに `create_app(authenticate=...)` で**認証済み主体を返す
   `Authenticator` の注入を必須**とする(既定なし — 未指定で起動すると自己承認が黙って通るため)。
@@ -204,14 +204,14 @@ pydantic-ai が**公式に統合をドキュメント化**している先は次�
 
 | ライブラリ | バージョン | 役割 / 注記 |
 |---|---|---|
-| `pydantic-ai-slim[openai]` | `>=2.9.0` | deferred-tools（`ApprovalRequired` / `DeferredToolRequests` / `ToolApproved` / `ToolDenied`）と `UsageLimits`。`openai` extra は Ollama 結合用 |
-| `fastapi` | `>=0.136` | `POST /run` / `POST /resume` app-factory（`requires-python>=3.15`、sse レーンと同床） |
-| `pydantic` | `>=2,<2.14` | 契約モデル基底。runtime 閉包を stable に固定 |
+| `pydantic-ai-slim[openai]` | `>=2.79.0` | deferred-tools（`ApprovalRequired` / `DeferredToolRequests` / `ToolApproved` / `ToolDenied`）と `UsageLimits`。`openai` extra は Ollama 結合用 |
+| `fastapi` | `>=0.142.1` | `POST /run` / `POST /resume` app-factory（`requires-python>=3.15`、sse レーンと同床） |
+| `pydantic` | `>=2`（`patterns-contracts` 経由） | 契約モデル基底。解決版は `uv.lock` が正 |
 | `logfire` | 最新 | `instrument_pydantic_ai` / `instrument_fastapi` の fail-soft 計装 |
 | `pytest` / `pytest-asyncio` / `pytest-cov` / `pyright` / `ruff` / `pip-audit` / `httpx` | dev | `asyncio_mode = "auto"`、`fail_under = 98`、pyright strict、レーン lockfile の pip-audit |
 
 > **検証基準版**: 本レーンの pydantic-ai v2 HITL API 使用（停止・再開フロー、
 > `output_type=[SupportOutput, DeferredToolRequests]`、`UsageLimits` の run 間通算、
 > `TestModel(call_tools=...)`）は **pydantic-ai-slim 2.9.0 / 2026-07-11** の実行検証を基準とする。
-> pyproject のフロア `>=2.9.0` はこの基準に固定する。モデル ID は版に追従して 3〜6 か月で
+> 現行の pyproject フロアは他レーンと揃えて `>=2.79.0` へ引き上げ済み（解決版は `uv.lock` が正）。モデル ID は版に追従して 3〜6 か月で
 > 変わるため、コードにハードコードせず env 経由で解決する。
