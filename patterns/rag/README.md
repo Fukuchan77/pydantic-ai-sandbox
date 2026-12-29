@@ -106,7 +106,7 @@ async def run_rag(query: str, *, llm, retriever, top_k: int = 4) -> RagAnswer: .
   `OLLAMA_MODEL_NAME` / `OLLAMA_EMBED_MODEL_NAME`）。gitleaks / forbid-hardcoded-model-ids は
   `patterns/` 全域を除外しない。
 - RAG 固有リスク（インデックス汚染 / 引用なりすまし / PII チャンク露出）→ OWASP LLM Top 10
-  の詳細マッピングは [SECURITY-NOTES.md](../SECURITY-NOTES.md)（ で追記）。
+  の詳細マッピングは [SECURITY-NOTES.md](../SECURITY-NOTES.md)。
 
 ## 使用ライブラリとバージョン
 

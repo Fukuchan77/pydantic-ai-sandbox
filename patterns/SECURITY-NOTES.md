@@ -384,7 +384,7 @@ SSE 配信（`patterns/sse/`）は長命なストリーミング接続でエー�
 対象に含まれる）。レーン品質ゲート（ruff / format / typecheck）の3フックは
 `exclude: ^patterns/` を持ち `mise run patterns:check` と patterns-ci.yml の `sse`
 ジョブへ委譲するが、**秘匿情報スキャンとモデル ID ハードコード禁止はリポジトリ全域の
-不変条件**として SSE レーンも例外なく対象に含む（RAG レーンと同一規律、 の拡張）。
+不変条件**として SSE レーンも例外なく対象に含む（RAG レーンと同一規律の拡張）。
 
 ### Deep Research 応用レイヤ → OWASP マッピング
 
@@ -440,11 +440,10 @@ Bedrock Agents のマネージドなツール実行・オーケストレーシ�
 本リポジトリは特定プロバイダにロックインせず**契約レベル**で実現する（`Tool` Protocol + 最小権限
 `allowed_tools`、`stop_reason` 閉語彙による型レベル記録、lane 横断同一化）。GenAI Lens の
 コスト・運用上の上限設計は fan-out 上限・`max_iterations` ＋ `budget` の二重上界・hermetic 評価
-ゲートに対応する（改善提案 P3、詳細は
-verification.md §References）。
+ゲートに対応する。
 
 ## 既知の制約（Accepted Risk）
 
 | 項目 | リスク | 受容根拠 / 見直し条件 |
 |---|---|---|
-| pydantic-ai v2 系の追従 | API 破壊変更 | 検証目的の意図的採用（ユーザー決定）。**GA 系フロアを採用済み**（root/frameworks `>=2.3.0`、HITL `>=2.9.0` 時点）。マイナー更新の破壊変更は各レーンの `mise run patterns:check` / `patterns:audit` が loud に検知する |
+| pydantic-ai v2 系の追従 | API 破壊変更 | 検証目的の意図的採用（ユーザー決定）。**GA 系フロアを採用済み**（root と pydantic-ai を使う各レーンは `>=2.79.0`）。マイナー更新の破壊変更は各レーンの `mise run patterns:check` / `patterns:audit` が loud に検知する |

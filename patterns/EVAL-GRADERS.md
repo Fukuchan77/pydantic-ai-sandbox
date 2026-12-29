@@ -28,7 +28,7 @@ class AxisScore(BaseModel):
     rationale: str          # 根拠（空は構築拒否・loud-fail）
 
 class GradeReport(BaseModel):
-    outcome_scores: list[AxisScore]    # 最終成果物の軸（ 分離保持）
+    outcome_scores: list[AxisScore]    # 最終成果物の軸（分離保持）
     behavior_scores: list[AxisScore]   # 過程・振る舞いの軸
     aggregate: float                   # partial credit 集約
     judge_id: str | None = None        # judge 出自の最小メタ
@@ -114,10 +114,9 @@ PR-gate は本質的に「実 judge モデルで実際に eval case を走らせ
 ### eval case とベースラインの形
 
 - **eval case**: 各パターンの `tests/unit/test_eval_graders_*.py` が使うフェイク judge を、
-  ここでは実 judge（別モデル注入、 の物理分離規律のまま）に差し替えて走らせる
+  ここでは実 judge（別モデル注入、物理分離の規律のまま）に差し替えて走らせる
   named シナリオ。契約は既存の `GradeReport` / `Judge[SubjectT]` のまま**変更しない** —
-  PR-gate は eval 契約の上に乗る運用層であり、契約自体を拡張しない（ と同じ
-  「純加算で併存」の原則）。
+  PR-gate は eval 契約の上に乗る運用層であり、契約自体を拡張しない（「純加算で併存」の原則）。
 - **ベースラインの運搬手段**: `actions/cache`（バックログが挙げた選択肢をそのまま採用）。
   `main` へのマージごとに走る別ジョブが同じ eval case 群を実行し、
   `GradeReport` の列（case id ごと）を JSON で `eval-baseline-<base branch のコミット SHA>`

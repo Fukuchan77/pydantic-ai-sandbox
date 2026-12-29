@@ -1,6 +1,6 @@
 # pydantic-ai-sandbox
 
-A sandbox repository for experimenting with **Pydantic AI V2 (Beta) + FastAPI + multi-provider LLM routing**. Local SDD governance lives in `.sdd/memory/constitution.md`; enforceable repository rules live in tests, `mise.toml`, CI configuration, and `AGENTS.md`.
+A sandbox repository for experimenting with **Pydantic AI V2 + FastAPI + multi-provider LLM routing**. Local SDD governance lives in `.sdd/memory/constitution.md`; enforceable repository rules live in tests, `mise.toml`, CI configuration, and `AGENTS.md`.
 
 ## Role: the Python beta-verification lane
 
@@ -12,8 +12,7 @@ majors the hub holds back are tried **here first**. Results reach the hub only t
 intake procedure in the hub's `docs/dependency-policy.md` §8 — never by copying files over.
 
 - Python floor: every project here is on 3.15, while the hub's `services/api` stays on 3.14
-  because `onnxruntime` (pulled in by `chromadb`) has no cp315 wheel. Current verification:
-  harness design verification.
+  because `onnxruntime` (pulled in by `chromadb`) has no cp315 wheel.
   History: [docs/slowapi-replacement-plan.md](docs/slowapi-replacement-plan.md) (2026-10-03; the slowapi / Python 3.13
   holds it targeted are already lifted in the hub).
 - The pattern catalog under [`patterns/`](patterns/README.md) stays here as reference material.
@@ -188,5 +187,5 @@ Non-trivial features flow through the SDD pipeline:
 ```
 
 Reviews live under `.sdd/reviews/`;
-the latest features are 014 and 015; 001-agentic-platform is the founding spec. For
+[specs/README.md](specs/README.md) indexes the spec records, which are history rather than current design. For
 small, contained changes use `/dev` instead.

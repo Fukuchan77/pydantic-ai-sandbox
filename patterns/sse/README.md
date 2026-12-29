@@ -153,25 +153,23 @@ SseEvent = Annotated[StepStartedEvent | ToolCalledEvent | TokenEvent | Completed
   `OLLAMA_MODEL_NAME`）。gitleaks / forbid-hardcoded-model-ids は `patterns/sse/` を含む `patterns/`
   全域を除外しない。
 - SSE 固有リスク（イベントへの機微情報混入 / 無制限消費 / データ漏洩）→ OWASP（LLM Top 10 / Agentic AI）の
-  詳細マッピングは [SECURITY-NOTES.md](../SECURITY-NOTES.md)（ で追記）。
+  詳細マッピングは [SECURITY-NOTES.md](../SECURITY-NOTES.md)。
 
 ## 使用ライブラリとバージョン
 
 | ライブラリ | バージョン | 役割 / 注記 |
 |---|---|---|
-| `fastapi` | 0.136 系 | エンドポイント `POST /sse/runs`。`requires-python>=3.15`、floor `>=0.136`（spike 解決版） |
-| `sse-starlette` | 3.4 系（**1.0 後だが API 流動的**） | `EventSourceResponse`。切断は本体ジェネレータへの `asyncio.CancelledError`（task-group cancel）が load-bearing 経路 |
-| `starlette` | 1.3 系 | fastapi 要求の stable（alpha ではない）。`request.is_disconnected()` は協調的二次手段 |
-| `httpx` | 0.28 系（dev） | `ASGITransport` でハッピーパスを全文バッファ取得（ADR-4a）。有限ストリーム前提 |
-| `pydantic` | >=2,<2.14 | 契約モデル基底。runtime 閉包を **stable** に固定（dev の pydantic-ai beta が引く alpha を遮断） |
+| `fastapi` | 0.168 系 | エンドポイント `POST /sse/runs`。`requires-python>=3.15`、floor `>=0.142.1` |
+| `sse-starlette` | 4.0 系（**1.0 後だが API 流動的**） | `EventSourceResponse`。切断は本体ジェネレータへの `asyncio.CancelledError`（task-group cancel）が load-bearing 経路 |
+| `starlette` | 1.x 系 | fastapi 要求の stable（alpha ではない）。`request.is_disconnected()` は協調的二次手段 |
+| `httpx` | >=0.28.1（dev） | `ASGITransport` でハッピーパスを全文バッファ取得（ADR-4a）。有限ストリーム前提 |
+| `pydantic` | >=2,<2.15 | 契約モデル基底。runtime 閉包を検証済みの stable に固定 |
 | `opentelemetry-sdk` / `-exporter-otlp-proto-http` | 最新 | `configure_tracing` の span sink（OTLP 既定 / no-op フォールバック） |
-| `pydantic-ai-slim[openai]` | 2.0.0b6 系（**beta**、dev/結合のみ） | gated Ollama 結合の `run_stream_events` アダプタ専用。レーン runtime には漏らさない |
+| `pydantic-ai-slim[openai]` | >=2.79.0（dev/結合のみ） | gated Ollama 結合の `run_stream_events` アダプタ専用。レーン runtime には漏らさない |
 
-> **ベータ注記**: `sse-starlette` 3.4.x は API（特に切断ハンドリングと `EventSourceResponse` の
+> **版の注記**: `sse-starlette` は API（特に切断ハンドリングと `EventSourceResponse` の
 > 引数）が版間で変わり得るため `uv.lock` で固定し、版更新時は切断・キャンセル経路の hermetic テスト
-> （`app(scope, receive, send)` 直接駆動）で回帰を検知する。`pydantic-ai-slim` は **V2 ベータ**で
-> `pydantic-graph` を pre-release にピンするため `[tool.uv] prerelease = "allow"` が dev 解決に必須だが、
-> runtime の pydantic は `<2.14` 上限で stable に固定し alpha 漏れを防ぐ。モデル ID は版に追従して
+> （`app(scope, receive, send)` 直接駆動）で回帰を検知する。モデル ID は版に追従して
 > 3〜6か月で変わるため、コードにハードコードせず env 経由で解決する。
 
 ## 接続例（curl / httpx）
@@ -185,7 +183,7 @@ from patterns_sse import create_app
 from tests.support.scripted_source import ScriptedEventSource  # オフラインデモ用フェイク
 
 app = create_app(event_source=ScriptedEventSource())
-# 結合時は run_stream_events アダプタ（Ollama-backed）を注入（ 参照）
+# 結合時は run_stream_events アダプタ（Ollama-backed）を注入
 ```
 
 ```bash

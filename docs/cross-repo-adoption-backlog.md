@@ -44,7 +44,7 @@ Agentic AI 系 5 リポジトリを横断で突き合わせた検証の、本 re
   `test_ci_usage_policy.py` / `test_no_hardcoded_model_ids.py` / `test_security_workflow_lanes.py` /
   `test_contract_drift.py` がその成果。追加するのは**テストが伝えられない部分だけ**。
 - **8 レーンの独立性を壊さない**: `beeai-framework` が `<3.14` を要求するため単一 uv workspace で
-  解決できない、という記録（ R-3）が分割の根拠。
+  解決できない、という記録が分割の根拠。
   取り込み時に共通化のためレーンを統合しない。
 - **既存のラベルドリフト**: `.github/workflows/patterns-ci.yml` のフレームワークレーン matrix と contracts ジョブの
   ステップ名がどちらも "coverage floor 85" と書いているが、3 フレームワークレーンの

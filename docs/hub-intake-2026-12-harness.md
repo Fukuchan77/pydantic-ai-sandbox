@@ -7,7 +7,7 @@
 
 散文は日本語、識別子・パス・コードは英語。
 
-**未検証の外部事実に関する注意（ 前提）**: 承認者 `Fukuchan77` が持ち込んだハーネス設計書が挙げる外部事実（CVE 番号、ツールの版、各社の導入事例）は本検証では未検証である。ハブへ取り込む各 PR では、必要に応じて一次情報で再検証すること。また、設計書の版指定（Python 3.12、pydantic-ai 0.1、LiteLLM 1.65 など）には従わず、現行の `patterns/harness/uv.lock`（Python 3.14.5）で検証した。DBOS から Inngest（ハブ ADR-0005）への置き換え、Kata/gVisor/MinIO WORM アーカイブ、TypeScript 版（`@cedar-policy/cedar-wasm` 等）は Out of Scope としている。
+**未検証の外部事実に関する注意**: 承認者 `Fukuchan77` が持ち込んだハーネス設計書が挙げる外部事実（CVE 番号、ツールの版、各社の導入事例）は本検証では未検証である。ハブへ取り込む各 PR では、必要に応じて一次情報で再検証すること。また、設計書の版指定（Python 3.12、pydantic-ai 0.1、LiteLLM 1.65 など）には従わず、現行の `patterns/harness/uv.lock`（Python 3.14.5）で検証した。DBOS から Inngest（ハブ ADR-0005）への置き換え、Kata/gVisor/MinIO WORM アーカイブ、TypeScript 版（`@cedar-policy/cedar-wasm` 等）は Out of Scope としている。
 
 ---
 
@@ -162,7 +162,7 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
 
 ---
 
-## 7. 依存監査・ガバナンスサマリ（ + 憲法依存規約） {#dependency-governance}
+## 7. 依存監査・ガバナンスサマリ（憲法依存規約を含む） {#dependency-governance}
 
 ### 7.1 新規依存の解決版・配布形態・`pip-audit` 結果
 
@@ -186,6 +186,6 @@ status は [`hub-intake-2026-10.md`](./hub-intake-2026-10.md) と同一の語彙
 
 | Dependency | 既存 library で解けない gap・採用理由 | 影響する lane | 代替案・撤退条件 |
 |---|---|---|---|
-| `cedarpy` | が指定する Cedar ポリシー（型付きスキーマ＋`forbid` 優先）評価エンジンは標準ライブラリや既存依存に存在しない。Rust Cedar 本体直結のバイナリ wheel かつ `py.typed` 完備で決定論評価可能 | `patterns/harness` のみ（ルートおよび他レーン無影響） | 代替: OPA/Rego（`regopy` / sidecar）または TypeScript 側 `@cedar-policy/cedar-wasm`。**撤退条件**: (1) 対象 Python 版向けバイナリ wheel が欠如し sdist ビルドが必須化、(2) 未修正 HIGH/CRITICAL CVE が `pip-audit` で露出し 30 日以内に修正版が出ない、(3) 型付きスキーマ評価 API が fail-closed 要件を満たさない、のいずれかに該当した場合は H-1 を `rejected` として記録し撤退する |
+| `cedarpy` | 設計書が指定する Cedar ポリシー（型付きスキーマ＋`forbid` 優先）評価エンジンは標準ライブラリや既存依存に存在しない。Rust Cedar 本体直結のバイナリ wheel かつ `py.typed` 完備で決定論評価可能 | `patterns/harness` のみ（ルートおよび他レーン無影響） | 代替: OPA/Rego（`regopy` / sidecar）または TypeScript 側 `@cedar-policy/cedar-wasm`。**撤退条件**: (1) 対象 Python 版向けバイナリ wheel が欠如し sdist ビルドが必須化、(2) 未修正 HIGH/CRITICAL CVE が `pip-audit` で露出し 30 日以内に修正版が出ない、(3) 型付きスキーマ評価 API が fail-closed 要件を満たさない、のいずれかに該当した場合は H-1 を `rejected` として記録し撤退する |
 | `psycopg[binary]` | が要求する実 PostgreSQL への接続・`REVOKE`/`GRANT` 権限分離検証・`InsufficientPrivilege` 捕捉は標準ライブラリでは不可。3.3+ が Python 3.14 公式対応・`libpq` 同梱 wheel・`py.typed` 完備 | `patterns/harness` のみ（ルートおよび他レーン無影響） | 代替: `asyncpg` または pure-Python `psycopg`（システム `libpq` 併用）。**撤退条件**: (1) 対象 Python 版向け `psycopg-binary` wheel 欠如または `libpq` 由来 HIGH/CRITICAL CVE が未修正のまま残留、(2) の判断でハブが TypeScript 側（Drizzle/pg）のみで監査台帳を検証・採用し Python 側 PG 検証が不要になった場合、レーンごと退役させる |
-| `import-linter` | が指定する Python モジュール間の一方向層依存契約（`layers`, `exhaustive = true`）を Ruff 単体では強制できない | `patterns/harness` のみ（dev 依存限定） | 代替: `tach` または AST ベースの自前 import 検証ユニットテスト。**撤退条件**: Python 3.14+ 構文パース不能または未修正 CVE 発生時は AST ガードテストへ移行する |
+| `import-linter` | 設計書が指定する Python モジュール間の一方向層依存契約（`layers`, `exhaustive = true`）を Ruff 単体では強制できない | `patterns/harness` のみ（dev 依存限定） | 代替: `tach` または AST ベースの自前 import 検証ユニットテスト。**撤退条件**: Python 3.14+ 構文パース不能または未修正 CVE 発生時は AST ガードテストへ移行する |

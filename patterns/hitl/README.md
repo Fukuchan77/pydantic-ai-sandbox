@@ -68,7 +68,7 @@ run は `result.output` に `DeferredToolRequests`（`approvals: list[ToolCallPa
 | DI seam | `create_app(*, agent, store=None, instrument=True)`（[`app.py`](src/patterns_hitl/app.py)） | sse の keyword-only 注入を鏡映。テストは `FunctionModel` / `TestModel` 製 agent と素の `SessionStore()` を注入し実 I/O ゼロで全経路駆動 |
 | エージェント | `build_agent(model)`（[`agent.py`](src/patterns_hitl/agent.py)） | `output_type=[SupportOutput, DeferredToolRequests]`、`instructions=...`（`system_prompt` 不使用）、`instrument=True` は渡さない（v2 で `TypeError`） |
 | 停止・再開 | `start` / `resume`（[`harness.py`](src/patterns_hitl/harness.py)） | `usage_limits=LIMITS`、resume は `message_history` + `deferred_tool_results` + `usage=stored.usage` を再注入し予算を run 間通算。`UsageLimitExceeded` は専用例外へ変換 |
-| 状態保持 | `SessionStore`（[`store.py`](src/patterns_hitl/store.py)） | `session_id → (message_history, RunUsage)` のインメモリ正本。Protocol が 013 / Durable 差し替え点 |
+| 状態保持 | `SessionStore`（[`store.py`](src/patterns_hitl/store.py)） | `session_id → (message_history, RunUsage)` のインメモリ正本。Protocol が Durable 実装への差し替え点 |
 | ポリシー検査 | `@output_validator`（[`agent.py`](src/patterns_hitl/agent.py)） | `action_plan` 内に閾値超過額 + `requires_human_approval=False` があれば `ModelRetry` |
 
 ## 型安全
@@ -181,7 +181,7 @@ CVE-2026-25580（<1.56.0、信頼できない `message_history` 経由の SSRF�
 [`tests/unit/test_egress_policy.py`](tests/unit/test_egress_policy.py) がレーン `src/` 全体を
 走査して回帰的に固定する（将来 URL 取得ツールを追加する実装者への red シグナル）。
 
-> **検証基準版（ 再掲）**: 上記の設計根拠・ポリシーが前提とする挙動は
+> **検証基準版（再掲）**: 上記の設計根拠・ポリシーが前提とする挙動は
 > **pydantic-ai-slim 2.9.0 / 2026-07-11** の実行検証を基準とする（詳細は下記
 > 「使用ライブラリと検証基準版」）。
 
