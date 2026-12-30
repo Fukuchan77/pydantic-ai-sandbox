@@ -24,8 +24,8 @@ MISE_TOML = REPO_ROOT / "mise.toml"
 PRE_COMMIT_CONFIG = REPO_ROOT / ".pre-commit-config.yaml"
 CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 
-# Single source of truth for the target series. Raising this value and syncing
-# every pinned file below is exactly what task 1.2 does.
+# Single source of truth for the target series. Raising this value requires
+# syncing every pinned file checked below.
 EXPECTED_SERIES = "3.15"
 
 _SERIES_RE = re.compile(r"^(\d+)\.(\d+)$")

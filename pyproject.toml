@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [
     "fastapi",
-    # (re-measured for):
+    # ibm-watsonx-ai floor:
     # 1.5.12 could not import foundation_models.ModelInference on Python 3.14
     # (StrEnum/utils.py:1191 TypeError). The root project moved to Python 3.13
     # at the time, then back to Python 3.14 once the floor below imported
@@ -153,22 +153,18 @@ dev = [
     # for the Ollama daemon's endpoint), so it is declared here for honest
     # resolution — same rationale as the PyYAML entry above.
     "httpx2",
-    # HTTP-level mock for legacy-httpx request-path tests. Had exactly one
-    # consumer, ever: task 2.1's original version of
-    # tests/unit/test_ollama_openai_compat.py, before task 2.2 rewrote it
-    # away from respx (confirmed via `grep -rl respx tests/ src/` against
-    # the current tree returning nothing — not "the tree just before task
-    # 2.2", which is a different, respx-using point in time; a 2026-10-04
-    # VDD review caught this file's prior wording conflating the two). The
-    # rewrite's reason: pydantic-ai-slim's
-    # OpenAI-compatible providers (incl. Ollama) default to an
-    # httpx2.AsyncClient when no explicit http_client is passed (confirmed
+    # HTTP-level mock for legacy-httpx request-path tests. Had one original
+    # consumer — the initial version of tests/unit/test_ollama_openai_compat.py,
+    # before it was rewritten away from respx (confirmed via
+    # `grep -rl respx tests/ src/` returning nothing). The rewrite's reason:
+    # pydantic-ai-slim's OpenAI-compatible providers (incl. Ollama) default to
+    # an httpx2.AsyncClient when no explicit http_client is passed (confirmed
     # at the 2.54.0 floor; the exact version this default started at was not
     # independently verified), which respx cannot intercept — so that
     # module's request-path tests mock via httpx2's own MockTransport
-    # instead (see that module's docstring). Kept here rather than removed:
-    # out of task 2.2's boundary, and a future legacy-httpx-only consumer
-    # (or a respx release with httpx2 support) could still use it.
+    # instead (see that module's docstring). Kept here rather than removed so
+    # a future legacy-httpx-only consumer (or a respx release with httpx2
+    # support) can still use it.
     "respx",
     "ruff",
 ]

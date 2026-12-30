@@ -59,6 +59,7 @@ All quality gates flow through `mise` — never invoke bare `ruff` / `pyright` /
 | `mise run cov:xml`            | Same, plus `coverage.xml` for the CI diff-coverage comment     |
 | `mise run pre-commit:default` | Run the default pre-commit stage on all files                  |
 | `mise run pre-commit:manual`  | Run the manual stage (pytest / pip-audit)                      |
+| `mise run hub:verify`         | Verify an immutable hub commit on Python 3.14/3.15 in scratch  |
 | `mise run test:integration`   | Live-Ollama integration lane (sets `RUN_INTEGRATION_OLLAMA=1`) |
 | `mise run test:integration:pre-push` | The same lane exactly as the pre-push hook runs it       |
 
