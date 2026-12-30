@@ -32,13 +32,15 @@ OLLAMA_MODEL_NAME=gemma4:e4b-mlx
 launchctl setenv OLLAMA_CONTEXT_LENGTH 16384
 ```
 
-**注意: MLX 版タグの構造化出力。** `/chat` は Ollama に JSON スキーマの構造化出力を要求します。
-Ollama の MLX エンジンには、これを無視する([#16563](https://github.com/ollama/ollama/issues/16563))、
-空白を出し続けて終わらない([#18567](https://github.com/ollama/ollama/issues/18567)、`gemma4:e2b-mlx` で報告)
-という報告があります。後の版で MLX 側の対応が進んでいます
-([v0.34.4-rc1](https://github.com/ollama/ollama/releases/tag/v0.34.4-rc1))が、直ったかは未確認です。
-まず Ollama を最新にして `mise run test:integration` を実行し、失敗するなら GGUF 版の
-`gemma4:e4b-it-q4_K_M` に切り替えてください。
+**注意: Ollama の構造化出力とツール呼び出し。** `/chat` は Ollama に JSON スキーマの構造化出力
+(`response_format`)とツール定義(`search_kb`)を同時に送ります。Ollama の MLX エンジンには、
+構造化出力を無視する([#16563](https://github.com/ollama/ollama/issues/16563))、空白を出し続けて
+終わらない([#18567](https://github.com/ollama/ollama/issues/18567)、`gemma4:e2b-mlx` で報告)
+という報告がありました。Ollama `0.40.26` の実機確認では、空白の無限出力は起きずスキーマに沿った
+JSON が返るものの、`gemma4:e2b-mlx` は `search_kb` ツールを呼び出さずに応答するため
+`mise run test:integration` は失敗します(2 回連続)。同版の GGUF(`granite4.2:8b`)でも
+`Cannot use response_format or json_schema with tools.`(HTTP 400)が返るため、ツール呼び出しと
+構造化出力を併用するエージェント検証には、下の `LLM_PROVIDER=mlx`(`mlx-lm` / `vllm-mlx`)を使ってください。
 
 ## 任意起動: MLX サーバー
 
@@ -101,14 +103,19 @@ LLM_PROVIDER=mlx MLX_MODEL_NAME="$MLX_MODEL_NAME" CHAT_REQUEST_TIMEOUT=180 \
   `127.0.0.1` から変えないでください。
 - `FALLBACK_ORDER` に `mlx` は入れられません。
 
-## 実機で未確認の項目
+## 実機での確認結果
 
-クラウド環境では MLX を動かせないため、次は Mac で確かめる必要があります。
+Apple Silicon Mac(16GB RAM、macOS 27.3、Ollama `0.40.26`)で 2026-12-30 に確認した結果です。
 
-- [ ] `mise run mlx:serve` と `mlx:serve:vllm` が起動する
-- [ ] `mise run test:integration:mlx` が、それぞれのサーバーで通る
-- [ ] `gemma4:e4b-mlx` で `mise run test:integration` が通る
-- [ ] メモリ量に対して、選んだモデルと文脈長が収まる
+- [x] `mise run mlx:serve`(`mlx-lm` 0.32.2)と `mise run mlx:serve:vllm`(`vllm-mlx` 0.7.0、
+      `--reasoning-parser qwen3`)が `ibm-granite/granite-4.2-8b-q4-mlx` で起動する
+- [x] `mise run test:integration:mlx` が、それぞれのサーバーで通る(`mlx-lm`: 37.59s、`vllm-mlx`: 57.78s)
+- [x] 16GB RAM での収まりを確認: `ibm-granite/granite-4.2-8b-q4-mlx`(4.95GB)は Ollama 停止状態で動作。
+      `gemma4:e2b-mlx` は 7.4GB / 100% GPU / context 4096 で動作
+- [ ] `gemma4:e4b-mlx`(9.5GB)と `OLLAMA_CONTEXT_LENGTH=16384` のメモリ収まり確認(未実施)
+- [ ] Ollama での `mise run test:integration` — Ollama `0.40.26` では `gemma4:e2b-mlx` が
+      `search_kb` を呼ばず失敗(2/2)、GGUF の `granite4.2:8b` も `response_format` と `tools` の併用で
+      HTTP 400 となり失敗(`gemma4:e4b-mlx` は未確認)
 
 ## ハブへの取り込み
 
