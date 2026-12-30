@@ -23,14 +23,14 @@
 | `archive/015-harness-design-verification/` | ハーネス設計の検証レーン(`patterns/harness`) |
 | `archive/016-remove-beeai-lane/` | BeeAI レーンの削除 |
 | `archive/017-python-315-floor/` | Python の下限を 3.15 に上げる |
+| `archive/018-macos-mlx-local/` | macOS 限定の任意 MLX 構成(常駐 Ollama との併用) |
+| `archive/019-ollama-tool-output/` | Ollama の構造化出力をツール呼び出しで受ける |
 
 ## 進行中
 
 | 場所 | 状態 |
 | --- | --- |
-| `019-ollama-tool-output/` | 実装と Mac の実機確認が済み。承認が未了です |
 | `014-hub-python-beta-lane/` | 承認が未設定のため、アーカイブしていません |
-| `018-macos-mlx-local/` | 実装済み。承認と、`gemma4:e4b-mlx` の確認が未了です |
 
 ## 記録(番号なし)
 
