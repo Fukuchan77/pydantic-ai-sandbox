@@ -28,20 +28,8 @@ The ``app_with_overrides`` builder composes three primitives:
    model=model)`` — FastAPI-native dep override. Each call to the builder
    rebuilds a fresh agent via :func:`build_chat_agent` with the test
    ``model`` injected explicitly. Going through ``build_chat_agent``
-   (rather than ``Agent.override`` on a cached singleton) is **load-
-   bearing**: ``build_chat_agent``'s production path wraps
-   ``output_type`` in :class:`pydantic_ai.NativeOutput` whenever the
-   resolved model's profile reports ``supports_json_schema_output: True``
-   (i.e. the real :class:`pydantic_ai.models.ollama.OllamaModel`). The
-   :class:`pydantic_ai.models.test.TestModel` /
-   :class:`pydantic_ai.models.function.FunctionModel` profiles report
-   ``False`` for the same flag, so passing them via the explicit-model
-   branch deliberately routes the factory to keep plain
-   :class:`ChatResponse` and avoid ``UserError`` ("Native structured
-   output is not supported by this model.") at run time. ``Agent.override``
-   would have kept the production-built NativeOutput agent and only
-   swapped the model — that combination is exactly the run-time error
-   condition the new branch is designed to skip.
+   (rather than ``Agent.override`` on a cached singleton) keeps the test agent
+   the same shape as the production one.
 
 The TestClient is built with ``raise_server_exceptions=False`` so the 5xx
 path is observable as a status code rather than a re-raised
@@ -240,19 +228,8 @@ def app_with_overrides(
     ``Depends(get_chat_agent)`` to the test agent instead of the
     cached production singleton.
 
-    Why ``build_chat_agent(model=...)`` rather than the previous
-    ``agent.override(model=...)``: the production path of
-    :func:`build_chat_agent` wraps :class:`ChatResponse` in
-    :class:`pydantic_ai.NativeOutput` whenever the resolved model's
-    profile reports ``supports_json_schema_output: True`` (the real
-    :class:`pydantic_ai.models.ollama.OllamaModel`). The test models
-    (:class:`pydantic_ai.models.test.TestModel`,
-    :class:`pydantic_ai.models.function.FunctionModel`) report ``False``
-    for that flag and would raise ``UserError`` at run time if reached
-    through a ``NativeOutput``-wrapped agent. Rebuilding via
-    :func:`build_chat_agent` with the explicit model arg deliberately
-    routes through the factory's "plain ``ChatResponse``" branch so
-    each test sees a wiring that matches its model's profile.
+    The agent comes from ``build_chat_agent(model=...)``, so it has the same
+    tools and output type as the production one.
 
     Calling the builder more than once in a single test rebuilds the
     app and replaces the dependency override (last call wins); fixture
@@ -268,16 +245,13 @@ def app_with_overrides(
         )
         # Both caches must be cleared: get_settings so the route's
         # Depends chain reads the per-test env, get_chat_agent so the
-        # singleton does not retain a NativeOutput-wrapped agent from a
+        # singleton does not retain an agent from a
         # prior test (which would otherwise leak through to later runs
         # that hit the real dep before the override below registers).
         get_settings.cache_clear()
         get_chat_agent.cache_clear()
 
-        # Fresh per-test agent built directly via the factory's
-        # explicit-model branch — this is the branch that keeps plain
-        # ``ChatResponse`` output_type and stays compatible with
-        # ``TestModel`` / ``FunctionModel`` profiles.
+        # Fresh per-test agent built around the supplied model.
         test_agent = build_chat_agent(model=model)
 
         # T10.2 folded ``include_router(chat_router)`` into create_app().

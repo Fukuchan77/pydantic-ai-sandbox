@@ -6,15 +6,9 @@ chat-completions surface. Construction is pure: no
 HTTP call leaves this function — the Ollama HTTP round-trip is deferred
 until ``agent.run(...)`` so a stopped daemon cannot break process start.
 
-``OllamaModel`` (vs the underlying ``OpenAIChatModel`` it subclasses) is
-load-bearing: its profile sets ``supports_json_schema_output: True``,
-which the agent factory keys off to wrap the output type in
-:class:`pydantic_ai.NativeOutput`. Self-hosted Ollama v0.5.0+ honours
-``response_format`` with ``json_schema`` via ``llama.cpp``'s
-grammar-constrained decoder, so the JSON-schema mode produces
-schema-valid output at generation time — without it, weaker local
-Granite-class models under-perform at the V2 default tool-mode
-structured output and the integration lane flakes.
+``OllamaModel`` is the ``OpenAIChatModel`` subclass that knows Ollama's model
+profiles. The chat agent takes structured output through a tool call and does
+not request ``response_format`` (see :func:`build_chat_agent`).
 
 The model-ID literal is **not** spelled here; it lives in
 ``OLLAMA_MODEL_NAME`` and reaches us through :class:`Settings`. Hardcoded

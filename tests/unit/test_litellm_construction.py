@@ -4,8 +4,8 @@ Drives (the I/O-free ``__init__`` and the ``model_name`` / ``system`` /
 ``profile`` properties) and the parity clauses verifies ( /
 10.6): the ``system`` value derived from the route provider segment, the same
 value stamped onto the built ``ModelResponse.provider_name`` (SDK-path parity),
-and a ``profile`` that keeps ``supports_json_schema_output`` falsy so
-``build_chat_agent`` does not force ``NativeOutput`` / ``response_format``.
+and a ``profile`` that keeps ``supports_json_schema_output`` falsy, because the
+watsonx route does not support ``response_format``.
 
 Every case is hermetic: construction issues no network egress, and the single
 ``provider_name``-parity case mocks :func:`litellm.acompletion` so no request
@@ -108,7 +108,7 @@ def test_profile_keeps_json_schema_output_falsy() -> None:
     """``profile`` keeps ``supports_json_schema_output`` falsy.
 
     Tool-mode parity with the SDK transport: a truthy flag would make
-    ``build_chat_agent`` wrap output in ``NativeOutput`` / force ``response_format``,
+    callers request ``response_format``, which the watsonx route does not support,
     which the watsonx route does not support.
     """
     assert _model().profile.get("supports_json_schema_output", False) is False
