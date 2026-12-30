@@ -7,5 +7,5 @@
 - [x] 3. 手順の文書を書く。
   _Requirements:_ 7
 - [ ] 4. Mac の実機で確かめる(所有者の作業。`docs/macos-mlx.md` の確認項目)。
-  2026-12-30: MLX の 2 サーバーは確認済み。`gemma4:e4b-mlx` は未実施、Ollama の統合テストは失敗。
+  2026-12-30: MLX の 2 サーバーは確認済み。Ollama の統合テストは #97 の版で成功。`gemma4:e4b-mlx` は未実施。
   _Requirements:_ 1, 3, 6, 7

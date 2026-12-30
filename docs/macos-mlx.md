@@ -32,15 +32,11 @@ OLLAMA_MODEL_NAME=gemma4:e4b-mlx
 launchctl setenv OLLAMA_CONTEXT_LENGTH 16384
 ```
 
-**注意: Ollama の構造化出力とツール呼び出し。** `/chat` は Ollama に JSON スキーマの構造化出力
-(`response_format`)とツール定義(`search_kb`)を同時に送ります。Ollama の MLX エンジンには、
-構造化出力を無視する([#16563](https://github.com/ollama/ollama/issues/16563))、空白を出し続けて
-終わらない([#18567](https://github.com/ollama/ollama/issues/18567)、`gemma4:e2b-mlx` で報告)
-という報告がありました。Ollama `0.40.26` の実機確認では、空白の無限出力は起きずスキーマに沿った
-JSON が返るものの、`gemma4:e2b-mlx` は `search_kb` ツールを呼び出さずに応答するため
-`mise run test:integration` は失敗します(2 回連続)。同版の GGUF(`granite4.2:8b`)でも
-`Cannot use response_format or json_schema with tools.`(HTTP 400)が返るため、ツール呼び出しと
-構造化出力を併用するエージェント検証には、下の `LLM_PROVIDER=mlx`(`mlx-lm` / `vllm-mlx`)を使ってください。
+**注意: Ollama の構造化出力とツール呼び出し。** `/chat` が `response_format` とツール定義
+(`search_kb`)を同時に送る版では、Ollama `0.40.26` で `mise run test:integration` が失敗します
+(`gemma4:e2b-mlx` はツールを呼ばず、GGUF の `granite4.2:8b` は HTTP 400)。構造化出力をツール呼び出しで
+受ける版([#97](https://github.com/Fukuchan77/pydantic-ai-sandbox/pull/97))では、どちらも通ることを
+確認しました(2026-12-30)。
 
 ## 任意起動: MLX サーバー
 
@@ -113,9 +109,8 @@ Apple Silicon Mac(16GB RAM、macOS 27.3、Ollama `0.40.26`)で 2026-12-30 に確
 - [x] 16GB RAM での収まりを確認: `ibm-granite/granite-4.2-8b-q4-mlx`(4.95GB)は Ollama 停止状態で動作。
       `gemma4:e2b-mlx` は 7.4GB / 100% GPU / context 4096 で動作
 - [ ] `gemma4:e4b-mlx`(9.5GB)と `OLLAMA_CONTEXT_LENGTH=16384` のメモリ収まり確認(未実施)
-- [ ] Ollama での `mise run test:integration` — Ollama `0.40.26` では `gemma4:e2b-mlx` が
-      `search_kb` を呼ばず失敗(2/2)、GGUF の `granite4.2:8b` も `response_format` と `tools` の併用で
-      HTTP 400 となり失敗(`gemma4:e4b-mlx` は未確認)
+- [x] Ollama `0.40.26` での `mise run test:integration` — 構造化出力をツール呼び出しで受ける版(#97)で、
+      `gemma4:e2b-mlx` と `granite4.2:8b` が成功(`gemma4:e4b-mlx` は未確認)
 
 ## ハブへの取り込み
 
