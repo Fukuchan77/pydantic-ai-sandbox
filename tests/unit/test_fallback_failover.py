@@ -1,4 +1,4 @@
-"""Failover behavioural tests for ``FallbackModel`` (Task 5.3).
+"""Failover behavioural tests for ``FallbackModel``.
 
 Spec text: "``FallbackModel(failing_fn, success_fn)`` を直接構築 ...
 ``Agent(model=fallback).run(...)`` が success_fn の出力を返すこと",

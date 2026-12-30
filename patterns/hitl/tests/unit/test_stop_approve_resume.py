@@ -1,4 +1,4 @@
-"""Failing tests for the HITL stop/approve/resume harness (Task 5.1).
+"""Behavioural contract tests for the HITL stop/approve/resume harness.
 
 Locks the orchestration contract before ``patterns_hitl.harness`` /
 ``patterns_hitl.store`` exist:
