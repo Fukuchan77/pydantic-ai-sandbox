@@ -154,13 +154,11 @@ class LiteLLMModel(Model):
     def profile(self) -> ModelProfile:
         """Keep ``supports_json_schema_output`` falsy for tool-mode parity.
 
-        ``build_chat_agent`` wraps output in :class:`pydantic_ai.NativeOutput` /
-        forces ``response_format`` only when the resolved profile reports
-        ``supports_json_schema_output: True``. The watsonx route does not support
-        that, and the SDK transport keeps the flag falsy, so this transport must
-        too. The flag is forced ``False`` over the package default explicitly so a
-        future change to ``DEFAULT_PROFILE`` cannot silently flip the output mode;
-        all other default profile fields are preserved via the merge.
+        The watsonx route does not support native JSON-schema output, and the SDK
+        transport keeps the flag falsy, so this transport must too. The flag is
+        forced ``False`` over the package default explicitly so a future change to
+        ``DEFAULT_PROFILE`` cannot silently flip the output mode; all other
+        default profile fields are preserved via the merge.
         """
         return merge_profile(DEFAULT_PROFILE, ModelProfile(supports_json_schema_output=False))
 

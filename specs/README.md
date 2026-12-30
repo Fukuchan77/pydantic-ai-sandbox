@@ -28,6 +28,7 @@
 
 | 場所 | 状態 |
 | --- | --- |
+| `019-ollama-tool-output/` | 実装と Mac の実機確認が済み。承認が未了です |
 | `014-hub-python-beta-lane/` | 承認が未設定のため、アーカイブしていません |
 | `018-macos-mlx-local/` | 実装済み。承認と、`gemma4:e4b-mlx` の確認が未了です |
 

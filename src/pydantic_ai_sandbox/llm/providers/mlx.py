@@ -4,8 +4,7 @@ The app only speaks HTTP to an OpenAI-compatible server (``mlx_lm.server`` or
 ``vllm-mlx``, started with ``mise run mlx:serve``); nothing MLX is a dependency of
 this project.
 
-``OllamaProvider`` cannot be reused for it. ``OllamaModel`` asks for native JSON-schema
-output (``response_format``), which ``mlx_lm.server`` silently ignores, so the profile
+``mlx_lm.server`` reads neither ``response_format`` nor ``tool_choice``, so the profile
 here keeps structured output on the tool-call path and never forces ``tool_choice``.
 """
 

@@ -87,7 +87,7 @@ LLM_PROVIDER=mlx MLX_MODEL_NAME="$MLX_MODEL_NAME" CHAT_REQUEST_TIMEOUT=180 \
 ```
 
 構造化出力はツール呼び出し(`final_result`)で受け取ります。`mlx-lm` のサーバーは
-`response_format` と `tool_choice` を読まないため、Ollama のような強制はできません。
+`response_format` と `tool_choice` を読まないため、ツール呼び出しは強制できません。
 小さいモデルは、ツールを呼ばずに文章で答えて失敗することがあります。
 
 ## 版と安全性
