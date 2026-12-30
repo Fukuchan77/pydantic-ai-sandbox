@@ -33,7 +33,7 @@ these verbatim."""
 _WATSONX_URL_SCHEMES: frozenset[str] = frozenset({"http", "https"})
 """Accepted ``WATSONX_URL`` protocols."""
 
-LLMProvider = Literal["ollama", "watsonx", "anthropic", "bedrock", "fallback"]
+LLMProvider = Literal["ollama", "mlx", "watsonx", "anthropic", "bedrock", "fallback"]
 """Authoritative provider alphabet — must stay in lockstep with the
 ``ModelFactory`` dispatch table and ``_build_fallback`` member
 resolver."""
@@ -65,6 +65,8 @@ class Settings(BaseSettings):
         ollama_base_url: HTTP base for the local Ollama daemon.
         ollama_model_name: Required when ``llm_provider == "ollama"``.
         ollama_api_key: Optional bearer for hosted Ollama deployments.
+        mlx_base_url: OpenAI-compatible base of the optional local MLX server.
+        mlx_model_name: Required when ``llm_provider == "mlx"``.
         watsonx_*: Optional IBM watsonx.ai credentials, populated only
             when that provider is selected (or referenced via
             ``FALLBACK_ORDER``).
@@ -105,6 +107,11 @@ class Settings(BaseSettings):
     # :meth:`SecretStr.get_secret_value` (see ``llm/providers/ollama.py``
     # and ``logging_setup.py``).
     ollama_api_key: SecretStr | None = None
+
+    # Optional macOS-only server (`mise run mlx:serve`). Port 8080: vllm-mlx's own
+    # default, 8000, is taken by this app.
+    mlx_base_url: HttpUrl = HttpUrl("http://localhost:8080/v1")
+    mlx_model_name: str | None = None
 
     watsonx_url: str | None = None
     watsonx_apikey: SecretStr | None = None
@@ -242,12 +249,26 @@ class Settings(BaseSettings):
             )
             raise ValueError(msg)
 
+        if self.llm_provider == "mlx" and not self.mlx_model_name:
+            msg = (
+                "MLX_MODEL_NAME is required when LLM_PROVIDER=mlx; "
+                "set the env var or switch LLM_PROVIDER."
+            )
+            raise ValueError(msg)
+
         if self.llm_provider == "fallback":
             members = [m.strip() for m in self.fallback_order.split(",") if m.strip()]
             if not members:
                 msg = (
                     "FALLBACK_ORDER must name at least one provider when "
                     "LLM_PROVIDER=fallback (e.g. FALLBACK_ORDER=ollama,anthropic)."
+                )
+                raise ValueError(msg)
+
+            if "mlx" in members:
+                msg = (
+                    "mlx cannot be a FALLBACK_ORDER member: its server is started on demand "
+                    "and it uses a different structured-output mode. Use LLM_PROVIDER=mlx."
                 )
                 raise ValueError(msg)
 

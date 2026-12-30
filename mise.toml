@@ -330,6 +330,18 @@ run = "cd patterns/rate-limit && RATE_LIMIT_REDIS_URL=${RATE_LIMIT_REDIS_URL:-re
 description = "Live-PostgreSQL suite for the harness lane (EXPECT_LIVE_TESTS=7; HARNESS_PG_URL defaults to localhost)."
 run = "cd patterns/harness && HARNESS_PG_URL=${HARNESS_PG_URL:-postgresql://postgres:postgres@localhost:5432/harness_test} EXPECT_LIVE_TESTS=7 uv run pytest tests/integration"
 
+[tasks."mlx:serve"]
+description = "macOS only: start mlx_lm.server for MLX_MODEL_NAME on 127.0.0.1:8080 (docs/macos-mlx.md)."
+run = "bash scripts/mlx-serve.sh mlx-lm"
+
+[tasks."mlx:serve:vllm"]
+description = "macOS only: start vllm-mlx for MLX_MODEL_NAME on 127.0.0.1:8080 (docs/macos-mlx.md)."
+run = "bash scripts/mlx-serve.sh vllm-mlx"
+
+[tasks."test:integration:mlx"]
+description = "Live test against a running MLX server (needs LLM_PROVIDER=mlx and MLX_MODEL_NAME)."
+run = "RUN_INTEGRATION_MLX=1 uv run pytest tests/integration/test_mlx_chat_e2e.py"
+
 [tasks.dev]
 description = "Run the FastAPI app via uvicorn with hot reload (development)."
 run = "uv run uvicorn pydantic_ai_sandbox.main:app --reload --env-file .env"

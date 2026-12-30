@@ -86,6 +86,8 @@ _MANAGED_ENV_KEYS: tuple[str, ...] = (
     "OLLAMA_BASE_URL",
     "OLLAMA_MODEL_NAME",
     "OLLAMA_API_KEY",
+    "MLX_BASE_URL",
+    "MLX_MODEL_NAME",
     "WATSONX_URL",
     "WATSONX_APIKEY",
     "WATSONX_PROJECT_ID",

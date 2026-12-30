@@ -36,6 +36,9 @@ from pydantic_ai_sandbox.llm.providers.anthropic import (
 from pydantic_ai_sandbox.llm.providers.bedrock import (
     _build_bedrock,  # pyright: ignore[reportPrivateUsage]
 )
+from pydantic_ai_sandbox.llm.providers.mlx import (
+    _build_mlx,  # pyright: ignore[reportPrivateUsage]
+)
 from pydantic_ai_sandbox.llm.providers.ollama import (
     _build_ollama,  # pyright: ignore[reportPrivateUsage]
 )
@@ -98,6 +101,8 @@ def get_model(provider: str | None = None) -> Model:
 
     if resolved == "ollama":
         return _build_ollama(settings)
+    if resolved == "mlx":
+        return _build_mlx(settings)
     if resolved == "watsonx":
         return _build_watsonx(settings)
     if resolved == "anthropic":
