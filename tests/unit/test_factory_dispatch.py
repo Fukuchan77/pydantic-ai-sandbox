@@ -197,11 +197,12 @@ def test_llm_provider_vocabulary_unchanged() -> None:
 
     watsonx was always a valid ``LLM_PROVIDER`` value; only
     flips it from "stub that raises" to "real builder". The provider literal
-    must still enumerate exactly the five known names so Settings validation
+    must still enumerate exactly the six known names so Settings validation
     and the dispatch table stay in lockstep.
     """
     assert set(get_args(LLMProvider)) == {
         "ollama",
+        "mlx",
         "watsonx",
         "anthropic",
         "bedrock",

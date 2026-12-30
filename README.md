@@ -74,10 +74,13 @@ Provider selection is **env-var driven**; nothing about the choice lives in
 code. Edit `.env` (copied from [.env.example](.env.example)) and toggle:
 
 ```dotenv
-LLM_PROVIDER=ollama       # ollama | watsonx | anthropic | bedrock | fallback
+LLM_PROVIDER=ollama       # ollama | mlx | watsonx | anthropic | bedrock | fallback
 OLLAMA_MODEL_NAME=...     # required when LLM_PROVIDER=ollama
 FALLBACK_ORDER=ollama     # required when LLM_PROVIDER=fallback
 ```
+
+On an Apple Silicon Mac, `mlx` (`MLX_MODEL_NAME`) points at an MLX server you start only when
+needed, next to the resident Ollama: see [docs/macos-mlx.md](docs/macos-mlx.md).
 
 `Settings` (loaded by `pydantic-settings`) validates env at startup and
 fail-fasts on missing required variables. Model IDs are

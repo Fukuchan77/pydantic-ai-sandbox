@@ -1,0 +1,12 @@
+{
+  "feature_name": "018-macos-mlx-local",
+  "language": "ja",
+  "phase": "impl",
+  "created_at": "2026-12-29T23:00:00+0900",
+  "updated_at": "2026-12-29T23:00:00+0900",
+  "approvals": {
+    "requirements": { "generated": true, "approved": false },
+    "design": { "generated": true, "approved": false },
+    "tasks": { "generated": true, "approved": false }
+  }
+}
