@@ -4,5 +4,6 @@
   _Requirements:_ 1, 2
 - [x] 2. 分岐を削除して緑にする。
   _Requirements:_ 1, 2, 3
-- [ ] 3. Mac の実機で `mise run test:integration` を実行する(所有者の作業)。
+- [x] 3. Mac の実機で `mise run test:integration` を実行する(所有者の作業)。
+  2026-12-30: `granite4.2:8b` と `gemma4:e2b-mlx` で成功(Ollama 0.40.26)。
   _Requirements:_ 1, 3
