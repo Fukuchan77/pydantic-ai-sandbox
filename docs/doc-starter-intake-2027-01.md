@@ -11,8 +11,9 @@
 | pydantic-ai 2.85 は端末やエージェントからの実行で、1 日 1 回 `info.pydantic.dev` に新版を問い合わせる | `mise.toml` の `[env]` に `PYDANTIC_AI_NO_VERSION_CHECK` |
 | `/v1/models` の一覧は、MLX のモデルが使えるかを示さない | [macos-mlx.md](./macos-mlx.md) に確かめ方を記載 |
 
-思考を切る変更は、要求の本文を単体テストで確かめただけで、Mac の実サーバーでは未確認。
-`mise run test:integration:mlx` で確かめる。
+思考を切る変更は、2027-01-02 に Apple M2(16GB RAM)の実サーバーで確かめた。`mise run test:integration:mlx` は
+`mlx-lm` 0.32.2 と `vllm-mlx` 0.7.0 で通り、`mlx-lm` での 3 件の質問はどれも思考が 0 文字だった。
+`<tools>` で囲まれる現象そのものは、この確認では再現していない。
 
 ## 進め方の知見
 
