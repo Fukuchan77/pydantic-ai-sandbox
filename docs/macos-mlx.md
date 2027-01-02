@@ -58,22 +58,23 @@ MLX_MODEL_NAME=ibm-granite/granite-4.2-8b-q4-mlx   # サーバーに渡したも
 CHAT_REQUEST_TIMEOUT=180                           # 既定の 30 秒では足りないことがあります
 ```
 
-Granite 4.2 は思考モードが既定で有効です。速さを優先するなら切ります(`mlx-lm`):
+Granite 4.2 は思考モードが既定で有効ですが、アプリは要求ごとに切ります
+(`chat_template_kwargs` の `enable_thinking: false`)。長く考えた後のツール呼び出しが `<tool_call>` では
+なく `<tools>` で囲まれることがあり、`mlx-lm` はそれを本文として返すため、構造化出力が失われます。
 
-```bash
-mise run mlx:serve -- --chat-template-args '{"enable_thinking": false}'
-```
+準備ができたかは、`/v1/models` の一覧ではなく 1 トークンの応答で確かめます。`mlx-lm` は重みの索引ファイルを
+持つモデルしか一覧に載せないため、重みが 1 ファイルのモデルは動いていても出てきません。
 
 ### `vllm-mlx` を使う場合
 
 ```bash
-mise run mlx:serve:vllm -- "$MLX_MODEL_NAME" --reasoning-parser qwen3
+mise run mlx:serve:vllm -- "$MLX_MODEL_NAME"
 ```
 
 - ツール呼び出しのパーサーは既定で `qwen3_coder` です。Granite 4.2 は `<function=...>` 形式で
   出力するため、`vllm-mlx` の `granite` パーサー(JSON 配列を読む)では拾えません。
   ほかのモデルでは `MLX_TOOL_CALL_PARSER` で変えます。
-- `--reasoning-parser` はモデルに合わせます。思考モードを切るときは付けないでください。
+- アプリは要求ごとに思考を切るので、`--reasoning-parser` は要りません。
 - 依存の `pillow` に、修正版のない CVE-2026-137940(`ImageMath` のクラッシュ)があります。
   `mlx-lm` の依存にはありません。
 
@@ -106,6 +107,8 @@ Apple Silicon Mac(16GB RAM、macOS 27.3、Ollama `0.40.26`)で 2026-12-30 に確
 - [x] `mise run mlx:serve`(`mlx-lm` 0.32.2)と `mise run mlx:serve:vllm`(`vllm-mlx` 0.7.0、
       `--reasoning-parser qwen3`)が `ibm-granite/granite-4.2-8b-q4-mlx` で起動する
 - [x] `mise run test:integration:mlx` が、それぞれのサーバーで通る(`mlx-lm`: 37.59s、`vllm-mlx`: 57.78s)
+- [x] アプリが思考を切る版でも、それぞれのサーバーで通る(2027-01-02。`mlx-lm`: 14.99s、
+      `vllm-mlx`: `--reasoning-parser` なしで 15.35s)
 - [x] 16GB RAM での収まりを確認: `ibm-granite/granite-4.2-8b-q4-mlx`(4.95GB)は Ollama 停止状態で動作。
       `gemma4:e2b-mlx` は 7.4GB / 100% GPU / context 4096 で動作
 - [ ] `gemma4:e4b-mlx`(9.5GB)と `OLLAMA_CONTEXT_LENGTH=16384` のメモリ収まり確認(未実施)

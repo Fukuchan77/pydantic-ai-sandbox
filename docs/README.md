@@ -33,6 +33,7 @@
 
 | ガイド | 内容 |
 |--------|------|
+| [doc-starter-intake-2027-01.md](./doc-starter-intake-2027-01.md) | 姉妹の `agentic-doc-starter` の実装で得た知見のうち、本リポジトリに当てはめたものと残したもの |
 | [cross-repo-adoption-backlog.md](./cross-repo-adoption-backlog.md) | 兄弟リポジトリ(`fastapi-pydantic-ai-agent` / `vaz-ai-next` / `vaz-agentic-ai-next`)との横断検証。本 repo が出す資産と取り込む項目。全文の正本は `vaz-agentic-ai-next/docs/cross-repo-adoption-review.md` |
 
 ## 設計方針(なぜデモとして追加したか)

@@ -2,6 +2,11 @@
 python = "3.15"
 uv = "latest"
 
+[env]
+# pydantic-ai 2.85+ asks info.pydantic.dev for newer releases once a day when an agent runs
+# from a terminal or a coding agent. Every lane task inherits this.
+PYDANTIC_AI_NO_VERSION_CHECK = "1"
+
 # Tooling priority is `mise run <task>` first, `uv run <cmd>` second
 # (Constitution V / global guidelines). Bare invocations of ruff / pyright /
 # pytest are prohibited; every quality gate flows through this file.

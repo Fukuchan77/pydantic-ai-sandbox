@@ -90,6 +90,7 @@ async def test_chat_round_trip_uses_tool_output(
     assert body["model"] == DUMMY_MODEL
     assert "response_format" not in body
     assert body.get("tool_choice") != "required"
+    assert body["chat_template_kwargs"] == {"enable_thinking": False}
     assert {t["function"]["name"] for t in body["tools"]} == {"search_kb", "final_result"}
 
 
