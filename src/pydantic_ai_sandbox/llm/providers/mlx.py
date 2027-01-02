@@ -6,13 +6,17 @@ this project.
 
 ``mlx_lm.server`` reads neither ``response_format`` nor ``tool_choice``, so the profile
 here keeps structured output on the tool-call path and never forces ``tool_choice``.
+
+Thinking is turned off per request. After a long thinking phase Granite can wrap its
+tool call in ``<tools>`` instead of ``<tool_call>``; ``mlx_lm.server`` then returns
+plain text and the structured output is lost.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.providers.openai import OpenAIProvider
 
@@ -50,6 +54,9 @@ def _build_mlx(settings: Settings) -> Model:
         provider=OpenAIProvider(
             base_url=str(settings.mlx_base_url),
             api_key=_PLACEHOLDER_API_KEY,
+        ),
+        settings=OpenAIChatModelSettings(
+            extra_body={"chat_template_kwargs": {"enable_thinking": False}}
         ),
         profile=ModelProfile(
             supports_json_schema_output=False,

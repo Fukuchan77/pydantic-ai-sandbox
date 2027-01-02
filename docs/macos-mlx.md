@@ -58,11 +58,12 @@ MLX_MODEL_NAME=ibm-granite/granite-4.2-8b-q4-mlx   # サーバーに渡したも
 CHAT_REQUEST_TIMEOUT=180                           # 既定の 30 秒では足りないことがあります
 ```
 
-Granite 4.2 は思考モードが既定で有効です。速さを優先するなら切ります(`mlx-lm`):
+Granite 4.2 は思考モードが既定で有効ですが、アプリは要求ごとに切ります
+(`chat_template_kwargs` の `enable_thinking: false`)。長く考えた後のツール呼び出しが `<tool_call>` では
+なく `<tools>` で囲まれることがあり、`mlx-lm` はそれを本文として返すため、構造化出力が失われます。
 
-```bash
-mise run mlx:serve -- --chat-template-args '{"enable_thinking": false}'
-```
+準備ができたかは、`/v1/models` の一覧ではなく 1 トークンの応答で確かめます。`mlx-lm` は重みの索引ファイルを
+持つモデルしか一覧に載せないため、重みが 1 ファイルのモデルは動いていても出てきません。
 
 ### `vllm-mlx` を使う場合
 
